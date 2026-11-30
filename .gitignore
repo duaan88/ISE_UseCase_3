@@ -218,3 +218,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+graphify-out/.graphify_python
+graphify-out/.graphify_root
