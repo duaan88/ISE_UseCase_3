@@ -1,0 +1,92 @@
+{
+  "docs/handover/ISE_Uebergabe_Chat_A.md": {
+    "mtime": 1796060906.6550274,
+    "seen": 1796071990.2103188,
+    "ast_hash": "7fdbcac19c0c5be21196412034437a89",
+    "semantic_hash": "7fdbcac19c0c5be21196412034437a89"
+  },
+  "docs/handover/ISE_Use_Case_3_Prompt.md": {
+    "mtime": 1796060906.6550274,
+    "seen": 1796071990.210331,
+    "ast_hash": "30a316aa2ad2f757e7ef8833c1fe7d0c",
+    "semantic_hash": "30a316aa2ad2f757e7ef8833c1fe7d0c"
+  },
+  "docs/handover/ISE_Use_Case_3_Uebergabeprotokoll.md": {
+    "mtime": 1796060906.6574025,
+    "seen": 1796071990.2103357,
+    "ast_hash": "9030500f605905fb95be7ac868bfdd0b",
+    "semantic_hash": "9030500f605905fb95be7ac868bfdd0b"
+  },
+  "docs/handover/UEBERGABEPROTOKOLL_CHAT_B.md": {
+    "mtime": 1796060906.658545,
+    "seen": 1796071990.2103386,
+    "ast_hash": "e5de50bcde0a765bfc907541b809e593",
+    "semantic_hash": "e5de50bcde0a765bfc907541b809e593"
+  },
+  "docs/lecture/00_Kickoff_16.10.2026.pdf": {
+    "mtime": 1796060906.6905158,
+    "seen": 1796071990.2103412,
+    "ast_hash": "2ffb2980dddd26042f6a7a40bfa6970e",
+    "semantic_hash": "2ffb2980dddd26042f6a7a40bfa6970e"
+  },
+  "docs/lecture/2026_11_06_Innovationsmethoden.pdf": {
+    "mtime": 1796060906.7370286,
+    "seen": 1796071990.2103434,
+    "ast_hash": "7f5006a454d6f6191795af056b4f2a67",
+    "semantic_hash": "7f5006a454d6f6191795af056b4f2a67"
+  },
+  "docs/lecture/30.10.2026_Workshop_Coding.pdf": {
+    "mtime": 1796060906.7694333,
+    "seen": 1796071990.2103455,
+    "ast_hash": "a51c6a615c870780df87ad59081416f8",
+    "semantic_hash": "a51c6a615c870780df87ad59081416f8"
+  },
+  "docs/lecture/Arbeitsauftrag_06.11.2026.pdf": {
+    "mtime": 1796060906.8011377,
+    "seen": 1796071990.2103472,
+    "ast_hash": "ae47d4b5e6c8c09fe927c034e4e3ba24",
+    "semantic_hash": "ae47d4b5e6c8c09fe927c034e4e3ba24"
+  },
+  "docs/lecture/BISE_Catchword_GenAI.pdf": {
+    "mtime": 1796060906.8095791,
+    "seen": 1796071990.2103488,
+    "ast_hash": "c387c2c83f872a0fdfde182f58fffe20",
+    "semantic_hash": "c387c2c83f872a0fdfde182f58fffe20"
+  },
+  "docs/lecture/EM_Catchword_GenAI.pdf": {
+    "mtime": 1796060906.8156095,
+    "seen": 1796071990.2103505,
+    "ast_hash": "7ad7969c3306f6b2302c94fe9b601dd3",
+    "semantic_hash": "7ad7969c3306f6b2302c94fe9b601dd3"
+  },
+  "docs/lecture/Ergaenzende Erklaerungen zur Morphologischen Box.pdf": {
+    "mtime": 1796060906.8176184,
+    "seen": 1796071990.2103524,
+    "ast_hash": "a213928c55ffe96c93eed08369d7432f",
+    "semantic_hash": "a213928c55ffe96c93eed08369d7432f"
+  },
+  "docs/lecture/Hinweise zum Common Ground.pdf": {
+    "mtime": 1796060906.8196273,
+    "seen": 1796071990.2103543,
+    "ast_hash": "ccc6da1a8a3c7f38e231dc7f7feac347",
+    "semantic_hash": "ccc6da1a8a3c7f38e231dc7f7feac347"
+  },
+  "docs/lecture/ISE_Techstack.pdf": {
+    "mtime": 1796060906.822825,
+    "seen": 1796071990.2103565,
+    "ast_hash": "d6710da6d9b958f158cacdf15fd73733",
+    "semantic_hash": "d6710da6d9b958f158cacdf15fd73733"
+  },
+  "docs/lecture/KXL @ Uni Hohenheim Nov. 2026.pdf": {
+    "mtime": 1796060906.8744948,
+    "seen": 1796071990.2103577,
+    "ast_hash": "88d32160d5411f838812bc27ec060639",
+    "semantic_hash": "88d32160d5411f838812bc27ec060639"
+  },
+  "docs/lecture/Morphologische Box (1).pdf": {
+    "mtime": 1796060906.8758016,
+    "seen": 1796071990.2103593,
+    "ast_hash": "957ee3bc45ee9069e3a9cd9d43d0310a",
+    "semantic_hash": "957ee3bc45ee9069e3a9cd9d43d0310a"
+  }
+}
