@@ -104,7 +104,7 @@
   zentralen API-Client gemäß `docs/API.md` auf. Backend-URL per Umgebungsvariable.
 - Umsetzung Screen für Screen: Figma-Daten über den Figma-MCP nur für das verlinkte Frame
   abrufen, nie die ganze Datei. Design-Tokens und Basiskomponenten zuerst.
-- Gültige Figma-Datei: [Figma-Link]
+- Gültige Figma-Datei: [[Figma-Link]](https://www.figma.com/design/QR9f8HbvnXu7ws9GowrXd1/Allianz-Gespr%C3%A4chstrainer-%E2%80%93-Mockup-v1?node-id=60-3690&t=LDbEptgqH7amvtxF-1)
 
 ## Coding Guidelines
 Bias toward caution over speed; for trivial tasks, use judgment.
