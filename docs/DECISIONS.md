@@ -2,6 +2,15 @@
 
 Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
 
+## 01.12.2026 – Jede Person nutzt ihren eigenen Blablador-Key
+**Entscheidung:** Kein gemeinsamer Key, keine Ablage im Repo (auch nicht verschlüsselt).
+Jede Person setzt lokal ihre eigene Umgebungsvariable `BLABLADOR_API_KEY`.
+**Begründung:** Verschlüsselte Dateien im Repo verlagern nur den Schlüsselaustausch und bleiben
+dauerhaft in der Git-Historie; GitHub Secrets sind lokal nicht nutzbar. Eigene Keys ersparen
+das Teilen und bieten bei Sperre oder aufgebrauchtem Kontingent einen zweiten Weg für die Demo.
+**Folgen:** Keys nie committen, nicht in Chat oder Code. Ohne Key bleibt in Streamlit der
+Modus „Testgespräch“ als Ausweich-Demo.
+
 ## 01.12.2026 – HTTP-Schicht: ein Orchestrator je Fall
 **Entscheidung:** `api_v03.py` hält einen Orchestrator je `scenario_id` und merkt sich
 `session_id` → `scenario_id`, um Folgeaufrufe weiterzuleiten.
