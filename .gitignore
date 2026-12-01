@@ -221,3 +221,11 @@ __marimo__/
 
 graphify-out/.graphify_python
 graphify-out/.graphify_root
+# Lokaler Zustand von graphify (Cache, Build-Zustand, Sicherungen je Datum)
+graphify-out/cache/
+docs/graphify-out/
+graphify-out/.graphify_build_state.json
+graphify-out/.graphify_partition_cache.json
+graphify-out/.graphify_labels.pending.json
+graphify-out/.graphify_labels.json.sig
+graphify-out/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]/

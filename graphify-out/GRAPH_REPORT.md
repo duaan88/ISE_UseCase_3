@@ -1,19 +1,26 @@
-# Graph Report - docs  (2026-11-30)
+# Graph Report - ISE_UseCase_3  (2026-12-01)
 
 ## Corpus Check
-- Corpus is ~8,085 words - fits in a single context window. You may not need a graph.
+- 101 files · ~92,963 words
+- Verdict: corpus is large enough that graph structure adds value.
+- Unclassified: 3 file(s) not represented in the graph (top: (none) 3)
 
 ## Summary
-- 420 nodes · 504 edges · 33 communities (32 shown, 1 thin omitted)
-- Extraction: 88% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 57 edges (avg confidence: 0.8)
+- 925 nodes · 1826 edges · 57 communities (51 shown, 6 thin omitted)
+- Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 183 edges (avg confidence: 0.89)
 - Token cost: 758,953 input · 7,000 output
 
+## Graph Freshness
+- Built from commit: `2a42a3e9`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
+
 ## Community Hubs (Navigation)
-- Backend v0.3 & Datenvertrag
+- Deterministischer Python-Orchestrator (orchestrator_v03.py)
 - MAS-Coding & CrewAI
-- Kursrahmen & Case-Scope
+- Backend-Prototyp mit simplem Frontend
 - Double Diamond & UX-Tests
-- Allianz Praxis-Cases
+- Information Systems Engineering (Modul)
 - Szenario-Engine & Kunden-Agent
 - Innovation & Hemmnisse
 - Kursablauf & Workshops
@@ -23,113 +30,139 @@
 - Design Thinking & Personas
 - GenAI Risiken & Alignment
 - Bewertung & Deliverables
-- GenAI Definitionen
+- Generative artificial intelligence (Electronic Markets Fundamentals, Banh & Strobel 2023)
 - Halluzination & Prompting
-- Rechte & Verantwortung
-- UX/UI Workshop KXL
-- BISE Forschungsagenda
-- Morphologische Box Kern
+- Ergaenzende Erklaerungen zur Morphologischen Box
+- naechste_runde
+- BISE-Forschungsagenda nach Departments (Table 2)
+- Morphologische Box: Orchestrierungsspektrum GenAI-basierter Multi-Agentensysteme
 - Soziotechnische GenAI-Sicht
 - Agentenrolle & Architektur
-- Ausführungsbeschränkungen
-- Interaktionsstruktur
-- Beteiligte Agenten
-- Prozessspezifikation
+- Execution constraints (Exclusive)
+- Orchestrator
+- Participating agents (Partly exclusive)
+- LernprofilTest
 - System Insights
-- Tools-Dimension
+- ISE-Einordnung der Person-1-Erweiterung
 - Memory-Dimension
 - Scrum & Teamorganisation
 - Common Ground
 - Personas Lea & Thomas
 - ILIAS Kurs-Guidelines
+- evaluate
+- scenarios_v03.py
+- json
+- AGENTS.md – ISE Use Case 3 · Trainingssystem für herausfordernde Telefonate
+- CLAUDE.md – ISE Use Case 3 · Trainingssystem für herausfordernde Telefonate
+- FixtureOrchestrator
+- streamlit_app.py
+- TextFlowTests
+- Datenvertrag v0.3 (contract_v03.py)
+- Kunden-Agent (customer_v03.py)
+- Referenzvergleich für Petra und Nora
+- evaluation_v03.py
+- Masterprompt ISE Use Case 3
+- build_core
+- button
+- Case-Vorschlag 3: Trainingssystem für herausfordernde Telefonate
+- Ablauf der Lehrveranstaltung
+- PHASE_B_PERSON_A.md
+- evaluation_v03.py (Bewertung Person B)
+- GenAI-basiertes Multiagentensystem (MAS)
+- Hybride Intelligenz
+- Case-Mitteilung bis 31.10.2026
+- README.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `Ergaenzende Erklaerungen zur Morphologischen Box` - 15 edges
-2. `Deterministischer Python-Orchestrator (orchestrator_v03.py)` - 14 edges
-3. `Information Systems Engineering (Modul)` - 11 edges
-4. `UX Research & Testing Methods` - 10 edges
-5. `Glossar Schlüsselkonzepte (Table 1)` - 10 edges
-6. `Backend-Techstack` - 10 edges
-7. `Datenvertrag v0.3 (contract_v03.py)` - 9 edges
-8. `Innovation (Definition)` - 9 edges
-9. `Masterprompt ISE Use Case 3` - 8 edges
-10. `Backend-Prototyp mit simplem Frontend` - 8 edges
+1. `starte()` - 46 edges
+2. `naechste_runde()` - 46 edges
+3. `Orchestrator` - 37 edges
+4. `Uebungsmodell` - 30 edges
+5. `SessionError` - 29 edges
+6. `CustomerAgent` - 27 edges
+7. `NachgebildetesModell` - 24 edges
+8. `LernprofilTest` - 23 edges
+9. `feedback()` - 22 edges
+10. `evaluate()` - 19 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Model Layer (General Purpose vs. Customized)` --semantically_similar_to--> `Generative AI Model (Model-Level)`  [INFERRED] [semantically similar]
-  lecture/EM_Catchword_GenAI.pdf → lecture/BISE_Catchword_GenAI.pdf
-- `Coding-Workshop 30.10.2026 (MAS-Programmierung)` --conceptually_related_to--> `Morphologische Box: Orchestrierungsspektrum GenAI-basierter Multi-Agentensysteme`  [INFERRED]
-  lecture/Arbeitsauftrag_06.11.2026.pdf → lecture/Morphologische Box (1).pdf
-- `Referenztranskripte (gut/mittel/problematisch je Fall)` --semantically_similar_to--> `Fixtures beispiele/v03 (regular, emotional, unclear)`  [INFERRED] [semantically similar]
-  handover/ISE_Use_Case_3_Prompt.md → handover/ISE_Uebergabe_Chat_A.md
-- `A-Stand 73bd34e (origin/person-a/backend-v03)` --conceptually_related_to--> `Branch person-a/backend-v03 (Commit 07040f5)`  [AMBIGUOUS]
-  handover/UEBERGABEPROTOKOLL_CHAT_B.md → handover/ISE_Uebergabe_Chat_A.md
-- `Rubrik provisional-0.1 (Empathie, Anliegenklärung, nächster Schritt)` --shares_data_with--> `evaluation_v03.py (Bewertung Person B)`  [INFERRED]
-  handover/UEBERGABEPROTOKOLL_CHAT_B.md → handover/ISE_Use_Case_3_Uebergabeprotokoll.md
+- `Scope (Priorität strikt einhalten)` --references--> `SessionView`  [INFERRED]
+  AGENTS.md → ISE_Telefontraining_B/contract_v03.py
+- `Scope (Priorität strikt einhalten)` --references--> `SessionView`  [INFERRED]
+  CLAUDE.md → ISE_Telefontraining_B/contract_v03.py
+- `Ablauf einer Dialogrunde (`submit_turn`)` --references--> `SessionError`  [INFERRED]
+  docs/ARCHITEKTUR.md → ISE_Telefontraining_B/contract_v03.py
+- `Ablauf der Feedback-Abfrage (`request_feedback`)` --references--> `validate_feedback()`  [INFERRED]
+  docs/ARCHITEKTUR.md → ISE_Telefontraining_B/evaluation_v03.py
+- `Überblick` --references--> `CustomerAgent`  [INFERRED]
+  docs/ARCHITEKTUR.md → ISE_Telefontraining_B/customer_v03.py
+
+## Import Cycles
+- None detected.
 
 ## Hyperedges (group relationships)
-- **v0.3-Ablauf: Orchestrator steuert Kunden- und Bewertungs-Agent über Vertrag** — handover_ise_uebergabe_chat_a_orchestrator, handover_ise_uebergabe_chat_a_kunden_agent, handover_ise_uebergabe_chat_a_bewertungs_agent, handover_ise_uebergabe_chat_a_contract_v03, handover_ise_uebergabe_chat_a_completed_snapshot [EXTRACTED 1.00]
-- **Belegtes Feedback: Bewertung, Rubrik, Wissen, Belegvalidierung** — handover_ise_use_case_3_uebergabeprotokoll_evaluation_v03, handover_uebergabeprotokoll_chat_b_rubric_provisional_0_1, handover_ise_use_case_3_uebergabeprotokoll_wissen_synthetisch, handover_ise_use_case_3_prompt_belegvalidierung, handover_ise_uebergabe_chat_a_feedback [INFERRED 0.85]
-- **Integration und Abnahme bis Hackathon** — handover_uebergabeprotokoll_chat_b_commit_a45003a, handover_ise_use_case_3_uebergabeprotokoll_gemeinsame_abnahme, handover_ise_use_case_3_uebergabeprotokoll_live_abnahme, handover_ise_use_case_3_prompt_hackathon_plan [INFERRED 0.75]
-- **Kursablauf Kick-off bis Hackathon** — lecture_00_kickoff_16_10_2026_kickoff, lecture_00_kickoff_16_10_2026_ws_innovation, lecture_00_kickoff_16_10_2026_ws_uiux, lecture_00_kickoff_16_10_2026_ws_coding, lecture_00_kickoff_16_10_2026_hackathon [EXTRACTED 1.00]
-- **Bewertungsschema (75/15/10)** — lecture_00_kickoff_16_10_2026_deliverables, lecture_00_kickoff_16_10_2026_grading_prototypes_75, lecture_00_kickoff_16_10_2026_grading_pitch_15, lecture_00_kickoff_16_10_2026_grading_report_10 [EXTRACTED 1.00]
-- **Lösungsidee Use Case 3** — lecture_00_kickoff_16_10_2026_use_case_3, lecture_00_kickoff_16_10_2026_training_bot, lecture_00_kickoff_16_10_2026_case_dropdown, lecture_00_kickoff_16_10_2026_optional_ai_feedback [EXTRACTED 1.00]
-- **Innovation = Neuheit + Umsetzung + Nutzen** — lecture_2026_11_06_innovationsmethoden_innovation, lecture_2026_11_06_innovationsmethoden_neuheit, lecture_2026_11_06_innovationsmethoden_umsetzung, lecture_2026_11_06_innovationsmethoden_nutzen [EXTRACTED 1.00]
-- **Innovationsmethoden des Workshops** — lecture_2026_11_06_innovationsmethoden_design_thinking, lecture_2026_11_06_innovationsmethoden_double_diamond, lecture_2026_11_06_innovationsmethoden_persona, lecture_2026_11_06_innovationsmethoden_value_proposition_canvas [EXTRACTED 1.00]
-- **Value Proposition Canvas: Value Map trifft Customer Profile** — lecture_2026_11_06_innovationsmethoden_value_proposition_canvas, lecture_2026_11_06_innovationsmethoden_value_map, lecture_2026_11_06_innovationsmethoden_customer_profile, lecture_2026_11_06_innovationsmethoden_mensa_app_example [EXTRACTED 1.00]
-- **Drei Hauptkategorien der Morphologischen Box** — lecture_30_10_2026_workshop_coding_morphological_box, lecture_30_10_2026_workshop_coding_task_representation, lecture_30_10_2026_workshop_coding_agent_architectures, lecture_30_10_2026_workshop_coding_delegation_mechanisms [EXTRACTED 1.00]
-- **CrewAI-Bausteine: Agent, Task, Tools, Crew mit Interaktionsstruktur** — lecture_30_10_2026_workshop_coding_crewai_core_concepts, lecture_30_10_2026_workshop_coding_agent_task_instantiation, lecture_30_10_2026_workshop_coding_crewai_tools, lecture_30_10_2026_workshop_coding_interaction_structures [EXTRACTED 1.00]
-- **Uebungsablauf: Crew mit PDF-Tool, dann Streamlit-Frontend** — lecture_30_10_2026_workshop_coding_task1_pdf_crew, lecture_30_10_2026_workshop_coding_task2_streamlit, lecture_30_10_2026_workshop_coding_streamlit, lecture_30_10_2026_workshop_coding_crewai [EXTRACTED 1.00]
-- **Discover-Define-Develop-Deliver Prozess** — lecture_kxl___uni_hohenheim_nov__2026_discover, lecture_kxl___uni_hohenheim_nov__2026_define, lecture_kxl___uni_hohenheim_nov__2026_develop, lecture_kxl___uni_hohenheim_nov__2026_deliver, lecture_kxl___uni_hohenheim_nov__2026_entwickeln_live_gehen [EXTRACTED 1.00]
-- **Journey Map -> User Flow -> Wireframe -> Screendesign** — lecture_kxl___uni_hohenheim_nov__2026_user_journey_mapping, lecture_kxl___uni_hohenheim_nov__2026_user_flow, lecture_kxl___uni_hohenheim_nov__2026_wireframe, lecture_kxl___uni_hohenheim_nov__2026_screendesign [INFERRED 0.75]
-- **Schichtensicht auf GenAI-Systeme (Model/System/Application bzw. Model/Connection/Application)** — lecture_bise_catchword_genai_model_level, lecture_bise_catchword_genai_system_level, lecture_bise_catchword_genai_application_level, lecture_em_catchword_genai_model_layer, lecture_em_catchword_genai_connection_layer, lecture_em_catchword_genai_application_layer [INFERRED 0.85]
-- **Kern-Architekturen generativer Modelle (GAN, VAE, Transformer/LLM, Diffusion)** — lecture_em_catchword_genai_gan, lecture_em_catchword_genai_vae, lecture_em_catchword_genai_transformer_llm, lecture_em_catchword_genai_ldm, lecture_em_catchword_genai_dgm [EXTRACTED 1.00]
-- **Limitationen/Herausforderungen von GenAI über beide Papers** — lecture_bise_catchword_genai_incorrect_outputs, lecture_bise_catchword_genai_bias_fairness, lecture_bise_catchword_genai_copyright, lecture_bise_catchword_genai_environmental, lecture_em_catchword_genai_hallucinations, lecture_em_catchword_genai_bias, lecture_em_catchword_genai_transparency, lecture_em_catchword_genai_misuse, lecture_em_catchword_genai_societal_impact [INFERRED 0.85]
-- **Task representation dimensions** — lecture_morphologische_box__1__task_representation, lecture_morphologische_box__1__process_specification, lecture_morphologische_box__1__execution_constraints, lecture_morphologische_box__1__participating_agents [EXTRACTED 1.00]
-- **Agent architecture dimensions** — lecture_morphologische_box__1__agent_architectures, lecture_morphologische_box__1__role, lecture_morphologische_box__1__tools, lecture_morphologische_box__1__additional_knowledge_base, lecture_morphologische_box__1__memory, lecture_morphologische_box__1__system_insights [EXTRACTED 1.00]
-- **Delegation mechanism dimensions** — lecture_morphologische_box__1__delegation_mechanisms, lecture_morphologische_box__1__responsibility_distribution, lecture_morphologische_box__1__rights_distribution, lecture_morphologische_box__1__interaction_structure [EXTRACTED 1.00]
+- **Kern-Architekturen generativer Modelle (GAN, VAE, Transformer/LLM, Diffusion)** — docs_lecture_em_catchword_genai_gan, docs_lecture_em_catchword_genai_vae, docs_lecture_em_catchword_genai_transformer_llm, docs_lecture_em_catchword_genai_ldm, docs_lecture_em_catchword_genai_dgm [EXTRACTED 1.00]
+- **Kursablauf Kick-off bis Hackathon** — docs_lecture_00_kickoff_16_10_2026_kickoff, docs_lecture_00_kickoff_16_10_2026_ws_innovation, docs_lecture_00_kickoff_16_10_2026_ws_uiux, docs_lecture_00_kickoff_16_10_2026_ws_coding, docs_lecture_00_kickoff_16_10_2026_hackathon [EXTRACTED 1.00]
+- **Bewertungsschema (75/15/10)** — docs_lecture_00_kickoff_16_10_2026_deliverables, docs_lecture_00_kickoff_16_10_2026_grading_prototypes_75, docs_lecture_00_kickoff_16_10_2026_grading_pitch_15, docs_lecture_00_kickoff_16_10_2026_grading_report_10 [EXTRACTED 1.00]
+- **Lösungsidee Use Case 3** — docs_lecture_00_kickoff_16_10_2026_use_case_3, docs_lecture_00_kickoff_16_10_2026_training_bot, docs_lecture_00_kickoff_16_10_2026_case_dropdown, docs_lecture_00_kickoff_16_10_2026_optional_ai_feedback [EXTRACTED 1.00]
+- **Discover-Define-Develop-Deliver Prozess** — docs_lecture_kxl_uni_hohenheim_nov_2026_discover, docs_lecture_kxl_uni_hohenheim_nov_2026_define, docs_lecture_kxl_uni_hohenheim_nov_2026_develop, docs_lecture_kxl_uni_hohenheim_nov_2026_deliver, docs_lecture_kxl_uni_hohenheim_nov_2026_entwickeln_live_gehen [EXTRACTED 1.00]
+- **Innovation = Neuheit + Umsetzung + Nutzen** — docs_lecture_2026_11_06_innovationsmethoden_innovation, docs_lecture_2026_11_06_innovationsmethoden_neuheit, docs_lecture_2026_11_06_innovationsmethoden_umsetzung, docs_lecture_2026_11_06_innovationsmethoden_nutzen [EXTRACTED 1.00]
+- **Innovationsmethoden des Workshops** — docs_lecture_2026_11_06_innovationsmethoden_design_thinking, docs_lecture_2026_11_06_innovationsmethoden_double_diamond, docs_lecture_2026_11_06_innovationsmethoden_persona, docs_lecture_2026_11_06_innovationsmethoden_value_proposition_canvas [EXTRACTED 1.00]
+- **Value Proposition Canvas: Value Map trifft Customer Profile** — docs_lecture_2026_11_06_innovationsmethoden_value_proposition_canvas, docs_lecture_2026_11_06_innovationsmethoden_value_map, docs_lecture_2026_11_06_innovationsmethoden_customer_profile, docs_lecture_2026_11_06_innovationsmethoden_mensa_app_example [EXTRACTED 1.00]
+- **CrewAI-Bausteine: Agent, Task, Tools, Crew mit Interaktionsstruktur** — docs_lecture_30_10_2026_workshop_coding_crewai_core_concepts, docs_lecture_30_10_2026_workshop_coding_agent_task_instantiation, docs_lecture_30_10_2026_workshop_coding_crewai_tools, docs_lecture_30_10_2026_workshop_coding_interaction_structures [EXTRACTED 1.00]
+- **Uebungsablauf: Crew mit PDF-Tool, dann Streamlit-Frontend** — docs_lecture_30_10_2026_workshop_coding_task1_pdf_crew, docs_lecture_30_10_2026_workshop_coding_task2_streamlit, docs_lecture_30_10_2026_workshop_coding_streamlit, docs_lecture_30_10_2026_workshop_coding_crewai [EXTRACTED 1.00]
+- **Drei Hauptkategorien der Morphologischen Box** — docs_lecture_30_10_2026_workshop_coding_morphological_box, docs_lecture_30_10_2026_workshop_coding_task_representation, docs_lecture_30_10_2026_workshop_coding_agent_architectures, docs_lecture_30_10_2026_workshop_coding_delegation_mechanisms [EXTRACTED 1.00]
+- **Agent architecture dimensions** — docs_lecture_morphologische_box_1_agent_architectures, docs_lecture_morphologische_box_1_role, docs_lecture_morphologische_box_1_tools, docs_lecture_morphologische_box_1_additional_knowledge_base, docs_lecture_morphologische_box_1_memory, docs_lecture_morphologische_box_1_system_insights [EXTRACTED 1.00]
+- **Delegation mechanism dimensions** — docs_lecture_morphologische_box_1_delegation_mechanisms, docs_lecture_morphologische_box_1_responsibility_distribution, docs_lecture_morphologische_box_1_rights_distribution, docs_lecture_morphologische_box_1_interaction_structure [EXTRACTED 1.00]
+- **Task representation dimensions** — docs_lecture_morphologische_box_1_task_representation, docs_lecture_morphologische_box_1_process_specification, docs_lecture_morphologische_box_1_execution_constraints, docs_lecture_morphologische_box_1_participating_agents [EXTRACTED 1.00]
+- **v0.3-Ablauf: Orchestrator steuert Kunden- und Bewertungs-Agent über Vertrag** — docs_handover_ise_uebergabe_chat_a_orchestrator, docs_handover_ise_uebergabe_chat_a_kunden_agent, docs_handover_ise_uebergabe_chat_a_bewertungs_agent, docs_handover_ise_uebergabe_chat_a_contract_v03, docs_handover_ise_uebergabe_chat_a_completed_snapshot [EXTRACTED 1.00]
+- **Integration und Abnahme bis Hackathon** — docs_handover_uebergabeprotokoll_chat_b_commit_a45003a, docs_handover_ise_use_case_3_uebergabeprotokoll_gemeinsame_abnahme, docs_handover_ise_use_case_3_uebergabeprotokoll_live_abnahme, docs_handover_ise_use_case_3_prompt_hackathon_plan [INFERRED 0.75]
+- **Journey Map -> User Flow -> Wireframe -> Screendesign** — docs_lecture_kxl_uni_hohenheim_nov_2026_user_journey_mapping, docs_lecture_kxl_uni_hohenheim_nov_2026_user_flow, docs_lecture_kxl_uni_hohenheim_nov_2026_wireframe, docs_lecture_kxl_uni_hohenheim_nov_2026_screendesign [INFERRED 0.75]
+- **Belegtes Feedback: Bewertung, Rubrik, Wissen, Belegvalidierung** — docs_handover_ise_use_case_3_uebergabeprotokoll_evaluation_v03, docs_handover_uebergabeprotokoll_chat_b_rubric_provisional_0_1, docs_handover_ise_use_case_3_uebergabeprotokoll_wissen_synthetisch, docs_handover_ise_use_case_3_prompt_belegvalidierung, docs_handover_ise_uebergabe_chat_a_feedback [INFERRED 0.85]
+- **Schichtensicht auf GenAI-Systeme (Model/System/Application bzw. Model/Connection/Application)** — docs_lecture_bise_catchword_genai_model_level, docs_lecture_bise_catchword_genai_system_level, docs_lecture_bise_catchword_genai_application_level, docs_lecture_em_catchword_genai_model_layer, docs_lecture_em_catchword_genai_connection_layer, docs_lecture_em_catchword_genai_application_layer [INFERRED 0.85]
+- **Limitationen/Herausforderungen von GenAI über beide Papers** — docs_lecture_bise_catchword_genai_incorrect_outputs, docs_lecture_bise_catchword_genai_bias_fairness, docs_lecture_bise_catchword_genai_copyright, docs_lecture_bise_catchword_genai_environmental, docs_lecture_em_catchword_genai_hallucinations, docs_lecture_em_catchword_genai_bias, docs_lecture_em_catchword_genai_transparency, docs_lecture_em_catchword_genai_misuse, docs_lecture_em_catchword_genai_societal_impact [INFERRED 0.85]
 
-## Communities (33 total, 1 thin omitted)
+## Communities (57 total, 6 thin omitted)
 
-### Community 0 - "Backend v0.3 & Datenvertrag"
-Cohesion: 0.06
-Nodes (38): Bewertungs-Agent (nur auf Abruf), Branch person-a/backend-v03 (Commit 07040f5), CompletedSessionSnapshot (Abschluss-Snapshot), Datenvertrag v0.3 (contract_v03.py), demo_v03.py / test_v03.py, Übergabeprotokoll Chat A (29.11.2026), EvaluationInput (snapshot, rubric, scenario_reference), Feedback (criteria, strengths, improvements, Belege) (+30 more)
+### Community 0 - "Deterministischer Python-Orchestrator (orchestrator_v03.py)"
+Cohesion: 0.18
+Nodes (9): demo_v03.py / test_v03.py, Person B (Pauline), Streamlit-Oberfläche (streamlit_app.py), Umsetzungskonzept.docx (CrewAI, vier Agenten), Short-Term Memory (flüchtiger Gesprächskontext), build_core(customer_model, evaluation_model), A-Stand 73bd34e (origin/person-a/backend-v03), Integrationscommit a45003a (B auf A-Stand 73bd34e) (+1 more)
 
 ### Community 1 - "MAS-Coding & CrewAI"
 Cohesion: 0.07
 Nodes (31): Agent Architectures pro Agent (Role, Tools, Knowledge Base, Memory, System Insights), Instanziierung von Agent und Task (CrewAI), KI-Coding-Tools (Claude Code, Cursor, Codex, Google Antigravity, GitHub Copilot), KI-basierter Software-Agent, Multi-Agent AI verschiebt Automatisierungsgrenze von Wissensarbeit, LLM-Kontextfenster / Context Engineering, Ablauf ISE (Kick-off, Coding, Innovationsmethoden, UI/UX, Hackathon 02.-04.12.2026), CrewAI (+23 more)
 
-### Community 2 - "Kursrahmen & Case-Scope"
-Cohesion: 0.08
-Nodes (26): KI-Agent, KI-Taxonomie: ML, GenAI, LLMs, Agents, Bots, Backend-Prototyp mit simplem Frontend, Blablador (GenAI-Modelle per API, Empfehlung ALIAS-FAST), Case-Mitteilung bis 31.10.2026, Chatbot, Ablauf der Lehrveranstaltung, CrewAI (+18 more)
+### Community 2 - "Backend-Prototyp mit simplem Frontend"
+Cohesion: 0.18
+Nodes (10): Backend-Prototyp mit simplem Frontend, Blablador (GenAI-Modelle per API, Empfehlung ALIAS-FAST), CrewAI, Alternative: CustomGPTs mit manuellen Output-Übergaben, Weitere kostenlose GenAI-Zugänge (NVIDIA, Gemini, Academic Cloud), PyCharm / Visual Studio Code, Streamlit, Beispielhafter Technologie-Stack (+2 more)
 
 ### Community 3 - "Double Diamond & UX-Tests"
-Cohesion: 0.08
-Nodes (27): A/B Testing, Allianz, Focus Groups & Co-Creation Workshops, Concept Testing, Define, Deliver, Develop, Discover (+19 more)
+Cohesion: 0.06
+Nodes (35): A/B Testing, Allianz, Focus Groups & Co-Creation Workshops, Concept Testing, KXL @ Uni Hohenheim Workshop (Nov. 2026), Define, Deliver, Develop (+27 more)
 
-### Community 4 - "Allianz Praxis-Cases"
-Cohesion: 0.09
-Nodes (19): Allianz Leben (Praxispartner), Case-Vorschlag 1: Social-Media-Monitoring, Case-Vorschlag 2: KI-Chatbot für Allianz-MA im Kundenservice, Case-Vorschlag 4: Live-Support bei der Kundengesprächsführung, Anwendungsfälle per Dropdown (z. B. Mein Geld ist noch nicht da, BU-Leistungen), FIM Forschungsinstitut für Informationsmanagement, Fraunhofer FIT, Institutsteil Wirtschaftsinformatik, Prof. Dr. Henner Gimpel (+11 more)
+### Community 4 - "Information Systems Engineering (Modul)"
+Cohesion: 0.17
+Nodes (10): FIM Forschungsinstitut für Informationsmanagement, Fraunhofer FIT, Institutsteil Wirtschaftsinformatik, Prof. Dr. Henner Gimpel, HohCampus-Anmeldung bis 30.11.2026, Information Systems Engineering (Modul), ISE Kick-Off 16.10.2026, Lernziele des Kurses, Moderne Vorgehensweisen (Design Thinking, Design Sprints, RE, Rapid Prototyping, KI-basierte SW-Entwicklung) (+2 more)
 
 ### Community 5 - "Szenario-Engine & Kunden-Agent"
-Cohesion: 0.10
-Nodes (21): Blablador (BLABLADOR_API_KEY, BLABLADOR_MODEL), Älterer FastAPI-Prototyp (app.py, index.html, training.py), Fixtures beispiele/v03 (regular, emotional, unclear), Kunden-Agent (customer_v03.py), SQLite-Lernprofil (lernprofil.py, älter), Fall missing_followup (Samir, fehlende Rückmeldung), Offen: Erkennung freier Paraphrasen und Live-Test, Fall payout_missing (Petra, verzögerte Auszahlung) (+13 more)
+Cohesion: 0.18
+Nodes (10): Fixtures beispiele/v03 (regular, emotional, unclear), Fall missing_followup (Samir, fehlende Rückmeldung), Fall payout_missing (Petra, verzögerte Auszahlung), Person A (Lucas), Szenario-Engine (scenarios_v03.py), Referenztranskripte (gut/mittel/problematisch je Fall), Fall Todesfall eines Angehörigen (vorgeschlagen), Offene Fallauswahl (Samir vs. Todesfall) (+2 more)
 
 ### Community 6 - "Innovation & Hemmnisse"
 Cohesion: 0.10
 Nodes (21): Workshop-Agenda (Allianz, Cases, Innovation, Methoden, Hands on), Agiles Arbeiten, Innovationsbeispiele Allianz (AI-Ausweiserkennung, AI-Tools wie Claude Code, Scanner-App), Allianz Lebensversicherungs-AG, Purpose: We secure your future, Hemmnis: Kannibalisierung alter Produkte, Hemmnis: Kundenfeedback (Henry Ford, schnellere Pferde), Hemmnis: Zurückliegende Erfahrungen (Nokia) (+13 more)
 
 ### Community 7 - "Kursablauf & Workshops"
-Cohesion: 0.12
-Nodes (17): Ablauf der Lehrveranstaltung ISE, Coding-Workshop 30.10.2026 (MAS-Programmierung), Arbeitsauftrag 06.11.2026 (Innovationsmethoden), Aufgabe: Figma-Studierendenaccount anlegen und 1-2 App-Screens nachbauen, Hackathon 02.-04.12.2026 (Prototyp Frontend & Backend, Pitch), Innovationsmethoden 06.11.2026, Kaiser X Labs, Kick-off 16.10.2026 (+9 more)
+Cohesion: 0.20
+Nodes (11): Aufgabe: Figma-Studierendenaccount anlegen und 1-2 App-Screens nachbauen, Kaiser X Labs, Kurzer Team-Pitch (1-2 Min.) zu Case-Stand und UI/UX-Fragen, Aufgabe: Abschnitt Frontend des Techstacks lesen, UI/UX-Design-Workshop 13.11.2026 (Figma), Uebersicht: Frontend Prototype, Application Frontend, Agenten & Orchestrierung, Tools, Service APIs, Backend, Techstack fuer Information Systems Engineering, Figma (+3 more)
 
 ### Community 8 - "Generative Modellarchitekturen"
 Cohesion: 0.19
 Nodes (15): Diffusion Probabilistic Models, Generative Adversarial Network (GAN), Glossar Schlüsselkonzepte (Table 1), (Large) Language Model, Sequence-to-Sequence (seq2seq), Transformer (Self-Attention), Variational Autoencoder (VAE), Vaswani et al. 2017 – Attention is all you need (+7 more)
 
 ### Community 9 - "Techstack Backend"
-Cohesion: 0.14
-Nodes (14): Backend-Techstack, Blablador (GenAI-Modelle, AI@JSC), Git, GitHub Copilot, LangChain, Pinecone (Vektordatenbank), PyCharm oder Visual Studio Code, Python (+6 more)
+Cohesion: 0.22
+Nodes (10): Backend-Techstack, Blablador (GenAI-Modelle, AI@JSC), Git, GitHub Copilot, LangChain, Pinecone (Vektordatenbank), PyCharm oder Visual Studio Code, Python (+2 more)
 
 ### Community 10 - "GenAI Ebenenmodell"
 Cohesion: 0.20
@@ -147,61 +180,61 @@ Nodes (12): Bias and Fairness, Copyright Violation (Reproduktions-/Transformatio
 Cohesion: 0.25
 Nodes (8): Deliverables und Bewertungskriterien, Bewertung Pitch 15% (Gesamtbild inkl. Live-Demo, Fachkompetenz, Präsentationstechnik, Diskussion), Bewertung Prototypen 75% (Komplexität MAS, Architektur inkl. Orchestrierung, Backend-Performance, UX/UI), Projektbericht 10% (Einzelabgabe, 2-3 Seiten Reflexion), Jury (Abschlusspräsentation Hackathon), Pitch mit Live-Demo & Backup-Folie Rollenverteilung, Anmeldung bis 22.10.2026, Teambildung (4-6 Studierende, Gruppen- vs. Individualnote)
 
-### Community 14 - "GenAI Definitionen"
-Cohesion: 0.25
-Nodes (9): Definition Generative AI (neuer Content aus Trainingsdaten), Generative vs. diskriminative Modellierung, Generative AI (BISE Catchword, Feuerriegel et al. 2024), Teubner et al. 2023 – Welcome to the era of ChatGPT, Prozedurale Unterschiede generative vs. diskriminative AI (Fig. 2), Output-Modalitäten: Text, Bild, Video, Code, Audio, Sonstige (Table 2), Generative artificial intelligence (Electronic Markets Fundamentals, Banh & Strobel 2023), Strobel et al. 2024 – GenAI Taxonomy and Types (HICSS) (+1 more)
+### Community 14 - "Generative artificial intelligence (Electronic Markets Fundamentals, Banh & Strobel 2023)"
+Cohesion: 0.29
+Nodes (7): HCI: personalisierte interaktive Trainingsmaterialien & User Assistance, GenAI statt Wizard-of-Oz-Experimente für virtuelle Assistenten, Unterstützung von Kundenservice-Mitarbeitenden (Brynjolfsson et al. 2023), Output-Modalitäten: Text, Bild, Video, Code, Audio, Sonstige (Table 2), Generative artificial intelligence (Electronic Markets Fundamentals, Banh & Strobel 2023), Strobel et al. 2024 – GenAI Taxonomy and Types (HICSS), X-to-Audio (Text-to-Speech, Speech-to-Speech, z. B. VALL-E)
 
 ### Community 15 - "Halluzination & Prompting"
-Cohesion: 0.28
-Nodes (7): Domänenspezifische Anpassung & Zuverlässigkeit (Decision Analytics), Incorrect Outputs / Hallucination, Ji et al. 2023 – Survey of hallucination in NLG, Prompt Learning, Kerneigenschaften Generativity und Variance, Hallucinations, Prompting & Prompt Engineering
+Cohesion: 0.47
+Nodes (4): Domänenspezifische Anpassung & Zuverlässigkeit (Decision Analytics), Incorrect Outputs / Hallucination, Ji et al. 2023 – Survey of hallucination in NLG, Hallucinations
 
-### Community 16 - "Rechte & Verantwortung"
+### Community 16 - "Ergaenzende Erklaerungen zur Morphologischen Box"
+Cohesion: 0.14
+Nodes (14): Ergaenzende Erklaerungen zur Morphologischen Box, Delegation mechanisms (per agent group), Interaction structure (Exclusive), Interaction structure: Centralized, Interaction structure: Deterministic, Interaction structure: Emergent, Responsibility distribution (Exclusive), Responsibility distribution: Centralized (+6 more)
+
+### Community 17 - "naechste_runde"
+Cohesion: 0.06
+Nodes (43): aktion(), Aktion, _ansicht(), neues_training(), optionen(), Sitzung, Startdaten, startseite() (+35 more)
+
+### Community 18 - "BISE-Forschungsagenda nach Departments (Table 2)"
+Cohesion: 0.18
+Nodes (11): Definition Generative AI (neuer Content aus Trainingsdaten), Design Principles für GenAI-Systeme (ISE & Technology), Generative vs. diskriminative Modellierung, Neue Generation von Process Guidance Systems (BPM), Prompt Learning, BISE-Forschungsagenda nach Departments (Table 2), Shadow IT & API-Management (Enterprise Engineering), Prozedurale Unterschiede generative vs. diskriminative AI (Fig. 2) (+3 more)
+
+### Community 19 - "Morphologische Box: Orchestrierungsspektrum GenAI-basierter Multi-Agentensysteme"
 Cohesion: 0.22
-Nodes (7): Responsibility distribution (Exclusive), Responsibility distribution: Emergent, Responsibility distribution: Preassigned, Rights distribution (Exclusive), Rights distribution: Centralized, Rights distribution: Emergent, Rights distribution: Preassigned
-
-### Community 17 - "UX/UI Workshop KXL"
-Cohesion: 0.25
-Nodes (8): KXL @ Uni Hohenheim Workshop (Nov. 2026), Good or Bad UX? Exercise, IBM Design Icons (CC BY 4.0), The Intuitive Game / User Inyerface, Eure Praxis-Cases (2 min pro Gruppe), User Interface (UI), User Experience (UX), Technology-Business-Human UX Triad
-
-### Community 18 - "BISE Forschungsagenda"
-Cohesion: 0.25
-Nodes (8): Design Principles für GenAI-Systeme (ISE & Technology), HCI: personalisierte interaktive Trainingsmaterialien & User Assistance, Neue Generation von Process Guidance Systems (BPM), BISE-Forschungsagenda nach Departments (Table 2), Shadow IT & API-Management (Enterprise Engineering), GenAI statt Wizard-of-Oz-Experimente für virtuelle Assistenten, Unterstützung von Kundenservice-Mitarbeitenden (Brynjolfsson et al. 2023), Weisz et al. 2023 – Design principles for GenAI applications
-
-### Community 19 - "Morphologische Box Kern"
-Cohesion: 0.32
-Nodes (6): Ergaenzende Erklaerungen zur Morphologischen Box, CrewAI, Delegation mechanisms (per agent group), Morphologische Box: Orchestrierungsspektrum GenAI-basierter Multi-Agentensysteme, Spektrum Human control bis System autonomy, Task representation (per sub-process)
+Nodes (9): Ablauf der Lehrveranstaltung ISE, Coding-Workshop 30.10.2026 (MAS-Programmierung), Arbeitsauftrag 06.11.2026 (Innovationsmethoden), Hackathon 02.-04.12.2026 (Prototyp Frontend & Backend, Pitch), Innovationsmethoden 06.11.2026, Kick-off 16.10.2026, CrewAI, Morphologische Box: Orchestrierungsspektrum GenAI-basierter Multi-Agentensysteme (+1 more)
 
 ### Community 20 - "Soziotechnische GenAI-Sicht"
-Cohesion: 0.33
-Nodes (6): Agentic IT Artifacts (Baird & Maruping 2021), Co-Creation statt Delegation, Hybrid Intelligence (Dellermann et al. 2019), Park et al. 2023 – Generative Agents, Socio-Technical View on Generative AI, Theory of Mind / Theory of the Artificial Mind
+Cohesion: 0.25
+Nodes (8): Agentic IT Artifacts (Baird & Maruping 2021), Co-Creation statt Delegation, Hybrid Intelligence (Dellermann et al. 2019), Generative AI (BISE Catchword, Feuerriegel et al. 2024), Park et al. 2023 – Generative Agents, Socio-Technical View on Generative AI, Teubner et al. 2023 – Welcome to the era of ChatGPT, Theory of Mind / Theory of the Artificial Mind
 
 ### Community 21 - "Agentenrolle & Architektur"
-Cohesion: 0.33
-Nodes (4): Agent architectures (per agent), Role (Exclusive), Role: Generalist, Role: Specialist
+Cohesion: 0.18
+Nodes (8): Additional knowledge base (Partly exclusive), Additional knowledge base: Examples, Additional knowledge base: None, Additional knowledge base: Web, Agent architectures (per agent), Role (Exclusive), Role: Generalist, Role: Specialist
 
-### Community 22 - "Ausführungsbeschränkungen"
-Cohesion: 0.33
-Nodes (5): Execution constraints (Exclusive), Execution constraints: None, Execution constraints: Soft, Execution constraints: Strict, Execution constraints: Strict & Soft
+### Community 22 - "Execution constraints (Exclusive)"
+Cohesion: 0.14
+Nodes (11): Execution constraints (Exclusive), Execution constraints: None, Execution constraints: Soft, Execution constraints: Strict, Execution constraints: Strict & Soft, Process specification (Exclusive), Process specification: Declarative process modelling, Process specification: Imperative process modelling (+3 more)
 
-### Community 23 - "Interaktionsstruktur"
-Cohesion: 0.33
-Nodes (5): Interaction structure (Exclusive), Interaction structure: Centralized, Interaction structure: Deterministic, Interaction structure: Emergent, Responsibility distribution: Centralized
+### Community 23 - "Orchestrator"
+Cohesion: 0.05
+Nodes (37): Morphologische Box (v0.3), CompletedSessionSnapshot, CriticalFinding, Difficulty, EvaluationInput, Evaluator, Evidence, Feedback (+29 more)
 
-### Community 24 - "Beteiligte Agenten"
-Cohesion: 0.33
-Nodes (5): Participating agents (Partly exclusive), Participating agents: Agent generation at runtime, Participating agents: Agent marketplace integration, Participating agents: Dedicated, Participating agents: Defined pool
+### Community 24 - "Participating agents (Partly exclusive)"
+Cohesion: 0.17
+Nodes (10): Participating agents (Partly exclusive), Participating agents: Agent generation at runtime, Participating agents: Agent marketplace integration, Participating agents: Dedicated, Participating agents: Defined pool, Tools (Partly exclusive), Tools: Dedicated, Tools: Defined pool (+2 more)
 
-### Community 25 - "Prozessspezifikation"
-Cohesion: 0.33
-Nodes (5): Process specification (Exclusive), Process specification: Declarative process modelling, Process specification: Imperative process modelling, Process specification: None, Process specification: Reference process provision
+### Community 25 - "LernprofilTest"
+Cohesion: 0.08
+Nodes (9): _beobachtungen_pruefen(), _db_pfad(), fortschritt_speichern(), _kennung(), profil_vorschlag(), _schema(), _verbindung(), LernprofilTest (+1 more)
 
 ### Community 26 - "System Insights"
 Cohesion: 0.33
 Nodes (5): System insights (Partly exclusive), System insights: Global observations, System insights: Selected observations, System insights: Self-knowledge, System insights: Specified transparency
 
-### Community 27 - "Tools-Dimension"
-Cohesion: 0.33
-Nodes (5): Tools (Partly exclusive), Tools: Dedicated, Tools: Defined pool, Tools: Tool generation at runtime, Tools: Tool marketplace integration
+### Community 27 - "ISE-Einordnung der Person-1-Erweiterung"
+Cohesion: 0.05
+Nodes (33): 1 · Direktstart und Fallkarten, 2 · Regie und Kundin, 4 · Bewertung und abschließender Coach, 5 · Freiwilliges Lernprofil, 6 · Übergabe und Abnahme, Abgeschlossene Schritte, Arbeitsschritte, Arbeitsstand Person 1 (+25 more)
 
 ### Community 28 - "Memory-Dimension"
 Cohesion: 0.40
@@ -219,30 +252,106 @@ Nodes (4): Common Ground, Inhalt: Stand der Diskussion, relevante Literatur und 
 Cohesion: 0.67
 Nodes (3): Persona Lea Schneider (Berufseinsteigerin), Persona Thomas Berger (erfahren), Value Proposition Canvas
 
+### Community 33 - "evaluate"
+Cohesion: 0.17
+Nodes (8): evaluate(), load_knowledge(), fixture_model_output(), FixtureModel, load_fixture(), _observation(), _suggestion(), EvaluationTests
+
+### Community 34 - "scenarios_v03.py"
+Cohesion: 0.12
+Nodes (6): Fall, auszahlungszusage(), zusage_beleg(), PruefregelTests, ReExportTests, _signale()
+
+### Community 35 - "json"
+Cohesion: 0.13
+Nodes (7): 01.12.2026 – Lucas (A): Architekturreview und Aufräumen, Teil 1, Arbeitsstand, Blablador, Modellausgabefehler, Modellfehler, run(), Öffentliche Funktionen
+
+### Community 36 - "AGENTS.md – ISE Use Case 3 · Trainingssystem für herausfordernde Telefonate"
+Cohesion: 0.13
+Nodes (14): AGENTS.md – ISE Use Case 3 · Trainingssystem für herausfordernde Telefonate, Arbeitsbeginn in Codex, Architektur (Stand: Vertrag v0.3), Code & Befehle, Coding Guidelines, Fachliche Leitplanken, Figma & Web-Frontend, Kontext (+6 more)
+
+### Community 37 - "CLAUDE.md – ISE Use Case 3 · Trainingssystem für herausfordernde Telefonate"
+Cohesion: 0.13
+Nodes (14): Architektur (Stand: Vertrag v0.3), CLAUDE.md – ISE Use Case 3 · Trainingssystem für herausfordernde Telefonate, Code & Befehle, Coding Guidelines, Fachliche Leitplanken, Figma & Web-Frontend, graphify, Kontext (+6 more)
+
+### Community 39 - "streamlit_app.py"
+Cohesion: 0.31
+Nodes (8): scenario_options(), act(), evidence_rows(), main(), render_feedback(), render_session(), report_error(), start_form()
+
+### Community 41 - "Datenvertrag v0.3 (contract_v03.py)"
+Cohesion: 0.19
+Nodes (10): Bewertungs-Agent (nur auf Abruf), Branch person-a/backend-v03 (Commit 07040f5), CompletedSessionSnapshot (Abschluss-Snapshot), Datenvertrag v0.3 (contract_v03.py), EvaluationInput (snapshot, rubric, scenario_reference), Feedback (criteria, strengths, improvements, Belege), SessionError (code/message/retryable), SessionView (+2 more)
+
+### Community 42 - "Kunden-Agent (customer_v03.py)"
+Cohesion: 0.20
+Nodes (11): Blablador (BLABLADOR_API_KEY, BLABLADOR_MODEL), Älterer FastAPI-Prototyp (app.py, index.html, training.py), Kunden-Agent (customer_v03.py), SQLite-Lernprofil (lernprofil.py, älter), Offen: Erkennung freier Paraphrasen und Live-Test, Hackathon-Plan 02.–04.12.2026 (Tag 1–3), SHOULD-Ausbau (Training/Testing, Coach, Lernprofil, individuelle Schwierigkeit), Gemeinsame Abnahme (5 Schritte) (+3 more)
+
+### Community 43 - "Referenzvergleich für Petra und Nora"
+Cohesion: 0.20
+Nodes (8): Abweichungen mit Gesprächsbezug, Ergebnisse, Nächste Priorität, Referenzvergleich für Petra und Nora, Fehlversuche und Aussagegrenze, Petra und Nora – Live-Vergleich der Profile 0.2, Stufen und Begründungen, Nachtest vom 25. November 2026
+
+### Community 44 - "evaluation_v03.py"
+Cohesion: 0.31
+Nodes (6): _entries(), InvalidEvaluation, _required_text(), validate_feedback(), criterion_id(), evidence()
+
+### Community 45 - "Masterprompt ISE Use Case 3"
+Cohesion: 0.22
+Nodes (9): Figma-Prototyp (separate Abgabe), Kursunterlagen (Kick-off, Coding-Workshop, Techstack, Morphologische Box), ISE_Use_Case_3_Anforderungen.txt (25.11.2026), CAN-Ausbau (Gesamtfeedback, Dashboard, Echtzeit-Sprache), Masterprompt ISE Use Case 3, Soll-Ist-Abgleich, Übergabeprotokoll ISE Use Case 3 (30.11.2026), Kick-off-Vorgaben (Folien 19–21, 25, 31; TRL 3, Bewertung 75/15/10) (+1 more)
+
+### Community 46 - "build_core"
+Cohesion: 0.25
+Nodes (7): Abhängigkeiten (Importe), Ablauf der Feedback-Abfrage (`request_feedback`), Ablauf einer Dialogrunde (`submit_turn`), Architektur v0.3 – Trainingssystem für herausfordernde Telefonate, Bekannte Schwachstellen (Stand Architekturreview 01.12.2026), Überblick, build_core()
+
+### Community 48 - "button"
+Cohesion: 0.50
+Nodes (3): button(), StreamlitTests, fail_once()
+
+### Community 49 - "Case-Vorschlag 3: Trainingssystem für herausfordernde Telefonate"
+Cohesion: 0.29
+Nodes (8): Allianz Leben (Praxispartner), Case-Vorschlag 1: Social-Media-Monitoring, Case-Vorschlag 2: KI-Chatbot für Allianz-MA im Kundenservice, Case-Vorschlag 4: Live-Support bei der Kundengesprächsführung, Anwendungsfälle per Dropdown (z. B. Mein Geld ist noch nicht da, BU-Leistungen), Zielgruppe: Allianz-Kundenservice, insb. neue MA in Einarbeitung, Optional: KI-Feedback nach dem Gespräch mit Verbesserungsvorschlägen, Case-Vorschlag 3: Trainingssystem für herausfordernde Telefonate
+
+### Community 50 - "Ablauf der Lehrveranstaltung"
+Cohesion: 0.29
+Nodes (6): Ablauf der Lehrveranstaltung, Figma, Frontend-Prototyp (Figma, UX/Mehrwert), Hackathon 02.-04.12.2026, Workshop Coding (MAS-Programmierung) 20.11.2026, Workshop UI/UX Design (Figma) 13.11.2026
+
+### Community 51 - "PHASE_B_PERSON_A.md"
+Cohesion: 0.33
+Nodes (6): Übergabeprotokoll Chat A (29.11.2026), Sitzungsablauf 30 min (idle_seconds, cleanup_expired), Übergabeprotokoll Chat B (29.11.2026), ISE Telefontraining – Phase B, Person A, Umfang des ersten gemeinsamen Meilensteins, Umsetzung und Prüfschritte
+
+### Community 52 - "evaluation_v03.py (Bewertung Person B)"
+Cohesion: 0.29
+Nodes (6): Vorläufige Rubrik (Empathie, Zuhören, Bedarfsermittlung, ... Skala 0–3), Stufenskala (Gezeigt, Teilweise, Übungsbedarf, Keine Gelegenheit), evaluation_v03.py (Bewertung Person B), Wissenskomponente wissen/synthetisch_v03.json (load_knowledge), Rubrik provisional-0.1 (Empathie, Anliegenklärung, nächster Schritt), test_person_b_v03.py (6 Tests, AppTests)
+
+### Community 53 - "GenAI-basiertes Multiagentensystem (MAS)"
+Cohesion: 0.29
+Nodes (7): KI-Agent, KI-Taxonomie: ML, GenAI, LLMs, Agents, Bots, Chatbot, Gruppenarbeit: Case ausarbeiten + 2-min Elevator-Pitch, GenAI-basiertes Multiagentensystem (MAS), Ausführungsbeispiel MAS (Allmendinger et al. 2026), Trainingsbot spielt den Kunden
+
+### Community 55 - "Case-Mitteilung bis 31.10.2026"
+Cohesion: 0.67
+Nodes (3): Case-Mitteilung bis 31.10.2026, Dominik Fetzer (Koordination), Workshop Innovationsmethoden 06.11.2026
+
 ## Ambiguous Edges - Review These
 - `Branch person-a/backend-v03 (Commit 07040f5)` → `A-Stand 73bd34e (origin/person-a/backend-v03)`  [AMBIGUOUS]
-  handover/UEBERGABEPROTOKOLL_CHAT_B.md · relation: conceptually_related_to
+  docs/handover/UEBERGABEPROTOKOLL_CHAT_B.md · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **158 isolated node(s):** `SessionView`, `Umsetzungskonzept.docx (CrewAI, vier Agenten)`, `demo_v03.py / test_v03.py`, `ISE_Use_Case_3_Anforderungen.txt (25.11.2026)`, `Persona Lea Schneider (Berufseinsteigerin)` (+153 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 177 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **1 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **158 isolated node(s):** `Bommasani et al. 2021 – Opportunities and risks of foundation models`, `Park et al. 2023 – Generative Agents`, `Arbeitsauftrag 06.11.2026 (Innovationsmethoden)`, `Strobel et al. 2024 – GenAI Taxonomy and Types (HICSS)`, `demo_v03.py / test_v03.py` (+153 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 328 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **6 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Morphologische Box: Orchestrierungsspektrum GenAI-basierter Multi-Agentensysteme` connect `Morphologische Box Kern` to `Agentenrolle & Architektur`, `Kursablauf & Workshops`?**
-  _High betweenness centrality (0.026) - this node is a cross-community bridge._
-- **Are the 2 inferred relationships involving `Information Systems Engineering (Modul)` (e.g. with `KI verändert Arbeitswelt (Automatisierungspotenzial)` and `Hybride Intelligenz`) actually correct?**
-  _`Information Systems Engineering (Modul)` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `SessionView`, `Umsetzungskonzept.docx (CrewAI, vier Agenten)`, `demo_v03.py / test_v03.py` to the rest of the system?**
+- **Why does `Datenvertrag v0.3 (contract_v03.py)` connect `Datenvertrag v0.3 (contract_v03.py)` to `Deterministischer Python-Orchestrator (orchestrator_v03.py)`, `PHASE_B_PERSON_A.md`, `Masterprompt ISE Use Case 3`?**
+  _High betweenness centrality (0.074) - this node is a cross-community bridge._
+- **Are the 10 inferred relationships involving `Orchestrator` (e.g. with `CompletedSessionSnapshot` and `Evaluator`) actually correct?**
+  _`Orchestrator` has 10 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `Bommasani et al. 2021 – Opportunities and risks of foundation models`, `Park et al. 2023 – Generative Agents`, `Arbeitsauftrag 06.11.2026 (Innovationsmethoden)` to the rest of the system?**
   _158 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Backend v0.3 & Datenvertrag` be split into smaller, more focused modules?**
-  _Cohesion score 0.058279370952821465 - nodes in this community are weakly interconnected._
-- **Why does `Deterministischer Python-Orchestrator (orchestrator_v03.py)` connect `Backend v0.3 & Datenvertrag` to `Szenario-Engine & Kunden-Agent`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
 - **Should `MAS-Coding & CrewAI` be split into smaller, more focused modules?**
   _Cohesion score 0.07226890756302522 - nodes in this community are weakly interconnected._
+- **Why does `ISE Telefontraining – Phase B, Person A` connect `PHASE_B_PERSON_A.md` to `Orchestrator`?**
+  _High betweenness centrality (0.066) - this node is a cross-community bridge._
+- **Are the 8 inferred relationships involving `Uebungsmodell` (e.g. with `BewertungsVertragTest` and `CoachUndEntwurfTest`) actually correct?**
+  _`Uebungsmodell` has 8 INFERRED edges - model-reasoned connections that need verification._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._
