@@ -2,7 +2,9 @@
 # Später gelistete Regeln haben Vorrang vor früheren.
 # Person A (Lucas): Szenarien, Kunden-Agent, Orchestrator.
 # Person B (Pauline): Bewertung, Wissen, Streamlit.
-# HTTP-Schicht und Web-Frontend: Zuständigkeit noch offen, bis dahin A und B.
+# Person A (Lucas) zusätzlich: HTTP-Schicht api_v03.py.
+# Web-Frontend: setzt das Backend-Team (A + B) nach dem Figma-Design um;
+# das Figma-Team arbeitet nur in Figma und hat keine Dateien im Repo.
 
 # Standard: beide Personen
 *                                              @LucasAV41 @Pauline2207
@@ -14,6 +16,11 @@
 /ISE_Telefontraining_B/faelle.py               @LucasAV41
 /ISE_Telefontraining_B/demo_v03.py             @LucasAV41
 /ISE_Telefontraining_B/test_v03.py             @LucasAV41
+/ISE_Telefontraining_B/api_v03.py              @LucasAV41
+/ISE_Telefontraining_B/test_api_v03.py         @LucasAV41
+
+# Web-Frontend (Backend-Team A + B, nach Figma)
+/frontend/                                     @LucasAV41 @Pauline2207
 
 # Person B
 /ISE_Telefontraining_B/evaluation_v03.py       @Pauline2207
@@ -27,6 +34,7 @@
 
 # Gemeinsam: Vertrag, geteilte Hilfsmodule, gemeinsame Fixtures
 /ISE_Telefontraining_B/contract_v03.py         @LucasAV41 @Pauline2207
+/docs/API.md                                   @LucasAV41 @Pauline2207
 /ISE_Telefontraining_B/training.py             @LucasAV41 @Pauline2207
 /ISE_Telefontraining_B/llm_client.py           @LucasAV41 @Pauline2207
 /ISE_Telefontraining_B/pruefregeln.py          @LucasAV41 @Pauline2207

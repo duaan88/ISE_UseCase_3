@@ -1,0 +1,39 @@
+# Entscheidungen
+
+Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
+
+## 01.12.2026 – Zuständigkeit HTTP-Schicht und Web-Frontend
+**Entscheidung:** Lucas (A) verantwortet `api_v03.py`. Das Web-Frontend setzt das
+Backend-Team (A + B) nach dem Figma-Design um. Das Figma-Team arbeitet nur in Figma.
+**Begründung:** Angabe von Lucas am 01.12.2026. Figma ist eine eigene bewertete Abgabe;
+die Umsetzung im Programm liegt beim Backend-Team.
+**Folgen:** CODEOWNERS: `api_v03.py` → A; `frontend/` → A + B; `docs/API.md` → A + B, weil
+sie den Vertrag v0.3 über HTTP abbildet und Vertragsänderungen gemeinsam erfolgen.
+
+## 01.12.2026 – Zusammenbau des Kerns nur in `core_factory.py`
+**Entscheidung:** Orchestrator, Kunden-Agent und Bewertungs-Agent werden ausschließlich in
+`core_factory.py` verbunden (inkl. Rubrik je Fall, Modellwahl, Zeitlimits).
+**Begründung:** Streamlit und `api_v03.py` sollen denselben Kern bekommen und dünne Clients
+bleiben (CLAUDE.md, „Frontend-fähig bleiben“).
+**Folgen:** Oberflächen enthalten keinen eigenen Zusammenbau. Umgesetzt in PR #4.
+
+## 01.12.2026 – Gemeinsame Hilfsmodule statt `training.py`
+**Entscheidung:** Modellzugang in `llm_client.py`, Prüfregel Auszahlungszusage in
+`pruefregeln.py`. `training.py` ist Altbestand und exportiert nur noch weiter.
+**Begründung:** A und B mussten bisher dieselbe Altdatei ändern.
+**Folgen:** Neue Patches für Blablador auf `llm_client.urlopen`. Umgesetzt in PR #4.
+
+## 01.12.2026 – Vertragsstand v0.3
+**Entscheidung:** Maßgeblich ist `contract_v03.py` auf `main` nach PR #3, einschließlich
+`CriticalFinding` und `Feedback.critical_findings`.
+**Begründung:** A- und B-Branch hatten unterschiedliche Vertragsstände; B's Erweiterung trägt
+die kritischen Befunde mit Beleg (Fachliche Leitplanken in CLAUDE.md).
+**Folgen:** `person-a/backend-v03` ist überholt. Weitere Änderungen nur gemeinsam, mit
+`docs/API.md` und Tests.
+
+## 01.12.2026 – Kein Paketumbau vor dem Hackathon
+**Entscheidung:** Flache Struktur in `ISE_Telefontraining_B/` bleibt bis nach dem
+Hackathon (02.–04.12.). Ebenso bleiben `FixtureOrchestrator` und der Altkern in `training.py`.
+**Begründung:** Ein Paketumbau ändert jeden Import und gefährdet die Demo; der
+`FixtureOrchestrator` sichert den Demo-Pfad ohne Modell ab.
+**Folgen:** Umbauplan in `docs/PROGRESS.md` beschränkt sich auf kleine Schritte.

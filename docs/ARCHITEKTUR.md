@@ -21,6 +21,8 @@ nur Texte bzw. strukturierte Bewertungen; alle Zustandsentscheidungen trifft Pyt
 | Rubrik und Fallreferenzen | `wissen/synthetisch_v03.json` | Daten | B |
 | Zusammenbau des Kerns (Agenten, Rubrik je Fall, Zeitlimits) | `core_factory.py` (`build_core`, `build_blablador_core`) | Verdrahtung, für Streamlit und API | A + B |
 | Oberfläche | `streamlit_app.py` | dünner Client | B |
+| HTTP-Schicht (geplant) | `api_v03.py`, beschrieben in `docs/API.md` | 1:1-Abbildung der Vertragsaufrufe, Kern über `core_factory` | A (API.md: A + B) |
+| Web-Frontend nach Figma (geplant) | `frontend/` | dünner Client über `api_v03.py` | A + B |
 | Testdouble ohne Modell | `fixture_v03.py` (`FixtureOrchestrator`) | Test/Demo | B |
 | Modellzugang: Blablador-Client, `Modell`-Schnittstelle, Fehlertypen | `llm_client.py` | Infrastruktur | A + B |
 | Prüfregel „terminierte Auszahlungszusage“ | `pruefregeln.py` | deterministisch, von Fallregeln und Bewertung genutzt | A + B |

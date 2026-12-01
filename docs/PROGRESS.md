@@ -38,9 +38,10 @@
 Nicht vor dem Hackathon: Paketstruktur, Ersatz von `FixtureOrchestrator`, Entfernen des Altkerns.
 
 **Offene Fragen**
-- Ist `Pauline2207` Paulines GitHub-Konto? (In CODEOWNERS so angenommen.)
-- Wer verantwortet `api_v03.py` und `frontend/`? Danach CODEOWNERS ergänzen.
-- `docs/DECISIONS.md` und `docs/API.md` fehlen noch.
+- ~~Ist `Pauline2207` Paulines GitHub-Konto?~~ Ja (Lucas, 01.12.).
+- ~~Wer verantwortet `api_v03.py` und `frontend/`?~~ `api_v03.py`: Lucas; Web-Frontend:
+  Backend-Team A + B nach Figma, Figma-Team nur in Figma. Siehe `docs/DECISIONS.md`.
+- `docs/API.md` fehlt noch (Voraussetzung für `api_v03.py`).
 
 **Tests** (`python -m unittest discover -q` in `ISE_Telefontraining_B/`, Testadapter, ohne Blablador)
 - geplant: gesamte Suite vor und nach den Änderungen
