@@ -1,0 +1,31 @@
+# Zuständigkeiten für Reviews (Stand v0.3, 01.12.2026).
+# Später gelistete Regeln haben Vorrang vor früheren.
+# Person A (Lucas): Szenarien, Kunden-Agent, Orchestrator.
+# Person B (Pauline): Bewertung, Wissen, Streamlit.
+# HTTP-Schicht und Web-Frontend: Zuständigkeit noch offen, bis dahin A und B.
+
+# Standard: beide Personen
+*                                              @LucasAV41 @Pauline2207
+
+# Person A
+/ISE_Telefontraining_B/orchestrator_v03.py     @LucasAV41
+/ISE_Telefontraining_B/scenarios_v03.py        @LucasAV41
+/ISE_Telefontraining_B/customer_v03.py         @LucasAV41
+/ISE_Telefontraining_B/faelle.py               @LucasAV41
+/ISE_Telefontraining_B/demo_v03.py             @LucasAV41
+/ISE_Telefontraining_B/test_v03.py             @LucasAV41
+
+# Person B
+/ISE_Telefontraining_B/evaluation_v03.py       @Pauline2207
+/ISE_Telefontraining_B/fixture_v03.py          @Pauline2207
+/ISE_Telefontraining_B/streamlit_app.py        @Pauline2207
+/ISE_Telefontraining_B/referenzvergleich.py    @Pauline2207
+/ISE_Telefontraining_B/wissen/                 @Pauline2207
+/ISE_Telefontraining_B/beispiele/referenz/     @Pauline2207
+/ISE_Telefontraining_B/test_person_b_v03.py    @Pauline2207
+/ISE_Telefontraining_B/test_streamlit_core_v03.py @Pauline2207
+
+# Gemeinsam: Vertrag, geteilte Hilfsmodule, gemeinsame Fixtures
+/ISE_Telefontraining_B/contract_v03.py         @LucasAV41 @Pauline2207
+/ISE_Telefontraining_B/training.py             @LucasAV41 @Pauline2207
+/ISE_Telefontraining_B/beispiele/v03/          @LucasAV41 @Pauline2207
