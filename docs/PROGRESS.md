@@ -38,6 +38,12 @@
   - Tests: `test_modulgrenzen.FallbezugTests` (4 Tests) und
     `test_person_b_v03.StreamlitTests.test_kritische_befunde_nutzen_regel_der_fallkarte`.
 
+- `docs/API.md` als Entwurf angelegt (vor der Umsetzung von `api_v03.py`): Endpunkte 1:1 zu den
+  Orchestrator-Aufrufen, `GET /options` für Auswahl und Anzeigenamen, Fehler mit HTTP-Status,
+  Regeln für `expected_version`/`request_id`, Konfiguration, Zeitverhalten, geplanter
+  `customer_mood`. Regeln zu Wiederholung, `VERSION_CONFLICT` und `INVALID_STATE` direkt am
+  Orchestrator geprüft (lokales Modell).
+
 **Nächste Schritte (Umbauplan, je Schritt Freigabe)**
 1. ~~`pruefregeln.py` und `llm_client.py` aus `training.py` herauslösen.~~ erledigt
 2. ~~`build_core` aus `streamlit_app.py` nach `core_factory.py`.~~ erledigt
@@ -51,7 +57,9 @@ Nicht vor dem Hackathon: Paketstruktur, Ersatz von `FixtureOrchestrator`, Entfer
 - ~~Ist `Pauline2207` Paulines GitHub-Konto?~~ Ja (Lucas, 01.12.).
 - ~~Wer verantwortet `api_v03.py` und `frontend/`?~~ `api_v03.py`: Lucas; Web-Frontend:
   Backend-Team A + B nach Figma, Figma-Team nur in Figma. Siehe `docs/DECISIONS.md`.
-- `docs/API.md` fehlt noch (Voraussetzung für `api_v03.py`).
+- `docs/API.md`: Entwurf liegt vor. Entschieden (Lucas, 01.12.): ein Orchestrator je Fall,
+  siehe `docs/DECISIONS.md`. Noch zu bestätigen: HTTP-Status je Fehlercode; neue Variablen
+  `API_LOCAL_CUSTOMER` und `API_ALLOWED_ORIGINS`.
 
 **Tests** (`python -m unittest discover -q` in `ISE_Telefontraining_B/`, Testadapter, ohne Blablador)
 - geplant: gesamte Suite vor und nach den Änderungen

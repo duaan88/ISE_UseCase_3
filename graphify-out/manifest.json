@@ -666,9 +666,9 @@
     "semantic_hash": ""
   },
   "docs/PROGRESS.md": {
-    "mtime": 1796130375.9484928,
-    "seen": 1796130388.1978357,
-    "ast_hash": "8cd524add8019475fe38758b5e56154e",
+    "mtime": 1796130646.2472763,
+    "seen": 1796130650.374959,
+    "ast_hash": "8d4048ea446179a187cd1d22f2f1b834",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/core_factory.py": {
@@ -687,6 +687,12 @@
     "mtime": 1796130029.2618692,
     "seen": 1796130388.197833,
     "ast_hash": "8352ffc420bb048432cb6149bf3487d2",
+    "semantic_hash": ""
+  },
+  "docs/API.md": {
+    "mtime": 1796130625.923844,
+    "seen": 1796130650.3749492,
+    "ast_hash": "0eb2358da2a4035e4ccb0c7c4620b096",
     "semantic_hash": ""
   }
 }

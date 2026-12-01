@@ -2,6 +2,16 @@
 
 Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
 
+## 01.12.2026 – HTTP-Schicht: ein Orchestrator je Fall
+**Entscheidung:** `api_v03.py` hält einen Orchestrator je `scenario_id` und merkt sich
+`session_id` → `scenario_id`, um Folgeaufrufe weiterzuleiten.
+**Begründung:** Die Rubrik hängt vom Fall ab und wird je Orchestrator gebunden. Ein
+Orchestrator je Sitzung würde verlangen, dass die API Wiederholungen beim Start selbst
+erkennt – das wäre eigene Logik in der API.
+**Folgen:** API mit genau einem Worker starten. Bekannte Grenze: dieselbe `request_id` für
+einen Start mit anderem Fall erzeugt eine neue Sitzung statt `VALIDATION_ERROR`; das Frontend
+erzeugt je Start eine neue `request_id`. Beschrieben in `docs/API.md`.
+
 ## 01.12.2026 – Zuständigkeit HTTP-Schicht und Web-Frontend
 **Entscheidung:** Lucas (A) verantwortet `api_v03.py`. Das Web-Frontend setzt das
 Backend-Team (A + B) nach dem Figma-Design um. Das Figma-Team arbeitet nur in Figma.
