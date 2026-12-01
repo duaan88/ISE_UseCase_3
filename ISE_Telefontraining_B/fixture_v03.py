@@ -8,7 +8,10 @@ from uuid import uuid4
 
 from evaluation_v03 import evaluate, load_knowledge
 
-DIRECTORY = Path(__file__).with_name("beispiele") / "person_b_v03"
+# Gemeinsame Fixtures von A und B (früher als Kopie unter beispiele/person_b_v03/).
+DIRECTORY = Path(__file__).with_name("beispiele") / "v03"
+# Alle festen Testgespräche gehören zu diesem Fall (abgesichert in test_modulgrenzen).
+SCENARIO_ID = "payout_missing"
 LABELS = {
     "regular": "Regulär · Einigung",
     "emotional": "Emotional · manuell beenden",

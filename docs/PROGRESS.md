@@ -28,11 +28,21 @@
   - `streamlit_app.py` ruft nur noch `build_blablador_core` auf; Import weiterhin erst bei Bedarf.
   - Neu `test_core_factory.py`: Rubrik je Fall, Modelle und Zeitlimits für Live und Gesprächskern.
 
+- Umbauschritte 3 und 4 erledigt (Freigabe Lucas nach Absprache mit Pauline, PR #4):
+  - `beispiele/person_b_v03/` gelöscht (bytegleich mit `beispiele/v03/`); `fixture_v03.py`
+    lädt `beispiele/v03/` und nennt den Fall der Testgespräche (`SCENARIO_ID`).
+  - `scenarios_v03.py`: `DIFFICULTY_LABELS`, `DIMENSION_LABELS`, `critical_rule(scenario_id)`.
+  - `evaluation_v03.py`: `CRITERION_LABELS`, `CRITICAL_RULES`; kritischer Befund nutzt die Regel
+    der Fallkarte statt des Vergleichs mit `payout_missing`. Ergebnis unverändert.
+  - `streamlit_app.py`: keine festen Fall-IDs, Titel oder Befundtexte mehr.
+  - Tests: `test_modulgrenzen.FallbezugTests` (4 Tests) und
+    `test_person_b_v03.StreamlitTests.test_kritische_befunde_nutzen_regel_der_fallkarte`.
+
 **Nächste Schritte (Umbauplan, je Schritt Freigabe)**
 1. ~~`pruefregeln.py` und `llm_client.py` aus `training.py` herauslösen.~~ erledigt
 2. ~~`build_core` aus `streamlit_app.py` nach `core_factory.py`.~~ erledigt
-3. `beispiele/person_b_v03/` entfernen, `fixture_v03.py` auf `beispiele/v03/` umstellen (B).
-4. Fallbezüge/Bezeichnungen aus `streamlit_app.py` in Wissen bzw. Szenarien verschieben (B).
+3. ~~Doppelte Fixtures entfernen.~~ erledigt
+4. ~~Fallbezüge/Bezeichnungen aus `streamlit_app.py` verschieben.~~ erledigt
 5. Altbestand (`app.py`, `index.html`, `lernprofil.py`, alte Demos) nach `legacy/`.
 6. Statusdokumente im Code-Ordner in `docs/` zusammenführen.
 Nicht vor dem Hackathon: Paketstruktur, Ersatz von `FixtureOrchestrator`, Entfernen des Altkerns.
@@ -51,6 +61,9 @@ Nicht vor dem Hackathon: Paketstruktur, Ersatz von `FixtureOrchestrator`, Entfer
   0 übersprungen. `python demo_v03.py` (lokales Beispielmodell) läuft bis `agreement`.
 - Umbauschritt 2, gleiche Umgebung: vorher (`0ab0c80`) 93 ausgeführt / 93 bestanden;
   nachher 96 ausgeführt / 96 bestanden, 0 übersprungen.
+- Umbauschritte 3 und 4, gleiche Umgebung: vorher (`62f76ca`) 96 ausgeführt / 96 bestanden;
+  nachher 101 ausgeführt / 101 bestanden. Ohne Streamlit: 101 ausgeführt, 96 bestanden,
+  5 übersprungen (Streamlit-Tests).
 
 **Auswirkungen auf B**
 - B-Dateien `evaluation_v03.py`, `streamlit_app.py`, `referenzvergleich.py` importieren jetzt aus
@@ -58,4 +71,6 @@ Nicht vor dem Hackathon: Paketstruktur, Ersatz von `FixtureOrchestrator`, Entfer
   Neue Patches für Blablador bitte auf `llm_client.urlopen` setzen.
 - `streamlit_app.py` (B) enthält kein `build_core` mehr; Kern bitte über `core_factory` bauen.
 - CODEOWNERS fordert Reviews von Pauline für B-Dateien und gemeinsame Dateien an.
-- Schritte 3 und 4 ändern B-Dateien und brauchen Paulines Zustimmung.
+- Schritte 3 und 4 haben B-Dateien geändert (`fixture_v03.py`, `evaluation_v03.py`,
+  `streamlit_app.py`, `test_person_b_v03.py`, `docs/PERSON_B_V03.md`); Testgespräche liegen
+  nur noch in `beispiele/v03/`. Neue Bezeichnungen bitte in `CRITERION_LABELS`/`CRITICAL_RULES`.

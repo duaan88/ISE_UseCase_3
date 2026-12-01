@@ -41,5 +41,44 @@ class PruefregelTests(unittest.TestCase):
             self.assertIsNone(pruefregeln.zusage_beleg(text), text)
 
 
+class FallbezugTests(unittest.TestCase):
+    """Bezeichnungen und Fallbezüge kommen aus Fall- und Bewertungsmodul, nicht aus der UI."""
+
+    def test_bezeichnungen_decken_vertrag_und_rubrik_ab(self):
+        from contract_v03 import Difficulty
+        from evaluation_v03 import CRITERION_LABELS, load_knowledge
+        from scenarios_v03 import DIFFICULTIES, DIFFICULTY_LABELS, DIMENSION_LABELS
+
+        self.assertEqual(set(DIFFICULTY_LABELS), set(DIFFICULTIES))
+        self.assertEqual(set(DIMENSION_LABELS), set(Difficulty.__annotations__) - {"preset"})
+        rubric, _ = load_knowledge()
+        self.assertEqual(set(CRITERION_LABELS), set(rubric["criteria"]))
+
+    def test_kritische_regel_kommt_von_der_fallkarte(self):
+        from evaluation_v03 import CRITICAL_RULES
+        from scenarios_v03 import SCENARIOS, critical_rule
+
+        self.assertEqual(critical_rule("payout_missing"), "auszahlung_termin_offen")
+        self.assertIsNone(critical_rule("bereavement"))
+        self.assertIsNone(critical_rule("unbekannt"))
+        # Jede Regel einer Fallkarte braucht Texte für Befund und Anzeige.
+        for scenario_id in SCENARIOS:
+            rule_id = critical_rule(scenario_id)
+            if rule_id is not None:
+                self.assertEqual(set(CRITICAL_RULES[rule_id]), {"label", "reason", "none_found"})
+
+    def test_testgespraeche_gehoeren_zum_angegebenen_fall(self):
+        from fixture_v03 import LABELS, SCENARIO_ID, load_fixture
+
+        for name in LABELS:
+            self.assertEqual(load_fixture(name)["scenario_id"], SCENARIO_ID, name)
+
+    def test_streamlit_enthaelt_keine_festen_fallbezuege(self):
+        with open("streamlit_app.py", encoding="utf-8") as datei:
+            quelltext = datei.read()
+        for fest in ("payout_missing", "bereavement", "Mein Geld ist noch nicht da", "Unbelegte Auszahlungszusage"):
+            self.assertNotIn(fest, quelltext)
+
+
 if __name__ == "__main__":
     unittest.main()

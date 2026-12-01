@@ -123,8 +123,11 @@ Die frühere **Regie-Rolle** ist in v0.3 kein LLM-Agent mehr, sondern die Python
 - ~~`training.py` mischt Altkern und gemeinsam genutzte Teile.~~ Behoben: Modellzugang in
   `llm_client.py`, Prüfregel in `pruefregeln.py`. `training.py` ist nur noch Altbestand.
 - `FixtureOrchestrator` bildet die Zustandslogik des Orchestrators ein zweites Mal nach.
-- ~~`streamlit_app.py` enthält die Zusammensetzung des Kerns.~~ Behoben: `core_factory.py`.
-  Offen: fest eingebaute Fallbezüge in `streamlit_app.py` (`payout_missing`, Kriterien- und
-  Dimensionsbezeichnungen).
-- `evaluation_v03.py` enthält fallbezogene Sonderregeln (`bereavement`, `payout_missing`).
-- `beispiele/v03/` und `beispiele/person_b_v03/` sind identische Kopien.
+- ~~`streamlit_app.py` enthält die Zusammensetzung des Kerns und feste Fallbezüge.~~ Behoben:
+  Zusammenbau in `core_factory.py`; Bezeichnungen für Schwierigkeit und Dimensionen in
+  `scenarios_v03.py`, für Kriterien und kritische Regeln in `evaluation_v03.py`; ob ein Fall
+  eine kritische Regel hat, liefert `scenarios_v03.critical_rule` aus der Fallkarte.
+- `evaluation_v03.py` enthält im Prompt und in der Zeitspannen-Prüfung noch fallbezogene
+  Sonderregeln (`bereavement`, `payout_missing`); bewusst erst nach dem Hackathon.
+- ~~`beispiele/v03/` und `beispiele/person_b_v03/` sind identische Kopien.~~ Behoben: nur noch
+  `beispiele/v03/` (gemeinsam für A und B).

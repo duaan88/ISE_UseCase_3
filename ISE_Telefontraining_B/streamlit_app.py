@@ -7,18 +7,15 @@ from time import perf_counter
 
 import streamlit as st
 
-from fixture_v03 import LABELS, FixtureOrchestrator, load_fixture
+# Bezeichnungen und Fallbezüge kommen aus Fall- bzw. Bewertungsmodul, damit Streamlit und
+# Web-Frontend dieselben Namen zeigen und hier keine Fall-IDs fest eingebaut sind.
+from evaluation_v03 import CRITERION_LABELS as CRITERIA, CRITICAL_RULES
+from fixture_v03 import LABELS, SCENARIO_ID as FIXTURE_SCENARIO_ID, FixtureOrchestrator, load_fixture
+from scenarios_v03 import (
+    DIFFICULTY_LABELS as PRESETS, DIMENSION_LABELS as DIMENSIONS, critical_rule, scenario_options,
+)
 
 
-PRESETS = {"easy": "Leicht", "medium": "Mittel", "hard": "Schwer"}
-DIMENSIONS = {
-    "emotional_intensity": "Emotionale Intensität",
-    "technical_complexity": "Fachliche Komplexität",
-    "ambiguity": "Unklarheit",
-    "conversational_dynamics": "Gesprächsdynamik",
-    "information_load": "Umfang und Informationslast",
-}
-CRITERIA = {"empathy": "Empathie", "clarification": "Anliegen klären", "next_step": "Nächster Schritt"}
 CORE_MODULES = ("orchestrator_v03", "customer_v03", "scenarios_v03", "contract_v03", "core_factory")
 
 
@@ -31,8 +28,8 @@ def start_form(state):
     mode = st.radio("Ablauf", modes,
                     horizontal=True)
     if mode == "Testgespräch":
-        title = "Mein Geld ist noch nicht da"
-        fixture = st.selectbox("Testgespräch für „Mein Geld ist noch nicht da“", LABELS,
+        title = scenario_options()[FIXTURE_SCENARIO_ID]
+        fixture = st.selectbox(f"Testgespräch für „{title}“", LABELS,
                                format_func=LABELS.__getitem__)
         sample = load_fixture(fixture)
         scenario_id = sample["scenario_id"]
@@ -40,8 +37,6 @@ def start_form(state):
         training_mode = sample["training_mode"]
         st.caption("Feste Kundenantworten und nachgebildete Bewertung. Es werden keine Modellanfragen gesendet.")
     else:
-        from scenarios_v03 import scenario_options
-
         options = scenario_options()
         scenario_id = st.selectbox("Übungsfall", list(options), format_func=options.__getitem__)
         title = options[scenario_id]
@@ -128,12 +123,14 @@ def render_feedback(report, messages):
     st.subheader("Kritische Befunde")
     if report["critical_findings"]:
         for finding in report["critical_findings"]:
-            st.write("Unbelegte Auszahlungszusage")
+            rule = CRITICAL_RULES.get(finding["rule_id"], {})
+            st.write(rule.get("label", finding["rule_id"]))
             st.text(finding["reason"])
             evidence_rows(finding["evidence"], messages)
     else:
-        st.caption("Keine eindeutige terminierte Auszahlungszusage erkannt." if
-                   st.session_state.view["scenario_id"] == "payout_missing" else
+        # Ob der Fall eine kritische Regel hat, steht auf der Fallkarte.
+        rule_id = critical_rule(st.session_state.view["scenario_id"])
+        st.caption(CRITICAL_RULES[rule_id]["none_found"] if rule_id in CRITICAL_RULES else
                    "Für diesen Fall ist keine kritische Prüfregel hinterlegt.")
     st.subheader("Kriterienbewertung")
     for item in report["criteria"]:

@@ -13,6 +13,17 @@ VERSION = "synthetic-0.1"
 DIFFICULTIES = {preset: Difficulty(preset, level, level, level, level, level)
                 for level, preset in enumerate(("easy", "medium", "hard"), 1)}
 
+# Anzeigenamen für alle Oberflächen (Streamlit, Web-Frontend). Die Schwierigkeit gehört
+# zum Fall, nicht zur Bewertung; deshalb liegen die Bezeichnungen hier.
+DIFFICULTY_LABELS = {"easy": "Leicht", "medium": "Mittel", "hard": "Schwer"}
+DIMENSION_LABELS = {
+    "emotional_intensity": "Emotionale Intensität",
+    "technical_complexity": "Fachliche Komplexität",
+    "ambiguity": "Unklarheit",
+    "conversational_dynamics": "Gesprächsdynamik",
+    "information_load": "Umfang und Informationslast",
+}
+
 
 @dataclass(frozen=True)
 class Scenario:
@@ -103,6 +114,15 @@ SCENARIOS = {
 def scenario_options() -> dict[str, str]:
     """Fall-IDs und Titel für die Streamlit-Auswahl."""
     return {scenario_id: scenario.card.titel for scenario_id, scenario in SCENARIOS.items()}
+
+
+def critical_rule(scenario_id: str) -> str | None:
+    """Kritische Prüfregel der Fallkarte (z. B. `auszahlung_termin_offen`) oder None.
+
+    Ersetzt fest eingebaute Vergleiche mit einzelnen Fall-IDs in Bewertung und Oberfläche.
+    """
+    scenario = SCENARIOS.get(scenario_id)
+    return scenario.card.kritische_regel if scenario else None
 
 
 _EMPLOYEE_FOLLOWUP = re.compile(r"\b(?:melde\s+mich|gebe\s+ihnen\b.*\b(?:rückmeldung|zwischenstand|antwort))\b")
