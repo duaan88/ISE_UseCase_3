@@ -534,9 +534,9 @@
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/streamlit_app.py": {
-    "mtime": 1796129150.6633976,
-    "seen": 1796129334.0527263,
-    "ast_hash": "21bd3f140179327aa6325538a410176f",
+    "mtime": 1796129588.5099297,
+    "seen": 1796129617.882039,
+    "ast_hash": "9afe51a73cf4d466ea1dce4a9cb106f0",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/test_lernprofil.py": {
@@ -678,15 +678,27 @@
     "semantic_hash": ""
   },
   "docs/ARCHITEKTUR.md": {
-    "mtime": 1796129166.2296467,
-    "seen": 1796129334.0527658,
-    "ast_hash": "a5b032fc5ecb0dd4ff0111d65ec8a42c",
+    "mtime": 1796129610.1264215,
+    "seen": 1796129617.8821158,
+    "ast_hash": "a2a7a2af538e9f4aea647eca600a089d",
     "semantic_hash": ""
   },
   "docs/PROGRESS.md": {
-    "mtime": 1796129177.307886,
-    "seen": 1796129334.0527675,
-    "ast_hash": "f64735b2d8136d3653ed728280516340",
+    "mtime": 1796129610.132557,
+    "seen": 1796129617.8821185,
+    "ast_hash": "a6d5d1367349ff028ca5896abba7bab5",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/core_factory.py": {
+    "mtime": 1796129588.5804284,
+    "seen": 1796129617.881997,
+    "ast_hash": "bf477cc0c77a82b444699406a16b0b88",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/test_core_factory.py": {
+    "mtime": 1796129588.5804284,
+    "seen": 1796129617.8820407,
+    "ast_hash": "117859cca45409a4142b3f9d619d536c",
     "semantic_hash": ""
   }
 }

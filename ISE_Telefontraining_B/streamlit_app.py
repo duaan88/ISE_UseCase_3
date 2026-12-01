@@ -1,6 +1,5 @@
 """Anonymer Textablauf für Person B mit Streamlit und Vertrag v0.3."""
 
-from functools import partial
 import importlib.util
 import os
 from uuid import uuid4
@@ -8,7 +7,6 @@ from time import perf_counter
 
 import streamlit as st
 
-from evaluation_v03 import evaluate, load_knowledge
 from fixture_v03 import LABELS, FixtureOrchestrator, load_fixture
 
 
@@ -21,17 +19,7 @@ DIMENSIONS = {
     "information_load": "Umfang und Informationslast",
 }
 CRITERIA = {"empathy": "Empathie", "clarification": "Anliegen klären", "next_step": "Nächster Schritt"}
-CORE_MODULES = ("orchestrator_v03", "customer_v03", "scenarios_v03", "contract_v03")
-
-
-def build_core(customer_model, evaluation_model, *, scenario_id=None):
-    """Bs Anschluss an As Orchestrator. Beide Modelle werden explizit gewählt."""
-    from customer_v03 import CustomerAgent
-    from orchestrator_v03 import Orchestrator
-
-    rubric, _ = load_knowledge(scenario_id=scenario_id)
-    return Orchestrator(CustomerAgent(customer_model),
-                        evaluator=partial(evaluate, model=evaluation_model), rubric=rubric)
+CORE_MODULES = ("orchestrator_v03", "customer_v03", "scenarios_v03", "contract_v03", "core_factory")
 
 
 def start_form(state):
@@ -70,12 +58,10 @@ def start_form(state):
     if mode == "Testgespräch":
         core = FixtureOrchestrator(fixture)
     else:
-        from customer_v03 import ExampleCustomerModel
-        from llm_client import Blablador
+        # Zusammenbau von Orchestrator und Agenten liegt zentral in core_factory (auch für die API).
+        from core_factory import build_blablador_core
 
-        backend = Blablador(key, timeout=30)
-        core = build_core(backend if mode == "Live-Gespräch" else ExampleCustomerModel(),
-                          Blablador(key, timeout=90), scenario_id=scenario_id)
+        core = build_blablador_core(key, scenario_id=scenario_id, live_customer=mode == "Live-Gespräch")
     try:
         view = core.start_session(
             contract_version="0.3", request_id=uuid4().hex, scenario_id=scenario_id,

@@ -22,9 +22,15 @@
     `llm_client.Blablador.antwort` in `test_streamlit_core_v03.py`. Testlogik unverändert.
   - Neu: `test_modulgrenzen.py` (Re-Exporte, kein Altkern-Import im v0.3-Kern, Prüfregel).
 
+- Umbauschritt 2 erledigt (gleicher Branch, PR #4):
+  - Neu `core_factory.py`: `build_core` (aus `streamlit_app.py` verschoben, unverändert) und
+    `build_blablador_core` (Modellwahl und Zeitlimits 30 s / 90 s, bisher in `streamlit_app.py`).
+  - `streamlit_app.py` ruft nur noch `build_blablador_core` auf; Import weiterhin erst bei Bedarf.
+  - Neu `test_core_factory.py`: Rubrik je Fall, Modelle und Zeitlimits für Live und Gesprächskern.
+
 **Nächste Schritte (Umbauplan, je Schritt Freigabe)**
 1. ~~`pruefregeln.py` und `llm_client.py` aus `training.py` herauslösen.~~ erledigt
-2. `build_core` aus `streamlit_app.py` nach `core_factory.py` (auch für `api_v03.py`).
+2. ~~`build_core` aus `streamlit_app.py` nach `core_factory.py`.~~ erledigt
 3. `beispiele/person_b_v03/` entfernen, `fixture_v03.py` auf `beispiele/v03/` umstellen (B).
 4. Fallbezüge/Bezeichnungen aus `streamlit_app.py` in Wissen bzw. Szenarien verschieben (B).
 5. Altbestand (`app.py`, `index.html`, `lernprofil.py`, alte Demos) nach `legacy/`.
@@ -42,10 +48,13 @@ Nicht vor dem Hackathon: Paketstruktur, Ersatz von `FixtureOrchestrator`, Entfer
 - Umbauschritt 1, mit installiertem `requirements-streamlit.txt` (Streamlit 1.67, Testadapter,
   ohne Blablador): vorher 89 ausgeführt / 89 bestanden; nachher 93 ausgeführt / 93 bestanden,
   0 übersprungen. `python demo_v03.py` (lokales Beispielmodell) läuft bis `agreement`.
+- Umbauschritt 2, gleiche Umgebung: vorher (`0ab0c80`) 93 ausgeführt / 93 bestanden;
+  nachher 96 ausgeführt / 96 bestanden, 0 übersprungen.
 
 **Auswirkungen auf B**
 - B-Dateien `evaluation_v03.py`, `streamlit_app.py`, `referenzvergleich.py` importieren jetzt aus
   `pruefregeln` bzw. `llm_client`; in B-Tests wurde nur das Patch-Ziel umgestellt.
   Neue Patches für Blablador bitte auf `llm_client.urlopen` setzen.
+- `streamlit_app.py` (B) enthält kein `build_core` mehr; Kern bitte über `core_factory` bauen.
 - CODEOWNERS fordert Reviews von Pauline für B-Dateien und gemeinsame Dateien an.
 - Schritte 3 und 4 ändern B-Dateien und brauchen Paulines Zustimmung.

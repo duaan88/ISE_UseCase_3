@@ -19,6 +19,7 @@ nur Texte bzw. strukturierte Bewertungen; alle Zustandsentscheidungen trifft Pyt
 | **Kunden-Agent** | `customer_v03.py` (`CustomerAgent`) | LLM, einmal pro Runde | A |
 | **Bewertungs-Agent** inkl. Belegprüfung | `evaluation_v03.py` (`evaluate`, `validate_feedback`) | LLM auf Abruf + Python-Prüfung | B |
 | Rubrik und Fallreferenzen | `wissen/synthetisch_v03.json` | Daten | B |
+| Zusammenbau des Kerns (Agenten, Rubrik je Fall, Zeitlimits) | `core_factory.py` (`build_core`, `build_blablador_core`) | Verdrahtung, für Streamlit und API | A + B |
 | Oberfläche | `streamlit_app.py` | dünner Client | B |
 | Testdouble ohne Modell | `fixture_v03.py` (`FixtureOrchestrator`) | Test/Demo | B |
 | Modellzugang: Blablador-Client, `Modell`-Schnittstelle, Fehlertypen | `llm_client.py` | Infrastruktur | A + B |
@@ -29,12 +30,13 @@ nur Texte bzw. strukturierte Bewertungen; alle Zustandsentscheidungen trifft Pyt
 
 ```mermaid
 graph LR
-  UI[streamlit_app] --> EV[evaluation_v03]
-  UI --> FX[fixture_v03]
-  UI -.zur Laufzeit.-> OR[orchestrator_v03]
-  UI -.zur Laufzeit.-> CU[customer_v03]
+  UI[streamlit_app] --> FX[fixture_v03]
+  UI -.zur Laufzeit.-> CF[core_factory]
+  CF --> OR[orchestrator_v03]
+  CF --> CU[customer_v03]
+  CF --> EV[evaluation_v03]
+  CF --> LC
   FX --> EV
-  UI -.zur Laufzeit.-> LC
   OR --> CO[contract_v03]
   OR --> CU
   OR --> SC[scenarios_v03]
@@ -52,7 +54,7 @@ graph LR
   TR --> FA
 ```
 
-Der Orchestrator kennt den Bewertungs-Agenten nicht direkt: `streamlit_app.build_core` übergibt
+Der Orchestrator kennt den Bewertungs-Agenten nicht direkt: `core_factory.build_core` übergibt
 ihn als `evaluator` zusammen mit der Rubrik. So bleibt die Grenze A ↔ B der Vertrag.
 Der v0.3-Kern importiert nichts mehr aus `training.py` (abgesichert durch `test_modulgrenzen.py`).
 Gemeinsam geänderte Stellen sind jetzt nur `contract_v03.py`, `llm_client.py` und `pruefregeln.py`.
@@ -119,7 +121,8 @@ Die frühere **Regie-Rolle** ist in v0.3 kein LLM-Agent mehr, sondern die Python
 - ~~`training.py` mischt Altkern und gemeinsam genutzte Teile.~~ Behoben: Modellzugang in
   `llm_client.py`, Prüfregel in `pruefregeln.py`. `training.py` ist nur noch Altbestand.
 - `FixtureOrchestrator` bildet die Zustandslogik des Orchestrators ein zweites Mal nach.
-- `streamlit_app.py` enthält die Zusammensetzung des Kerns (`build_core`) und fest eingebaute
-  Fallbezüge (`payout_missing`, Kriterien- und Dimensionsbezeichnungen).
+- ~~`streamlit_app.py` enthält die Zusammensetzung des Kerns.~~ Behoben: `core_factory.py`.
+  Offen: fest eingebaute Fallbezüge in `streamlit_app.py` (`payout_missing`, Kriterien- und
+  Dimensionsbezeichnungen).
 - `evaluation_v03.py` enthält fallbezogene Sonderregeln (`bereavement`, `payout_missing`).
 - `beispiele/v03/` und `beispiele/person_b_v03/` sind identische Kopien.
