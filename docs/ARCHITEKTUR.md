@@ -21,7 +21,9 @@ nur Texte bzw. strukturierte Bewertungen; alle Zustandsentscheidungen trifft Pyt
 | Rubrik und Fallreferenzen | `wissen/synthetisch_v03.json` | Daten | B |
 | Oberfläche | `streamlit_app.py` | dünner Client | B |
 | Testdouble ohne Modell | `fixture_v03.py` (`FixtureOrchestrator`) | Test/Demo | B |
-| Modellzugang Blablador, Fehlertypen, Prüfregel Auszahlungszusage | `training.py` | Altbestand, von A und B genutzt | A + B |
+| Modellzugang: Blablador-Client, `Modell`-Schnittstelle, Fehlertypen | `llm_client.py` | Infrastruktur | A + B |
+| Prüfregel „terminierte Auszahlungszusage“ | `pruefregeln.py` | deterministisch, von Fallregeln und Bewertung genutzt | A + B |
+| Altkern (alte Rollen, Coach, Lernprofil-Anbindung) | `training.py` | Altbestand; exportiert die beiden Module oben weiter | A + B |
 
 ## Abhängigkeiten (Importe)
 
@@ -32,24 +34,28 @@ graph LR
   UI -.zur Laufzeit.-> OR[orchestrator_v03]
   UI -.zur Laufzeit.-> CU[customer_v03]
   FX --> EV
+  UI -.zur Laufzeit.-> LC
   OR --> CO[contract_v03]
   OR --> CU
   OR --> SC[scenarios_v03]
-  OR --> TR[training]
+  OR --> LC[llm_client]
   CU --> CO
   CU --> SC
-  CU --> TR
+  CU --> LC
   SC --> CO
   SC --> FA[faelle]
-  SC --> TR
+  SC --> PR[pruefregeln]
   EV --> SC
-  EV --> TR
+  EV --> PR
+  TR[training, Altbestand] --> LC
+  TR --> PR
   TR --> FA
 ```
 
 Der Orchestrator kennt den Bewertungs-Agenten nicht direkt: `streamlit_app.build_core` übergibt
 ihn als `evaluator` zusammen mit der Rubrik. So bleibt die Grenze A ↔ B der Vertrag.
-`training.py` ist der Punkt, den A und B beide ändern (siehe „Bekannte Schwachstellen“).
+Der v0.3-Kern importiert nichts mehr aus `training.py` (abgesichert durch `test_modulgrenzen.py`).
+Gemeinsam geänderte Stellen sind jetzt nur `contract_v03.py`, `llm_client.py` und `pruefregeln.py`.
 
 ## Ablauf einer Dialogrunde (`submit_turn`)
 
@@ -110,8 +116,8 @@ Die frühere **Regie-Rolle** ist in v0.3 kein LLM-Agent mehr, sondern die Python
 
 ## Bekannte Schwachstellen (Stand Architekturreview 01.12.2026)
 
-- `training.py` mischt Altkern und gemeinsam genutzte Teile (Blablador-Client, Fehlertypen,
-  `_zusage_beleg`). A und B ändern dieselbe Datei.
+- ~~`training.py` mischt Altkern und gemeinsam genutzte Teile.~~ Behoben: Modellzugang in
+  `llm_client.py`, Prüfregel in `pruefregeln.py`. `training.py` ist nur noch Altbestand.
 - `FixtureOrchestrator` bildet die Zustandslogik des Orchestrators ein zweites Mal nach.
 - `streamlit_app.py` enthält die Zusammensetzung des Kerns (`build_core`) und fest eingebaute
   Fallbezüge (`payout_missing`, Kriterien- und Dimensionsbezeichnungen).

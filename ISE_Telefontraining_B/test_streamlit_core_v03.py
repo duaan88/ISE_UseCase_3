@@ -35,7 +35,7 @@ class CoreIntegrationTests(unittest.TestCase):
                     ]
                     return json.dumps(dict(criteria=criteria, strengths=[], improvements=[], next_practice=None))
 
-                with patch.dict("os.environ", BLABLADOR_API_KEY="test"), patch("training.Blablador.antwort", side_effect=answer):
+                with patch.dict("os.environ", BLABLADOR_API_KEY="test"), patch("llm_client.Blablador.antwort", side_effect=answer):
                     app = AppTest.from_file(str(Path(__file__).with_name("streamlit_app.py"))).run()
                     app.radio[0].set_value("Live-Gespräch").run()
                     app.selectbox[0].set_value(scenario).run()

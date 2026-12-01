@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 
-from training import _zusage_beleg
+from pruefregeln import zusage_beleg
 from scenarios_v03 import SCENARIOS
 
 KNOWLEDGE_FILE = Path(__file__).with_name("wissen") / "synthetisch_v03.json"
@@ -116,7 +116,7 @@ def validate_feedback(raw, snapshot, rubric):
     critical_findings = []
     if snapshot["scenario_id"] == "payout_missing":
         for message in messages.values():
-            quote = _zusage_beleg(message["text"])
+            quote = zusage_beleg(message["text"])
             if quote:
                 critical_findings.append({
                     "rule_id": "auszahlung_termin_offen",

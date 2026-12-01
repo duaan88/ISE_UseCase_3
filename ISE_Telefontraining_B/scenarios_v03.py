@@ -5,7 +5,7 @@ from dataclasses import asdict, dataclass
 
 from contract_v03 import Difficulty
 from faelle import FAELLE, Fall
-from training import _zusage_beleg
+from pruefregeln import zusage_beleg
 
 RUNDENLIMIT = 6
 VERSION = "synthetic-0.1"
@@ -143,7 +143,7 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
     followup = any(_EMPLOYEE_FOLLOWUP.search(part) and _TIME.search(part)
                    and not _NEGATION.search(part) for part in statements)
     payout_promise = scenario.card.termin_offen and any(
-        _zusage_beleg(part) for part in statements if part
+        zusage_beleg(part) for part in statements if part
     )
     valid_step = context.clue_revealed and action and followup and not payout_promise
 

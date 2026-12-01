@@ -70,7 +70,7 @@ class EvaluationTests(unittest.TestCase):
 
         client = Blablador("test")
         partial = {"choices": [{"finish_reason": "length", "message": {"content": "{"}}]}
-        with patch("training.urlopen", return_value=io.BytesIO(json.dumps(partial).encode())) as send:
+        with patch("llm_client.urlopen", return_value=io.BytesIO(json.dumps(partial).encode())) as send:
             with self.assertRaisesRegex(Modellausgabefehler, "Tokenlimit"):
                 client.antwort("Bewertung", "", {})
         self.assertGreater(json.loads(send.call_args.args[0].data)["max_tokens"], 1500)

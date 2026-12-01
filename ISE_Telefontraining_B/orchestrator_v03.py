@@ -18,7 +18,7 @@ from scenarios_v03 import (
     DIFFICULTIES, RUNDENLIMIT, SCENARIOS, VERSION, Conversation, Scenario,
     evaluate_turn, start_context,
 )
-from training import Modellausgabefehler
+from llm_client import Modellausgabefehler
 
 
 @dataclass

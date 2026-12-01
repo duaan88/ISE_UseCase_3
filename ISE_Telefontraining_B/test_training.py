@@ -114,13 +114,13 @@ class TelefontrainingTest(unittest.TestCase):
         rueckgabe = {"choices": [{"message": {"content": "Guten Tag."}}]}
         with patch.dict(os.environ, {"BLABLADOR_MODEL": "alias-fast"}):
             modell = Blablador("test-key")
-        with patch("training.urlopen", return_value=io.BytesIO(json.dumps(rueckgabe).encode())) as http:
+        with patch("llm_client.urlopen", return_value=io.BytesIO(json.dumps(rueckgabe).encode())) as http:
             self.assertEqual(modell.antwort("Kunde", "Spiele den Kunden.", {"aerger": 3}), "Guten Tag.")
         request = http.call_args.args[0]
         self.assertTrue(request.full_url.endswith("/v1/chat/completions"))
         self.assertEqual(request.get_header("Authorization"), "Bearer test-key")
         self.assertEqual(json.loads(request.data)["model"], "alias-fast")
-        with patch("training.urlopen", side_effect=ConnectionResetError("Unterbrochene Verbindung")):
+        with patch("llm_client.urlopen", side_effect=ConnectionResetError("Unterbrochene Verbindung")):
             with self.assertRaises(Modellfehler):
                 modell.antwort("Kunde", "Spiele den Kunden.", {"aerger": 3})
 

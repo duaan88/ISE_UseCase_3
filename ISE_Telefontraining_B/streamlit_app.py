@@ -71,7 +71,7 @@ def start_form(state):
         core = FixtureOrchestrator(fixture)
     else:
         from customer_v03 import ExampleCustomerModel
-        from training import Blablador
+        from llm_client import Blablador
 
         backend = Blablador(key, timeout=30)
         core = build_core(backend if mode == "Live-Gespräch" else ExampleCustomerModel(),

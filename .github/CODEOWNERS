@@ -28,4 +28,7 @@
 # Gemeinsam: Vertrag, geteilte Hilfsmodule, gemeinsame Fixtures
 /ISE_Telefontraining_B/contract_v03.py         @LucasAV41 @Pauline2207
 /ISE_Telefontraining_B/training.py             @LucasAV41 @Pauline2207
+/ISE_Telefontraining_B/llm_client.py           @LucasAV41 @Pauline2207
+/ISE_Telefontraining_B/pruefregeln.py          @LucasAV41 @Pauline2207
+/ISE_Telefontraining_B/test_modulgrenzen.py    @LucasAV41 @Pauline2207
 /ISE_Telefontraining_B/beispiele/v03/          @LucasAV41 @Pauline2207
