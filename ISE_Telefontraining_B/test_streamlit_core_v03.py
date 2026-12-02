@@ -59,11 +59,12 @@ class CoreIntegrationTests(unittest.TestCase):
     def test_both_live_flows_with_simulated_models(self):
         profiles = {"bereavement_payout": "claudia-auszahlung-0.1",
                     "beneficiary_change": "heinrich-bezugsrecht-0.1",
-                    "bu_rejection": "richter-bu-0.1", "suspected_fraud": "engel-pruefung-0.1"}
+                    "bu_rejection": "richter-bu-0.2", "suspected_fraud": "engel-pruefung-0.2"}
         for scenario, provider in product(DEMO_SCENARIO_IDS, (Blablador, Groq)):
             with self.subTest(scenario=scenario, provider=provider.provider_name):
                 turns = TURNS[scenario]
                 calls = []
+                model_findings_required = scenario in ("bu_rejection", "suspected_fraud")
                 attempts_before_retry = 2 if provider is Blablador else 1
 
                 def answer(model, role, prompt, data):
@@ -81,7 +82,10 @@ class CoreIntegrationTests(unittest.TestCase):
                          "evidence_ids": [messages[index]["id"]]}
                         for criterion, index in (("empathy", 1), ("clarification", 1), ("next_step", -2))
                     ]
-                    return json.dumps(dict(criteria=criteria, strengths=[], improvements=[], next_practice=None))
+                    report = dict(criteria=criteria, strengths=[], improvements=[], next_practice=None)
+                    if model_findings_required and calls.count("Bewertung") > 1:
+                        report["critical_findings"] = []
+                    return json.dumps(report)
 
                 with patch.dict("os.environ", {"BLABLADOR_MODEL": "alias-fast",
                                                "BLABLADOR_FALLBACK_MODEL": "alias-qwen38-quick"}), \
@@ -121,10 +125,14 @@ class CoreIntegrationTests(unittest.TestCase):
                     self.assertEqual(view["snapshot_version"], len(turns))
                     self.assertNotIn("Bewertung", calls)
                     button(app, "Feedback ansehen").click().run()
+                    if model_findings_required:
+                        self.assertEqual(app.session_state.view["feedback_status"], "failed")
+                        self.assertIsNone(app.session_state.view["feedback"])
+                        button(app, "Feedback erneut versuchen").click().run()
                     report = app.session_state.view["feedback"]
                     self.assertEqual(report["snapshot_version"], len(turns))
                     self.assertEqual(report["criteria"][-1]["evidence"][0]["quote"], turns[-1])
-                    self.assertEqual(calls.count("Bewertung"), 1)
+                    self.assertEqual(calls.count("Bewertung"), 2 if model_findings_required else 1)
                     button(app, "Neue Übung").click().run()
                     with self.assertRaises(SessionError):
                         core.get_session(view["session_id"])

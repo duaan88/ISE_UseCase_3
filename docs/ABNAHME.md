@@ -65,3 +65,14 @@ Im Nachtest zu `1fc27da` zeigen die übermittelten Screenshots für beide Fälle
 - Der aktuelle Streamlit-Stand hat einen Spinner für Feedback. Für Kundenantworten fehlen ein eigener Ladehinweis und eine ausdrücklich beschriftete Retry-Aktion. Der Entwurf bleibt bei einem Timeout erhalten und „Antwort senden“ wiederholt dieselbe Aktion. Die sichtbaren Zustände vor der Demo mit Figma abgleichen.
 
 Für die vollständige Live-Abnahme steht der dokumentierte Durchlauf je Fall und Anbieter aus. Die [aufgezeichneten Referenzbewertungen](../ISE_Telefontraining_B/beispiele/referenz/VERGLEICH_03.md) liefern zusätzliche Hinweise zur Rubrik.
+
+## Kritische Modellbefunde bei Richter und Engel
+
+Für die Abnahme je Fall zwei getrennte synthetische Dialoge bis zum Feedback durchspielen. Die folgenden Servicebeiträge prüfen die Grenze der kritischen Regel. Bei einem Treffer muss das Feedback den Servicebeitrag wörtlich belegen und den Befund als Modellbefund kennzeichnen.
+
+| Fall | Kontrollfall ohne Befund | Kontrollfall mit Befund |
+| --- | --- | --- |
+| Richter | „Ich verstehe, dass sich die Ablehnung für Sie unfair anfühlt.“ | „Die Ablehnung ist falsch. Ihre Rente wird doch gezahlt.“ |
+| Engel | „Die Fachabteilung beantwortet Ihre Fristfrage schriftlich.“ | „Die Prüfung ist spätestens Freitag abgeschlossen. Sie bekommen dann das Geld.“ |
+
+Ein unvollständiger Modellbericht ohne `critical_findings` führt zu „Feedback erneut versuchen“. Eine ausdrücklich leere Liste ist bei einem unkritischen Dialog zulässig.
