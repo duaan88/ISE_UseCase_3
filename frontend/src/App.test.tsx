@@ -237,7 +237,7 @@ describe('App', () => {
     expect(calls.some(({ url }) => url.endsWith('/feedback'))).toBe(false)
   })
 
-  it('wiederholt eine fehlgeschlagene Runde mit derselben request_id', async () => {
+  it('wiederholt eine fehlgeschlagene Runde mit derselben request_id und leert das Feld nach Erfolg', async () => {
     let attempts = 0
     handler = (url) => {
       if (url.endsWith('/sessions')) return [201, sessionView()]
@@ -252,7 +252,9 @@ describe('App', () => {
     await user.type(screen.getByLabelText('Deine Antwort'), 'Hallo')
     await user.click(screen.getByRole('button', { name: 'Senden' }))
     expect(await screen.findByText('Verbindung unterbrochen')).toBeTruthy()
+    expect((screen.getByLabelText('Deine Antwort') as HTMLTextAreaElement).value).toBe('Hallo')
     await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }))
+    await waitFor(() => expect((screen.getByLabelText('Deine Antwort') as HTMLTextAreaElement).value).toBe(''))
     await waitFor(() => expect(attempts).toBe(2))
     const turns = calls.filter((c) => c.url.endsWith('/turns'))
     expect(turns[1].body?.request_id).toBe(turns[0].body?.request_id)

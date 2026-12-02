@@ -122,6 +122,17 @@ class DemoCasesTests(unittest.TestCase):
         self.assertEqual(visible_case(scenario, difficulty, calm)["vertrauen"], calm.trust)
         self.assertEqual(visible_case(scenario, difficulty, upset)["aerger"], upset.anger)
 
+    def test_claudia_erkennt_umgangssprache_und_vorangestellten_rueckruftermin(self):
+        scenario = SCENARIOS["bereavement_payout"]
+        difficulty = DIFFICULTIES["medium"]
+        start = start_context(difficulty)
+        pressured, _ = evaluate_turn(scenario, difficulty, start, "Ihre Unterlagen? Schicken Sie die bitte noch mal.")
+        self.assertGreater(pressured.anger, start.anger)
+        clarified, _ = evaluate_turn(scenario, difficulty, start, "Was wurde Ihnen zum Bearbeitungsstand mitgeteilt?")
+        _, eligible = evaluate_turn(scenario, difficulty, clarified,
+                                    "Ich überprüfe die Zuordnung im Vorgang. Bis morgen um 14 Uhr melde ich mich.")
+        self.assertTrue(eligible)
+
     def test_heinrich_passt_formular_mit_schriftlichem_weg_ohne_termin(self):
         scenario = SCENARIOS["beneficiary_change"]
         difficulty = DIFFICULTIES["medium"]
@@ -267,7 +278,7 @@ class RichterEngelTests(unittest.TestCase):
     def test_klaerungsfrage_und_einfach_erklaerter_fachbegriff_loesen_keinen_abbruch_aus(self):
         for fall, question, explanation in (
             ("beneficiary_change", "Welches Bezugsrecht steht in Ihrem Vertrag?",
-             "Widerruflich bedeutet, dass Sie die begünstigte Person ändern können."),
+             "Widerruflich heißt: Sie können die begünstigte Person ändern."),
             ("bu_rejection", "Was steht im Brief zur vorvertraglichen Anzeigepflicht?",
              "Einfach gesagt: Mit Anzeigepflicht ist gemeint, dass bei Antragstellung Angaben nötig waren."),
         ):

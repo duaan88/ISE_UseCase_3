@@ -1,5 +1,22 @@
 # Arbeitsstand
 
+## 02.12.2026 – Vorabnahme: Gesprächsende und Wiederholung in der Web-App
+
+- Auf `person-b/webapp-figma-abgleich` zuerst acht freie Dialogverläufe mit lokalem
+  Beispielmodell gespielt. Alle vier Fälle erreichen per passendem Vorschlag die Einigung
+  und legen bei Eskalation auf. Heinrich und Markus bleiben in den zusätzlich geprüften
+  Grenzfällen im Gespräch. Korrigiert: vorangestellte Rückrufzeit und umgangssprachliche
+  Wiederanforderung von Unterlagen bei Claudia, „Widerruflich heißt …“ bei Heinrich.
+- Danach Web-App mit Vite, FastAPI und Chromium unter Linux gestartet. Modellfehler einmal
+  im Kunden-Testadapter ausgelöst, dann manuell und automatisch wiederholt. Beide Versuche
+  verwenden dieselbe Anfrage-ID, bestätigen genau einen Servicebeitrag und leeren das Textfeld.
+  Der Browser prüfte zusätzlich, dass ein Replay dieselbe Sitzung zurückgibt. Korrigiert:
+  Die Gesprächsuhr startet den Countdown nicht mehr neu.
+- Tests geplant, ausgeführt und bestanden: 221 Python-Tests, 18 Frontend-Tests,
+  Produktionsbuild sowie die lokalen Dialog- und Browserprüfungen. Diese Umgebung stellte
+  keinen Modellzugang bereit. Live-Anbieter und `start_webapp.bat` unter Windows stehen
+  für die gemeinsame Abnahme aus. Kein Vertragswechsel für A.
+
 ## 02.12.2026 – Gesprächsende nach den vier Persona-Steckbriefen
 
 - Auf `person-b/webapp-figma-abgleich` beendet der Orchestrator die vier Demo-Fälle bei

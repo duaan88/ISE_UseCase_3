@@ -185,7 +185,7 @@ export function useTraining(api: ApiClient) {
   /** „Erneut versuchen“ für die zuletzt fehlgeschlagene Aktion. */
   const retry = useCallback(async () => {
     if (!error) return
-    if (error.operation === 'turn' && lastTurnText !== null) await sendTurn(lastTurnText)
+    if (error.operation === 'turn' && lastTurnText !== null) return sendTurn(lastTurnText)
     else if (error.operation === 'feedback') await requestFeedback()
     else if (error.operation === 'start') await start()
     else if (error.operation === 'options') await loadOptions()

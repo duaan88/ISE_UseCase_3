@@ -4,7 +4,7 @@
 // Nicht umgesetzt (Gruppe C): Leitfaden-Leiste, Personenakte, Stimmungs-Badge, Pause, Moduswechsel
 // im Gespräch. Das Mikrofon folgt mit dem Sprachmodus (Stufe 1) und füllt dann das Textfeld (W9).
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import glow from '../assets/figma/buehne-glow.svg'
 import dotRed from '../assets/figma/dot-red.svg'
 import iconCaptionsBlue from '../assets/figma/icon-captions-blue.svg'
@@ -71,6 +71,11 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
     const text = draft.trim()
     if (!text || thinking || !active) return
     if (await t.sendTurn(text)) setDraft('')
+  }
+
+  async function retryTurn() {
+    // Der Entwurf bleibt bei einem weiteren Fehler erhalten.
+    if (await t.retry()) setDraft('')
   }
 
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -164,9 +169,9 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
       {modelError && (
         <ModelErrorDialog key={`${view.version}-${modelError.code}`} retryable={modelError.retryable}
           autoRetry={autoRetriedAt !== view.version}
-          onAutoRetry={() => { setAutoRetriedAt(view.version); void t.retry() }}
+          onAutoRetry={() => { setAutoRetriedAt(view.version); void retryTurn() }}
           message={modelError.message} elapsed={formatDuration(elapsed)} busy={thinking}
-          onRetry={() => void t.retry()} onEnd={() => { t.dismissError(); setEndOpen(true) }} />
+          onRetry={() => void retryTurn()} onEnd={() => { t.dismissError(); setEndOpen(true) }} />
       )}
 
       {toast && (
@@ -231,11 +236,13 @@ function ModelErrorDialog({ retryable, autoRetry, message, elapsed, busy, onRetr
   onRetry: () => void; onAutoRetry: () => void; onEnd: () => void
 }) {
   const [left, setLeft] = useState(retryable && autoRetry ? AUTO_RETRY_SECONDS : 0)
+  // Aktualisierungen der Gesprächsuhr dürfen den laufenden Countdown nicht neu starten.
+  const retryAutomatically = useEffectEvent(onAutoRetry)
   useEffect(() => {
     if (left <= 0) return
-    const id = setTimeout(() => { if (left === 1) onAutoRetry(); setLeft(left - 1) }, 1000)
+    const id = setTimeout(() => { if (left === 1) retryAutomatically(); setLeft(left - 1) }, 1000)
     return () => clearTimeout(id)
-  }, [left, onAutoRetry])
+  }, [left])
   return (
     <Dialog open title="Verbindung unterbrochen" image={mitarbeiter} actions={<>
       {retryable && <Button icon={iconRefreshWhite} disabled={busy} onClick={onRetry}>{busy ? 'Wird erneut versucht …' : 'Erneut versuchen'}</Button>}

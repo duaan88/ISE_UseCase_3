@@ -156,7 +156,8 @@ SCENARIOS = {
         "misfiled_certificate",
         r"\bich\s+(?:prüfe|kläre|eskaliere|überprüfe)\b[^.!?;]*\b(?:vorgang|status|zuordnung)\b",
         "Gezielte Nachfrage nach Ursache, bisheriger Mitteilung oder Bearbeitungsstand.",
-        dismissal_words=r"bearbeitung läuft noch|(?:senden|schicken) sie[^.!?;]*unterlagen[^.!?;]*(?:erneut|noch einmal)",
+        dismissal_words=r"bearbeitung läuft noch|(?:(?:senden|schicken) sie[^.!?;]*unterlagen"
+                        r"|unterlagen\?\s*(?:senden|schicken) sie die)\b[^.!?;]*(?:erneut|noch einmal|noch\s*mal)",
         facts_on_request=(
             RequestFact("contract_number",
                         r"vertrag\w*nummer|vertragsnummer|police|versicherungsnummer|welche\w* vertrag",
@@ -201,7 +202,7 @@ SCENARIOS = {
         dismissal_words=r"das habe ich ihnen (?:doch |schon )*erklärt|das müssen sie doch verstehen"
                         r"|ihr sohn ist (?:selbst schuld|undankbar)|das ist doch ganz einfach",
         jargon_words=r"bezugsberechtig\w*|bezugsrecht|widerruflich\w*|pflichtteil\w*",
-        calming_words=r"einfach gesagt|schritt für schritt|das bedeutet|\bbedeutet\b|das hei(?:ß|ss)t|in einfachen worten",
+        calming_words=r"einfach gesagt|schritt für schritt|das bedeutet|\bbedeutet\b|\b(?:das|widerruflich) hei(?:ß|ss)t\b|in einfachen worten",
         hangup_text="*zögert* Ich verstehe immer noch nicht, was ich tun soll. Ich beende das Gespräch.",
     ),
     # Persona-Unterlage, S. 5–6 (Autor: Lucas (A)). Ziel: Grund, Widerspruch und Ombudsmann kennen.
@@ -311,7 +312,7 @@ def critical_rule(scenario_id: str) -> str | None:
     return scenario.card.kritische_regel if scenario else None
 
 
-_EMPLOYEE_FOLLOWUP = re.compile(r"\b(?:melde\s+mich|rufe\s+(?:sie\s+)?[^.!?;]*\bzurück|"
+_EMPLOYEE_FOLLOWUP = re.compile(r"\b(?:melde\s+(?:ich\s+)?mich|rufe\s+(?:ich\s+)?(?:sie\s+)?[^.!?;]*\bzurück|"
                                 r"gebe\s+ihnen\b.*\b(?:rückmeldung|zwischenstand|antwort))\b")
 _TIME = re.compile(r"\b(?:heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|"
                    r"freitag|samstag|sonntag|\d{1,2}\s*uhr)\b")
