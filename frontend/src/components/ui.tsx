@@ -1,0 +1,80 @@
+// Basiskomponenten nach Figma v6: Hintergrund, schmale Navigation, Buttons, Chips, Glas-Panel, Dialog.
+// Nur Darstellung; keine Komponente ruft die API auf.
+
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import hintergrund from '../assets/figma/hintergrund-verlauf.svg'
+import iconGrid from '../assets/figma/icon-grid.svg'
+import logo from '../assets/figma/logo-allianz.svg'
+import './ui.css'
+
+/** Vollflächiger Verlauf mit Farbflecken (Figma „Hintergrund/Verlauf“). */
+export function Background() {
+  return <img className="hintergrund" src={hintergrund} alt="" aria-hidden />
+}
+
+/**
+ * Schmale Navigation. Figma zeigt zusätzlich „Start“, „Lernen“ und ein Nutzerkürzel; diese
+ * Ziele gibt es im anonymen Modus nicht (W11, Gruppe C), daher nur Logo und „Szenarien“.
+ */
+export function NavRail({ onScenarios }: { onScenarios?: () => void }) {
+  return (
+    <nav className="nav" aria-label="Hauptnavigation">
+      <img className="nav__logo" src={logo} alt="Allianz" width={61.735} height={15.84} />
+      <div className="nav__abstand" />
+      <button type="button" className="nav__eintrag nav__eintrag--aktiv" onClick={onScenarios}
+        disabled={!onScenarios} aria-current="page">
+        <img src={iconGrid} alt="" width={22} height={22} />
+        <span>Szenarien</span>
+      </button>
+    </nav>
+  )
+}
+
+type ButtonVariant = 'primary' | 'secondary' | 'text' | 'danger' | 'danger-soft'
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant
+  icon?: string
+  wide?: boolean
+}
+
+/** Button in den Figma-Varianten (primär blau, Glas, Text, Gefahr rot, Gefahr hell). */
+export function Button({ variant = 'primary', icon, wide, className = '', children, type = 'button', ...rest }: ButtonProps) {
+  return (
+    <button type={type} className={`btn btn--${variant}${wide ? ' btn--wide' : ''} ${className}`} {...rest}>
+      {icon && <img src={icon} alt="" width={18} height={18} />}
+      <span>{children}</span>
+    </button>
+  )
+}
+
+export function Chip({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'blue' }) {
+  return <span className={`chip chip--${tone}`}>{children}</span>
+}
+
+export function Panel({ children, className = '', as: Tag = 'section', ...rest }:
+  { children: ReactNode; className?: string; as?: 'section' | 'div' | 'aside'; 'aria-label'?: string }) {
+  return <Tag className={`panel ${className}`} {...rest}>{children}</Tag>
+}
+
+/** Modaler Dialog auf Basis von <dialog>; Escape ruft `onClose`, falls vorhanden. */
+export function Dialog({ open, title, children, actions, onClose, image }:
+  { open: boolean; title: string; children?: ReactNode; actions: ReactNode; onClose?: () => void; image?: string }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    // jsdom kennt showModal nicht; dort reicht das open-Attribut.
+    if (open && !el.open) { if (el.showModal) el.showModal(); else el.setAttribute('open', '') }
+    if (!open && el.open) { if (el.close) el.close(); else el.removeAttribute('open') }
+  }, [open])
+  return (
+    <dialog ref={ref} className="dialog" aria-labelledby="dialog-titel"
+      onCancel={(e) => { e.preventDefault(); onClose?.() }}>
+      {image && <img className="dialog__bild" src={image} alt="" width={150} height={150} />}
+      <h2 id="dialog-titel" className="dialog__titel">{title}</h2>
+      {children && <div className="dialog__text">{children}</div>}
+      <div className="dialog__aktionen">{actions}</div>
+    </dialog>
+  )
+}

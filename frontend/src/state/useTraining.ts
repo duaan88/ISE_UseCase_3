@@ -1,0 +1,220 @@
+// Ablaufsteuerung der Oberfläche (Autor: Lucas (A)).
+// Hält nur Anzeigezustand: welche Seite, welche Auswahl, letzte SessionView, laufende Aktion und
+// Fehler. Ob eine Aktion erlaubt ist, wie das Gespräch endet und was im Feedback steht, entscheidet
+// allein der Orchestrator; dieser Hook ruft dafür ausschließlich den ApiClient auf.
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ApiClient, ApiError } from '../api/client'
+import type { ErrorCode, Options, SessionView, TrainingMode } from '../api/types'
+import { keepPendingAfter, newRequestId, requestIdFor, signatureOf, type PendingAction } from './requests'
+
+export type Screen = 'select' | 'briefing' | 'session'
+export type Operation = 'start' | 'turn' | 'end' | 'feedback'
+
+export interface Selection {
+  scenarioId: string
+  preset: string
+  mode: TrainingMode
+}
+
+export interface UiError {
+  operation: Operation | 'options' | 'discard'
+  code: ErrorCode
+  message: string
+  retryable: boolean
+}
+
+/** Abfrageintervall, falls die Antwort auf den Feedbackaufruf verloren ging (Status „running“). */
+const FEEDBACK_POLL_MS = 3000
+
+export function useTraining(api: ApiClient) {
+  const [options, setOptions] = useState<Options | null>(null)
+  const [screen, setScreen] = useState<Screen>('select')
+  const [selection, setSelection] = useState<Selection>({ scenarioId: '', preset: 'medium', mode: 'training' })
+  const [view, setViewState] = useState<SessionView | null>(null)
+  const [busy, setBusy] = useState<Operation | null>(null)
+  const [error, setError] = useState<UiError | null>(null)
+  const [startedAt, setStartedAt] = useState<number | null>(null)
+  const [endedAt, setEndedAt] = useState<number | null>(null)
+  // Letzte fehlgeschlagene Runde, damit „Erneut versuchen“ denselben Beitrag sendet.
+  const [lastTurnText, setLastTurnText] = useState<string | null>(null)
+
+  const viewRef = useRef<SessionView | null>(null)
+  const pendingRef = useRef<PendingAction | null>(null)
+
+  const setView = useCallback((next: SessionView | null) => {
+    viewRef.current = next
+    setViewState(next)
+    // Gesprächsdauer nur für die Anzeige: Ende merken, sobald der Orchestrator das Gespräch schließt.
+    if (next && next.status !== 'active') setEndedAt((prev) => prev ?? Date.now())
+  }, [])
+
+  // Auswahl und Anzeigenamen einmal laden (GET /options).
+  const loadOptions = useCallback(async () => {
+    try {
+      const loaded = await api.getOptions()
+      setOptions(loaded)
+      setError(null)
+    } catch (e) {
+      setError(toUiError('options', e))
+    }
+  }, [api])
+
+  // Daten vom Backend holen ist ein externer Effekt; einmal beim Laden der Oberfläche.
+  useEffect(() => { void loadOptions() }, [loadOptions])
+
+  const resetSession = useCallback(() => {
+    pendingRef.current = null
+    setView(null)
+    setStartedAt(null)
+    setEndedAt(null)
+    setLastTurnText(null)
+    setBusy(null)
+  }, [setView])
+
+  /** Führt eine Aktion auf der aktuellen Sitzung aus; Fehler landen in `error`, nie als Ausnahme. */
+  const act = useCallback(async (operation: Operation, fields: unknown,
+    call: (session: SessionView, requestId: string) => Promise<SessionView>): Promise<SessionView | null> => {
+    const current = viewRef.current
+    if (!current) return null
+    const pending = requestIdFor(pendingRef.current, signatureOf(current.session_id, current.version, operation, fields))
+    pendingRef.current = pending
+    setBusy(operation)
+    setError(null)
+    try {
+      const next = await call(current, pending.requestId)
+      pendingRef.current = null
+      setView(next)
+      return next
+    } catch (e) {
+      const uiError = toUiError(operation, e)
+      if (!keepPendingAfter(operation, uiError.code)) pendingRef.current = null
+      if (e instanceof ApiError && e.current) setView(e.current)
+      if (uiError.code === 'SESSION_NOT_FOUND') resetSession()
+      setError(uiError)
+      return null
+    } finally {
+      setBusy(null)
+    }
+  }, [resetSession, setView])
+
+  const chooseScenario = useCallback((scenarioId: string) => {
+    setSelection((s) => ({ ...s, scenarioId }))
+    setError(null)
+    setScreen('briefing')
+  }, [])
+
+  const setPreset = useCallback((preset: string) => setSelection((s) => ({ ...s, preset })), [])
+  const setMode = useCallback((mode: TrainingMode) => setSelection((s) => ({ ...s, mode })), [])
+
+  const start = useCallback(async (override?: Selection) => {
+    const chosen = override ?? selection
+    setBusy('start')
+    setError(null)
+    try {
+      // Jeder neue Start bekommt eine neue request_id (API.md, „Bekannte Grenze“).
+      const started = await api.startSession({
+        request_id: newRequestId(), scenario_id: chosen.scenarioId,
+        difficulty_preset: chosen.preset, training_mode: chosen.mode,
+      })
+      resetSession()
+      setView(started)
+      setStartedAt(Date.now())
+      setScreen('session')
+    } catch (e) {
+      setError(toUiError('start', e))
+    } finally {
+      setBusy(null)
+    }
+  }, [api, resetSession, selection, setView])
+
+  const sendTurn = useCallback(async (text: string) => {
+    setLastTurnText(text)
+    const next = await act('turn', text, (s, id) => api.submitTurn(s.session_id, s.version, id, text))
+    if (next) setLastTurnText(null)
+    return next !== null
+  }, [act, api])
+
+  const requestFeedback = useCallback(async () => {
+    const next = await act('feedback', null, (s, id) => api.requestFeedback(s.session_id, s.version, id))
+    if (next || !viewRef.current) return
+    // Antwort verloren, Bewertung läuft aber womöglich weiter: Status abfragen statt neu anstoßen.
+    let current = viewRef.current
+    while (current && current.feedback_status === 'running') {
+      await new Promise((r) => setTimeout(r, FEEDBACK_POLL_MS))
+      try {
+        current = await api.getSession(current.session_id)
+        setView(current)
+      } catch (e) {
+        setError(toUiError('feedback', e))
+        if (e instanceof ApiError && e.code === 'SESSION_NOT_FOUND') resetSession()
+        return
+      }
+    }
+    if (current?.feedback_status === 'ready') setError(null)
+  }, [act, api, resetSession, setView])
+
+  /** Beenden; mit `withFeedback` danach als eigener Aufruf das freiwillige Feedback (W5). */
+  const finish = useCallback(async (withFeedback: boolean) => {
+    const ended = await act('end', 'finish', (s, id) => api.endConversation(s.session_id, s.version, id, 'finish'))
+    if (ended && withFeedback && ended.snapshot_version !== null) await requestFeedback()
+  }, [act, api, requestFeedback])
+
+  const abort = useCallback(async () => {
+    await act('end', 'abort', (s, id) => api.endConversation(s.session_id, s.version, id, 'abort'))
+  }, [act, api])
+
+  /** „Erneut versuchen“ für die zuletzt fehlgeschlagene Aktion. */
+  const retry = useCallback(async () => {
+    if (!error) return
+    if (error.operation === 'turn' && lastTurnText !== null) await sendTurn(lastTurnText)
+    else if (error.operation === 'feedback') await requestFeedback()
+    else if (error.operation === 'start') await start()
+    else if (error.operation === 'options') await loadOptions()
+  }, [error, lastTurnText, loadOptions, requestFeedback, sendTurn, start])
+
+  const discard = useCallback(async () => {
+    const current = viewRef.current
+    if (current) {
+      // Verwerfen ist Aufräumen: Schlägt es fehl, läuft die Sitzung nach 30 min ohnehin ab.
+      await api.discardSession(current.session_id).catch(() => undefined)
+    }
+    resetSession()
+  }, [api, resetSession])
+
+  /** „Neue Übung“: Sitzung verwerfen, zurück zur Fallwahl. */
+  const newExercise = useCallback(async () => {
+    await discard()
+    setError(null)
+    setScreen('select')
+  }, [discard])
+
+  /** „Erneut üben“: gleicher Fall mit gleichen Einstellungen, neue Sitzung. */
+  const repeatExercise = useCallback(async () => {
+    const current = viewRef.current
+    const again: Selection = current
+      ? { scenarioId: current.scenario_id, preset: current.difficulty.preset, mode: current.training_mode }
+      : selection
+    await discard()
+    setSelection(again)
+    await start(again)
+  }, [discard, selection, start])
+
+  const backToSelect = useCallback(() => {
+    setError(null)
+    setScreen('select')
+  }, [])
+
+  return {
+    options, screen, selection, view, busy, error, startedAt, endedAt,
+    chooseScenario, setPreset, setMode, start, sendTurn, finish, abort, requestFeedback,
+    retry, newExercise, repeatExercise, backToSelect, dismissError: () => setError(null),
+  }
+}
+
+export type Training = ReturnType<typeof useTraining>
+
+function toUiError(operation: UiError['operation'], e: unknown): UiError {
+  if (e instanceof ApiError) return { operation, code: e.code, message: e.message, retryable: e.retryable }
+  return { operation, code: 'INTERNAL_ERROR', message: 'Unerwarteter Fehler in der Oberfläche.', retryable: false }
+}
