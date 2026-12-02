@@ -1,9 +1,10 @@
-"""Mehrzügiger Textlauf beider Fallkarten, lokal oder ausdrücklich mit Blablador."""
+"""Mehrzügiger Textlauf, lokal oder mit dem konfigurierten Modellanbieter."""
 
 import argparse
 
 from contract_v03 import CONTRACT_VERSION, SessionError
 from customer_v03 import CustomerAgent, ExampleCustomerModel
+from llm_client import selected_provider
 from orchestrator_v03 import Orchestrator
 
 TURNS = {
@@ -66,11 +67,11 @@ def demo(customer: CustomerAgent, scenario_id: str) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", choices=TURNS, default="payout_missing")
-    parser.add_argument("--live", action="store_true", help="Blablador mit synthetischen Beiträgen verwenden")
+    parser.add_argument("--live", action="store_true", help="Konfigurierten Anbieter mit synthetischen Beiträgen verwenden")
     args = parser.parse_args()
     try:
         agent = CustomerAgent.from_environment() if args.live else CustomerAgent(ExampleCustomerModel())
-        print("Modus:", "Blablador" if args.live else "Lokales Beispielmodell")
+        print("Modus:", selected_provider().provider_name if args.live else "Lokales Beispielmodell")
         demo(agent, args.scenario)
     except SessionError as exc:
         parser.exit(1, f"{exc.code}: {exc.message}\n")

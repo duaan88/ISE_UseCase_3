@@ -1,5 +1,33 @@
 # Arbeitsstand
 
+## 02.12.2026 – Zweiter Modellanbieter für den Textdialog
+
+- Auf `person-b/integration-text-sprache` (gemeinsamer Stand von PR #5 und #6): Groq als zweite Text-API in `llm_client.py`, `core_factory.py`, Streamlit und den Konsolenaufrufen. Blablador bleibt Standard. Klarer Wechsel per Umgebungsvariable, ohne automatische Weitergabe an einen zweiten Anbieter.
+- Tests geplant / ausgeführt / bestanden: 136 / 136 / 136, 0 übersprungen (Streamlit 1.67.0, nachgebildete HTTP- und Modellantworten, ohne Blablador, Groq und ElevenLabs). Kunden-Agent und Bewertung für beide Anbieter in Streamlit geprüft.
+- Nächster Schritt für A und B nach der Pause: einen echten Dialog mit freiwilligem Feedback und Antwortzeiten für den zweiten Anbieter protokollieren. [Einrichtung und Gratisoptionen](MODELLANBIETER.md).
+
+## 02.12.2026 – Textdialog und Sprachmodus lokal zusammengeführt
+
+- Auf `person-b/integration-text-sprache` sind PR #5 (`8904706`) und PR #6 (`721b6aa`) lokal zusammengeführt. `customer_v03.py` verbindet die Antworten aus PR #5 mit den Tonlage-Markierungen aus PR #6. Die bisherigen Fortschrittseinträge beider PRs bleiben erhalten.
+- Tests geplant / ausgeführt / bestanden: 132 / 132 / 132, 0 übersprungen (Streamlit 1.67.0, lokale Adapter, ohne Blablador und ElevenLabs).
+- Die Live-Abnahme wird zurückgestellt. Offen sind Mikrofon, automatische Wiedergabe und echte Anbieteraufrufe. Die Reihenfolge für die GitHub-Integration stimmen A und B ab. Die Hackathon-Unterlage verlangt außerdem, dass der Prototyp schnell auf mindestens zwei Modellanbieter umgestellt werden kann. Siehe [Übergabe Sprachmodus](handover/UEBERGABE_2026-12-02_Sprachmodus.md).
+
+## 02.12.2026 – Lucas (A): Sprachmodus (PR #6), Übergabe
+
+- Erledigt auf `person-a/sprachmodus` (PR #6, offen): Tonlage-Markierungen im Kunden-Agenten,
+  `voice.py` (ElevenLabs Stimme + Erkennung, Zwischenspeicher), Sprachmodus in Streamlit
+  (Review Pauline erfolgt). Plan `docs/superpowers/plans/2026-12-02-sprachmodus.md`: Aufgaben 1–3 erledigt.
+- Nächster Schritt: siehe `docs/handover/UEBERGABE_2026-12-02_Sprachmodus.md`, Abschnitt 4
+  (PR #5/#6 zusammenführen, Konflikt in `customer_v03.py`; erster Live-Test; Voice-ID;
+  Hörtest; zweiter LLM-Provider ist Abgabepflicht).
+- Tests (`python -m unittest discover -q`, Streamlit installiert, Testadapter, ohne Blablador und
+  ohne ElevenLabs): geplant gesamte Suite; vorher (`main` 1c9ec3b) 101 ausgeführt / 101 bestanden;
+  nachher 127 ausgeführt / 127 bestanden, 0 übersprungen. Nicht getestet: echte Anbieter,
+  Mikrofon-Widget, Autoplay im Browser.
+- Auswirkungen auf B: `streamlit_app.py` hat Sprachmodus-Funktionen (`voice_offer`,
+  `speak_latest`, `apply_recording`); PR #5 kollidiert mit PR #6 nur in
+  `ExampleCustomerModel.antwort` (Lösung im Übergabeprotokoll).
+
 ## 02.12.2026 – Fallkarten und Rubriken für Claudia und Heinrich
 
 - In PR #5: neue Fallkarten und Freigabe- und Abschlussregeln in `scenarios_v03.py`, Bewertungsprofile mit Quellenangabe in `wissen/synthetisch_v03.json`. Streamlit bietet die beiden Fälle im Gesprächskern und im Live-Gespräch an. Der alte Fixture-Pfad bleibt für den Test ohne API-Key erhalten.

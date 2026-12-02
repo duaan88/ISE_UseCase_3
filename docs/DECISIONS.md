@@ -2,6 +2,11 @@
 
 Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
 
+## 02.12.2026 – Textmodell beim Start wählen
+**Entscheidung:** Blablador bleibt Standard. Groq kann als zweiter Anbieter mit `ISE_LLM_PROVIDER` gewählt werden. Beide nutzen denselben Chat-Transport und dieselbe Orchestrierung.
+**Begründung:** Der Hackathon verlangt einen schnell wechselbaren Modellanbieter. Groq bietet einen Free-Tarif und eine OpenAI-kompatible Schnittstelle.
+**Folgen:** Der Anbieter wird vor der Übung gewählt. Bei einem Fehler wird der Verlauf nicht an einen anderen Dienst weitergegeben. Konfiguration und Grenzen stehen in [MODELLANBIETER.md](MODELLANBIETER.md).
+
 ## 02.12.2026 – Kundenfälle aus der Persona-Unterlage
 **Entscheidung:** Die verbindlichen Kundenfälle für Demo und fachliche Abnahme werden aus [2026_Use Case 3 – Personas](https://github.com/duaan88/ISE_UseCase_3/blob/1c9ec3b1cc9f12955329b24515f7e7c96d0b9fac/docs/lecture/2026_Use%20Case%203%20-%20Personas.pdf) übernommen. Für den MUST-Umfang sind Claudia Meier (S. 3–4) und Heinrich Braun (S. 7–8) bestätigt.
 **Begründung:** Die beiden Fälle decken Empathie und Klärung im Leistungsfall sowie verständliche Prozessführung ab.

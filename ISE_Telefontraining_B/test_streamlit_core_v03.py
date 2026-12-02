@@ -1,5 +1,6 @@
-"""Streamlit mit As Orchestrator und nachgebildetem Blablador-Transport."""
+"""Streamlit mit As Orchestrator und nachgebildeten Modellantworten."""
 
+from itertools import product
 import json
 from pathlib import Path
 import unittest
@@ -8,6 +9,7 @@ from unittest.mock import patch
 from contract_v03 import SessionError
 from customer_v03 import ExampleCustomerModel
 from demo_v03 import TURNS
+from llm_client import Blablador, Groq
 from scenarios_v03 import DEMO_SCENARIO_IDS
 from test_person_b_v03 import AppTest, button
 
@@ -17,8 +19,10 @@ class CoreIntegrationTests(unittest.TestCase):
     def test_both_live_flows_with_simulated_models(self):
         profiles = {"bereavement_payout": "claudia-auszahlung-0.1",
                     "beneficiary_change": "heinrich-bezugsrecht-0.1"}
-        for scenario in DEMO_SCENARIO_IDS:
-            with self.subTest(scenario=scenario):
+        providers = {"blablador": Blablador, "groq": Groq}
+        for scenario, name in product(DEMO_SCENARIO_IDS, providers):
+            provider = providers[name]
+            with self.subTest(scenario=scenario, provider=name):
                 turns = TURNS[scenario]
                 calls = []
                 def answer(role, prompt, data):
@@ -37,13 +41,15 @@ class CoreIntegrationTests(unittest.TestCase):
                     ]
                     return json.dumps(dict(criteria=criteria, strengths=[], improvements=[], next_practice=None))
 
-                with patch.dict("os.environ", BLABLADOR_API_KEY="test"), patch("llm_client.Blablador.antwort", side_effect=answer):
+                config = {"ISE_LLM_PROVIDER": name, provider.key_env: "test"}
+                with patch.dict("os.environ", config), patch.object(provider, "antwort", side_effect=answer):
                     app = AppTest.from_file(str(Path(__file__).with_name("streamlit_app.py"))).run()
                     app.radio[0].set_value("Live-Gespräch").run()
                     self.assertEqual(len(app.selectbox[0].options), 2)
                     app.selectbox[0].set_value(scenario).run()
                     button(app, "Übung starten").click().run()
                     core = app.session_state.core
+                    self.assertIsInstance(core._customer.model, provider)
                     with patch.object(core, "submit_turn", wraps=core.submit_turn) as submit:
                         for index, turn in enumerate(turns):
                             app.text_area[0].set_value(turn)

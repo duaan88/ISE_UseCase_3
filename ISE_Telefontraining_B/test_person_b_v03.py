@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import io
+import os
 import json
 import unittest
 from unittest.mock import Mock, patch
@@ -266,6 +267,86 @@ class StreamlitTests(unittest.TestCase):
         report = app.session_state.view["feedback"]
         observation = next(item for item in report["criteria"] if item["criterion_id"] == "next_step")
         self.assertEqual((observation["level"], observation["evidence"]), ("Keine Gelegenheit", []))
+
+
+
+@unittest.skipIf(AppTest is None, "Optional: requirements-streamlit.txt installieren")
+class VoiceUiTests(unittest.TestCase):
+    """Sprachmodus in Streamlit ohne Netz und ohne Credits (Autor: Lucas (A), Review: Pauline (B))."""
+
+    def setUp(self):
+        # Keine echten Keys aus der Umgebung verwenden; jeder Test setzt, was er braucht.
+        env = patch.dict("os.environ", {"ELEVENLABS_API_KEY": "", "BLABLADOR_API_KEY": ""})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def app(self):
+        return AppTest.from_file(str(Path(__file__).with_name("streamlit_app.py"))).run()
+
+    def test_ohne_key_kein_sprachschalter(self):
+        with patch("voice.fixture_audio", return_value=None):
+            app = self.app()
+        self.assertFalse(app.exception)
+        self.assertEqual(len(app.toggle), 0)
+        self.assertTrue(any("Sprachmodus nicht eingerichtet – Text-Chat aktiv" in c.value for c in app.caption))
+
+    def test_testgespraech_spielt_beigelegtes_audio_einmal(self):
+        with patch("voice.fixture_audio", return_value=b"ID3") as audio:
+            app = self.app()
+            app.toggle[0].set_value(True).run()
+            button(app, "Übung starten").click().run()
+            self.assertTrue(any(c.value == "spricht" for c in app.caption))
+            calls_after_start = audio.call_count
+            app.run()  # Neuladen darf nicht erneut abspielen
+        self.assertFalse(app.exception)
+        self.assertEqual(audio.call_count, calls_after_start)
+        self.assertEqual(app.session_state.spoken_message_id, "regular-m001")
+
+    def test_eroeffnung_wird_einmal_gesprochen(self):
+        os.environ.update(BLABLADOR_API_KEY="test", ELEVENLABS_API_KEY="test")
+        with patch("voice.speak", return_value=b"ID3") as speak:
+            app = self.app()
+            app.radio[0].set_value("Gesprächskern").run()
+            app.toggle[0].set_value(True).run()
+            button(app, "Übung starten").click().run()
+            self.assertTrue(any(c.value == "spricht" for c in app.caption))
+            app.run()  # Neuladen darf nicht erneut sprechen
+        self.assertFalse(app.exception)
+        self.assertEqual(speak.call_count, 1)
+        self.assertTrue(speak.call_args.args[0])  # Eröffnungstext der Kundin
+
+    def test_stimme_ausgefallen_text_laeuft_weiter(self):
+        os.environ.update(BLABLADOR_API_KEY="test", ELEVENLABS_API_KEY="test")
+        with patch("voice.speak", return_value=None):
+            app = self.app()
+            app.radio[0].set_value("Gesprächskern").run()
+            app.toggle[0].set_value(True).run()
+            button(app, "Übung starten").click().run()
+        self.assertFalse(app.exception)
+        self.assertTrue(any("Stimme gerade nicht verfügbar" in c.value for c in app.caption))
+        self.assertEqual(len(app.text_area), 1)
+
+    def test_leere_aufnahme_sendet_nicht(self):
+        import streamlit_app
+        import voice
+
+        state = {"last_recording": None}
+        error = voice.VoiceError("Nichts verstanden – bitte erneut sprechen oder tippen.")
+        with patch("voice.transcribe", side_effect=error):
+            warning = streamlit_app.apply_recording(state, b"RIFFleer")
+        self.assertEqual(warning, "Nichts verstanden – bitte erneut sprechen oder tippen.")
+        self.assertNotIn("draft", state)
+
+    def test_aufnahme_landet_einmal_im_antwortfeld(self):
+        import streamlit_app
+
+        state = {"last_recording": None}
+        with patch("voice.transcribe", return_value="Guten Tag, Allianz.") as transcribe:
+            self.assertIsNone(streamlit_app.apply_recording(state, b"RIFFaudio"))
+            state["draft"] = "vom Nutzer geändert"
+            self.assertIsNone(streamlit_app.apply_recording(state, b"RIFFaudio"))
+        transcribe.assert_called_once()
+        self.assertEqual(state["draft"], "vom Nutzer geändert")
 
 
 if __name__ == "__main__":

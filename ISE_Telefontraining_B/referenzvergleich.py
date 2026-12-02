@@ -3,11 +3,10 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
-import os
 from pathlib import Path
 
 from evaluation_v03 import InvalidEvaluation, evaluate, load_knowledge
-from llm_client import Blablador, Modellfehler
+from llm_client import Modellfehler, model_from_environment
 
 REFERENCES = Path(__file__).parent / "beispiele" / "referenz"
 
@@ -22,8 +21,9 @@ def run(path, number, target):
         originals[neutral] = message["id"]
         message["id"] = neutral
     service = {m["id"]: m["text"] for m in case["messages"] if m["role"] == "trainee"}
-    model = Blablador(os.environ["BLABLADOR_API_KEY"], timeout=90)
-    result = {"run": number, "model": model.modellname, "errors": [], "id_map": originals}
+    model = model_from_environment(timeout=90)
+    result = {"run": number, "provider": model.provider_name, "model": model.modellname,
+              "errors": [], "id_map": originals}
     for _ in range(3):
         try:
             report = evaluate({"snapshot": case, "rubric": rubric}, model)

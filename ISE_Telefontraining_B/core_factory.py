@@ -9,7 +9,7 @@ from functools import partial
 
 from customer_v03 import CustomerAgent, ExampleCustomerModel
 from evaluation_v03 import evaluate, load_knowledge
-from llm_client import Blablador, Modell
+from llm_client import Blablador, Modell, OpenAIChat
 from orchestrator_v03 import Orchestrator
 
 # Zeitlimits je Modellaufruf: Kundenantworten sollen in einer Runde zurückkommen,
@@ -30,12 +30,17 @@ def build_core(customer_model: Modell, evaluation_model: Modell, *,
                         evaluator=partial(evaluate, model=evaluation_model), rubric=rubric)
 
 
+def build_provider_core(provider: type[OpenAIChat], api_key: str, *, scenario_id: str | None = None,
+                        live_customer: bool = True) -> Orchestrator:
+    """Bindet beide Agenten an den gewählten Anbieter.
+
+    Im Gesprächskern bleiben Kundenantworten lokal. Nur angefordertes Feedback geht an die API.
+    """
+    customer = provider(api_key, timeout=CUSTOMER_TIMEOUT_S) if live_customer else ExampleCustomerModel()
+    return build_core(customer, provider(api_key, timeout=EVALUATION_TIMEOUT_S), scenario_id=scenario_id)
+
+
 def build_blablador_core(api_key: str, *, scenario_id: str | None = None,
                          live_customer: bool = True) -> Orchestrator:
-    """Kern mit Blablador-Bewertung; Kunde wahlweise live oder lokales Beispielmodell.
-
-    `live_customer=False` erzeugt Kundenantworten lokal und sendet erst das auf Wunsch
-    angeforderte Feedback an Blablador (Modus „Gesprächskern“ in Streamlit).
-    """
-    customer = Blablador(api_key, timeout=CUSTOMER_TIMEOUT_S) if live_customer else ExampleCustomerModel()
-    return build_core(customer, Blablador(api_key, timeout=EVALUATION_TIMEOUT_S), scenario_id=scenario_id)
+    """Kompatibler Einstieg für Aufrufer, die ausdrücklich Blablador verwenden."""
+    return build_provider_core(Blablador, api_key, scenario_id=scenario_id, live_customer=live_customer)

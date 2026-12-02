@@ -350,3 +350,26 @@ class FixturesTests(unittest.TestCase):
                     self.assertEqual(message["role"], "trainee" if index % 2 else "customer")
                 trainees = {m["id"] for m in view["messages"] if m["role"] == "trainee"}
                 self.assertTrue(set(evidence).issubset(trainees))
+
+
+class MarkerTests(unittest.TestCase):
+    """Tonlage-Markierungen im Kundentext (Sprachmodus, Autor: Lucas (A))."""
+
+    def test_erlaubte_markierungen_bleiben(self):
+        from customer_v03 import clean_markers
+        self.assertEqual(clean_markers("*schluchzt* Ich warte … seit Wochen."), "*schluchzt* Ich warte … seit Wochen.")
+
+    def test_unbekannte_markierungen_werden_entfernt(self):
+        from customer_v03 import clean_markers
+        self.assertEqual(clean_markers("*lacht* Das ist doch *seufzt* absurd."), "Das ist doch *seufzt* absurd.")
+
+    def test_hoechstens_zwei_markierungen(self):
+        from customer_v03 import clean_markers
+        self.assertEqual(clean_markers("*seufzt* Ja. *zögert* Nein. *laut* Doch!"), "*seufzt* Ja. *zögert* Nein. Doch!")
+
+    def test_beispielmodell_zeigt_tonlage_bei_hohem_aerger(self):
+        # Auszahlungsfall, Anliegen offen, kein Hinweis, Ärger 4 → Antwort mit Markierung
+        daten = {"eskalation": False, "angebot_zulaessig": False, "rundenlimit": False,
+                 "anliegen_offengelegt": True, "fallhinweis": None, "aerger": 4,
+                 "sichtbare_fakten": ["Die Auszahlung wurde angekündigt."]}
+        self.assertIn("*seufzt*", json.loads(ExampleCustomerModel().antwort("Kunde", "", daten))["text"])

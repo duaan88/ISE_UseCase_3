@@ -1,27 +1,90 @@
 """Anonymer Textablauf für Person B mit Streamlit und Vertrag v0.3."""
 
+from hashlib import sha256
 import importlib.util
-import os
 from uuid import uuid4
 from time import perf_counter
 
 import streamlit as st
 
+# Sprachmodus am Rand: voice.py spricht Kundentexte und erkennt Aufnahmen (Autor: Lucas (A)).
+import voice
+
 # Bezeichnungen und Fallbezüge kommen aus Fall- bzw. Bewertungsmodul, damit Streamlit und
 # Web-Frontend dieselben Namen zeigen und hier keine Fall-IDs fest eingebaut sind.
 from evaluation_v03 import CRITERION_LABELS as CRITERIA, CRITICAL_RULES
 from fixture_v03 import LABELS, SCENARIO_ID as FIXTURE_SCENARIO_ID, FixtureOrchestrator, load_fixture
+from llm_client import Modellfehler, selected_provider
 from scenarios_v03 import (
     DIFFICULTY_LABELS as PRESETS, DIMENSION_LABELS as DIMENSIONS, critical_rule, scenario_options,
 )
 
 
 CORE_MODULES = ("orchestrator_v03", "customer_v03", "scenarios_v03", "contract_v03", "core_factory")
+PRIVACY_NOTE = ("Aufnahmen werden zur Erkennung an ElevenLabs gesendet und nicht gespeichert. "
+                "Bitte nur fiktive Angaben sprechen.")
+
+
+# --- Sprachmodus (Autor: Lucas (A), Review: Pauline (B)) ---
+# Streamlit lädt nach jeder Aktion neu. Deshalb merkt sich die App, welche Kundennachricht
+# schon gesprochen und welche Aufnahme schon erkannt wurde. Fällt die Stimme aus, bleibt
+# der Text-Chat vollständig nutzbar.
+
+def voice_offer(mode, sample):
+    """Sprachschalter anbieten, wenn Stimme möglich ist; sonst Hinweis auf den Text-Chat."""
+    if mode == "Testgespräch":
+        # Stufe 1 der Abgabe: beigelegte Aufnahmen, kein Key und kein Mikrofon nötig.
+        available = voice.fixture_audio(sample["id"], sample["messages"][0]["id"]) is not None
+        note = "Beigelegte Aufnahmen der Kundenantworten. Antworten weiter per Text."
+    else:
+        available = voice.voice_available()
+        note = PRIVACY_NOTE
+    if not available:
+        st.caption("Sprachmodus nicht eingerichtet – Text-Chat aktiv")
+        return False
+    enabled = st.toggle("Sprachmodus")
+    st.caption(note)
+    return enabled
+
+
+def speak_latest(state, view):
+    """Spielt die neueste Kundennachricht genau einmal automatisch ab."""
+    latest = next(m for m in reversed(view["messages"]) if m["role"] == "customer")
+    autoplay = latest["id"] != state.get("spoken_message_id")
+    if autoplay:
+        state.last_audio = (voice.fixture_audio(state.fixture, latest["id"]) if state.fixture_mode
+                            else voice.speak(latest["text"], view["scenario_id"]))
+        state.spoken_message_id = latest["id"]
+    if state.get("last_audio"):
+        # Nach dem Neuladen bleibt der Player zum erneuten Anhören, ohne Autoplay.
+        st.audio(state.last_audio, format="audio/mpeg", autoplay=autoplay)
+        if autoplay:
+            st.caption("spricht")
+    else:
+        st.caption("Stimme gerade nicht verfügbar")
+
+
+def apply_recording(state, audio):
+    """Neue Aufnahme einmal erkennen und ins Antwortfeld legen; liefert eine Warnung oder None."""
+    digest = sha256(audio).hexdigest()
+    if digest == state.get("last_recording"):
+        return None
+    state["last_recording"] = digest
+    try:
+        state["draft"] = voice.transcribe(audio)
+    except voice.VoiceError as exc:
+        return str(exc)
+    return None
 
 
 def start_form(state):
     has_core = all(importlib.util.find_spec(name) for name in CORE_MODULES)
-    key = os.environ.get("BLABLADOR_API_KEY", "").strip()
+    provider, key = None, ""
+    try:
+        provider = selected_provider()
+        key = provider.key_from_environment()
+    except Modellfehler as exc:
+        st.warning(str(exc))
     modes = ["Testgespräch"]
     if has_core and key:
         modes.extend(["Gesprächskern", "Live-Gespräch"])
@@ -31,7 +94,7 @@ def start_form(state):
         title = scenario_options()[FIXTURE_SCENARIO_ID]
         fixture = st.selectbox(f"Testgespräch für „{title}“", LABELS,
                                format_func=LABELS.__getitem__)
-        sample = load_fixture(fixture)
+        sample = {**load_fixture(fixture), "id": fixture}
         scenario_id = sample["scenario_id"]
         preset = sample["difficulty"]["preset"]
         training_mode = sample["training_mode"]
@@ -44,9 +107,13 @@ def start_form(state):
         modes = {"training": "Training", "testing": "Testing"}
         training_mode = st.radio("Übungsmodus", modes, horizontal=True, format_func=modes.__getitem__)
         if mode == "Live-Gespräch":
-            st.caption("Blablador erzeugt die Kundenantworten und auf Wunsch das Feedback. Nur fiktive Angaben eingeben.")
+            st.caption(f"{provider.provider_name} erzeugt Kundenantworten und auf Wunsch das Feedback. "
+                       "Nur fiktive Angaben eingeben.")
         else:
-            st.caption("Lokales Kundenmodell. Erst für angefordertes Feedback wird das fiktive Gespräch an Blablador gesendet.")
+            st.caption("Lokales Kundenmodell. Erst bei angefordertem Feedback wird das fiktive Gespräch "
+                       f"an {provider.provider_name} gesendet.")
+        sample = None
+    voice_mode = voice_offer(mode, sample)
 
     if not st.button("Übung starten", type="primary"):
         return
@@ -54,9 +121,9 @@ def start_form(state):
         core = FixtureOrchestrator(fixture)
     else:
         # Zusammenbau von Orchestrator und Agenten liegt zentral in core_factory (auch für die API).
-        from core_factory import build_blablador_core
+        from core_factory import build_provider_core
 
-        core = build_blablador_core(key, scenario_id=scenario_id, live_customer=mode == "Live-Gespräch")
+        core = build_provider_core(provider, key, scenario_id=scenario_id, live_customer=mode == "Live-Gespräch")
     try:
         view = core.start_session(
             contract_version="0.3", request_id=uuid4().hex, scenario_id=scenario_id,
@@ -67,7 +134,9 @@ def start_form(state):
         report_error(state, exc)
         st.rerun()
     state.update(core=core, view=view, scenario_title=title,
-                 fixture_mode=mode == "Testgespräch", reset_draft=True)
+                 fixture_mode=mode == "Testgespräch", reset_draft=True,
+                 fixture=fixture if mode == "Testgespräch" else None, voice_mode=voice_mode,
+                 spoken_message_id=None, last_audio=None, last_recording=None)
     st.rerun()
 
 
@@ -174,6 +243,8 @@ def render_session(state):
                              avatar="👤" if is_trainee else "☎️"):
             st.caption("Servicekraft" if is_trainee else "Kunde")
             st.text(message["text"])
+    if state.get("voice_mode"):
+        speak_latest(state, view)
 
     if view["status"] == "active":
         sample = state.core.next_sample() if state.fixture_mode else None
@@ -181,6 +252,12 @@ def render_session(state):
             with st.expander("Beispielantwort für diesen Test", expanded=True):
                 st.text(sample)
                 st.button("Beispielantwort übernehmen", on_click=lambda: state.update(draft=sample))
+        if state.get("voice_mode") and not state.fixture_mode:
+            # Vor dem Formular, damit die Erkennung das Antwortfeld noch füllen darf.
+            st.caption("hört zu – Antwort sprechen, Text prüfen, dann senden")
+            recording = st.audio_input("Antwort sprechen")
+            if recording is not None and (warning := apply_recording(state, recording.getvalue())):
+                st.warning(warning)
         with st.form("turn"):
             text = st.text_area("Deine Antwort", key="draft", max_chars=2000)
             send = st.form_submit_button("Antwort senden", type="primary",
@@ -189,7 +266,8 @@ def render_session(state):
             if not text.strip():
                 st.warning("Gib eine Antwort ein.")
             else:
-                act(state, "submit_turn", text=text.strip())
+                with st.spinner("denkt nach …"):
+                    act(state, "submit_turn", text=text.strip())
         finish, abort = st.columns(2)
         if finish.button("Gespräch beenden"):
             act(state, "end_conversation", action="finish")
