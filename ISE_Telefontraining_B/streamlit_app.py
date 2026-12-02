@@ -246,6 +246,20 @@ def render_feedback(report, messages):
         st.text(report["next_practice"])
 
 
+@st.fragment(run_every=1.0)
+def wait_for_feedback(state, session_id):
+    """Aktualisiert einen laufenden Abruf, ohne einen zweiten anzustoßen."""
+    try:
+        current = state.core.get_session(session_id)
+    except Exception as exc:
+        report_error(state, exc)
+    else:
+        if current["feedback_status"] == "running":
+            st.info("Feedback wird erstellt.")
+            return
+    st.rerun()
+
+
 def render_session(state):
     try:
         view = state.core.get_session(state.view["session_id"])
@@ -275,27 +289,29 @@ def render_session(state):
         speak_latest(state, view)
 
     if view["status"] == "active":
-        sample = state.core.next_sample() if state.fixture_mode else None
-        if sample is not None:
-            with st.expander("Beispielantwort für diesen Test", expanded=True):
+        if state.fixture_mode:
+            # Im festen Testgespräch akzeptiert der Orchestrator nur die Beispielantwort.
+            if (sample := state.core.next_sample()) is not None:
+                st.caption("Beispielantwort für diese Runde")
                 st.text(sample)
-                st.button("Beispielantwort übernehmen", on_click=lambda: state.update(draft=sample))
-        if state.get("voice_mode") and not state.fixture_mode:
-            # Vor dem Formular, damit die Erkennung das Antwortfeld noch füllen darf.
-            st.caption("hört zu – Antwort sprechen, Text prüfen, dann senden")
-            recording = st.audio_input("Antwort sprechen")
-            if recording is not None and (warning := apply_recording(state, recording.getvalue())):
-                st.warning(warning)
-        with st.form("turn"):
-            text = st.text_area("Deine Antwort", key="draft", max_chars=2000)
-            send = st.form_submit_button("Antwort senden", type="primary",
-                                         disabled=state.fixture_mode and sample is None)
-        if send:
-            if not text.strip():
-                st.warning("Gib eine Antwort ein.")
-            else:
-                with st.spinner("denkt nach …"):
-                    act(state, "submit_turn", text=text.strip())
+                if st.button("Beispielantwort senden", type="primary"):
+                    act(state, "submit_turn", text=sample)
+        else:
+            if state.get("voice_mode"):
+                # Vor dem Formular, damit die Erkennung das Antwortfeld noch füllen darf.
+                st.caption("hört zu – Antwort sprechen, Text prüfen, dann senden")
+                recording = st.audio_input("Antwort sprechen")
+                if recording is not None and (warning := apply_recording(state, recording.getvalue())):
+                    st.warning(warning)
+            with st.form("turn"):
+                text = st.text_area("Deine Antwort", key="draft", max_chars=2000)
+                send = st.form_submit_button("Antwort senden", type="primary")
+            if send:
+                if not text.strip():
+                    st.warning("Gib eine Antwort ein.")
+                else:
+                    with st.spinner("denkt nach …"):
+                        act(state, "submit_turn", text=text.strip())
         finish, abort = st.columns(2)
         if finish.button("Gespräch beenden"):
             act(state, "end_conversation", action="finish")
@@ -309,13 +325,7 @@ def render_session(state):
         if status == "ready":
             render_feedback(view["feedback"], messages)
         elif status == "running":
-            st.info("Feedback wird erstellt.")
-            if st.button("Feedbackstatus aktualisieren"):
-                try:
-                    state.view = state.core.get_session(view["session_id"])
-                except Exception as exc:
-                    report_error(state, exc)
-                st.rerun()
+            wait_for_feedback(state, view["session_id"])
         elif st.button("Feedback erneut versuchen" if status == "failed" else "Feedback ansehen", type="primary"):
             with st.spinner("Feedback wird erstellt …"):
                 act(state, "request_feedback")

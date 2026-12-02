@@ -1,5 +1,11 @@
 # Arbeitsstand
 
+## 02.12.2026 – Aktionen in Streamlit vereinfacht
+
+- Auf `person-b/streamlit-sitzung` sendet „Beispielantwort senden“ im festen Testgespräch die angezeigte Nachricht direkt. Bei einem laufenden Feedbackabruf aktualisiert Streamlit dessen Status automatisch. Senden, Beenden, Abbrechen, freiwilliger Feedbackabruf, Feedback-Wiederholung und „Neue Übung“ bleiben in ihren jeweiligen Zuständen verfügbar.
+- Tests geplant / ausgeführt / bestanden: 153 / 153 / 153, 0 übersprungen (Streamlit AppTest und lokale Testadapter, ohne echte Anbieteraufrufe). Geprüft sind die vereinfachten Testgespräche, laufendes Feedback und der Übergang zum fertigen Bericht. Der Orchestrator-Vertrag bleibt v0.3.
+- Nächster Schritt für A und B: die kürzere Bedienfolge bei der Demo-Abnahme mitprüfen.
+
 ## 02.12.2026 – API-Key und Antwortfeld in Streamlit
 
 - Auf `person-b/streamlit-sitzung` hält Streamlit den Modell-Key je Anbieter im Arbeitsspeicher der App-Sitzung und erlaubt den Wechsel über „API-Key ändern“. Nach erfolgreichem Senden leert sich das Antwortfeld. Bei einem wiederholbaren Sendefehler bleibt der Entwurf erhalten.
