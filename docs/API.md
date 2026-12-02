@@ -65,7 +65,7 @@ Fall-IDs oder Bezeichnungen fest einbaut. Quellen: `scenarios_v03` und `evaluati
      "critical_rule": "auszahlung_termin_offen"}
   ],
   "difficulty_presets": {"easy": "Leicht", "medium": "Mittel", "hard": "Schwer"},
-  "training_modes": {"training": "Training", "testing": "Testing"},
+  "training_modes": {"training": "Training", "testing": "Simulation"},
   "dimensions": {"emotional_intensity": "Emotionale Intensität", "...": "..."},
   "criteria": {"empathy": "Empathie", "clarification": "Anliegen klären", "next_step": "Nächster Schritt"},
   "critical_rules": {

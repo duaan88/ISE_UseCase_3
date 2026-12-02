@@ -16,6 +16,18 @@ from test_person_b_v03 import AppTest, button
 
 @unittest.skipIf(AppTest is None, "requirements-streamlit.txt installieren")
 class CoreIntegrationTests(unittest.TestCase):
+    def test_simulation_label_preserves_testing_contract_value(self):
+        app = AppTest.from_file(str(Path(__file__).with_name("streamlit_app.py"))).run()
+        app.radio[0].set_value("Gesprächskern").run()
+        self.assertEqual(app.radio[1].options, ["Training", "Simulation"])
+        app.radio[1].set_value("testing").run()
+        app.text_input[0].set_value("test-key").run()
+        button(app, "Übung starten").click().run()
+
+        self.assertFalse(app.exception)
+        self.assertEqual(app.session_state.view["training_mode"], "testing")
+        self.assertIn("Simulation", [caption.value for caption in app.caption])
+
     def test_api_key_is_required_and_only_applies_to_the_selected_provider(self):
         app = AppTest.from_file(str(Path(__file__).with_name("streamlit_app.py"))).run()
         self.assertFalse(app.text_input)

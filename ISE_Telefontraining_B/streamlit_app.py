@@ -21,6 +21,8 @@ from scenarios_v03 import (
 
 
 CORE_MODULES = ("orchestrator_v03", "customer_v03", "scenarios_v03", "contract_v03", "core_factory")
+# Anzeigenamen für die unveränderten Moduswerte aus Vertrag v0.3.
+TRAINING_MODE_LABELS = {"training": "Training", "testing": "Simulation"}
 PRIVACY_NOTE = ("Aufnahmen werden zur Erkennung an ElevenLabs gesendet und nicht gespeichert. "
                 "Bitte nur fiktive Angaben sprechen.")
 
@@ -132,8 +134,8 @@ def start_form(state):
         scenario_id = st.selectbox("Übungsfall", list(options), format_func=options.__getitem__)
         title = options[scenario_id]
         preset = st.selectbox("Schwierigkeit", PRESETS, index=1, format_func=PRESETS.__getitem__)
-        modes = {"training": "Training", "testing": "Testing"}
-        training_mode = st.radio("Übungsmodus", modes, horizontal=True, format_func=modes.__getitem__)
+        training_mode = st.radio("Übungsmodus", TRAINING_MODE_LABELS, horizontal=True,
+                                 format_func=TRAINING_MODE_LABELS.__getitem__)
         if mode == "Live-Gespräch":
             st.caption(f"{provider.provider_name} erzeugt Kundenantworten und auf Wunsch das Feedback. "
                        "Nur fiktive Angaben eingeben.")
@@ -280,8 +282,7 @@ def render_session(state):
         for operation, label in (("submit_turn", "Letzte Gesprächsrunde"), ("request_feedback", "Bewertung")):
             if (seconds := state.get(operation + "_seconds")) is not None:
                 st.caption(f"{label} · {seconds:.1f} s")
-    st.caption(("Testgespräch · " if state.fixture_mode else "") +
-               ("Training" if view["training_mode"] == "training" else "Testing"))
+    st.caption(("Testgespräch · " if state.fixture_mode else "") + TRAINING_MODE_LABELS[view["training_mode"]])
     with st.expander(f"Szenarioschwierigkeit · {PRESETS[difficulty['preset']]}"):
         for key, label in DIMENSIONS.items():
             st.write(f"{label} · {difficulty[key]} von 3")

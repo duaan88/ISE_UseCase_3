@@ -1,5 +1,10 @@
 # Arbeitsstand
 
+## 02.12.2026 – Übungsmodus Simulation
+
+- Auf `person-b/simulation-label` heißt der Übungsmodus in Streamlit „Training“ oder „Simulation“. Die Umbenennung gilt in der Auswahl, im Gespräch sowie in der Abnahme- und API-Dokumentation. Vertrag v0.3 verwendet intern weiterhin `training` und `testing`. Beide Modi nutzen denselben Gesprächs- und Feedbackablauf.
+- Tests geplant / ausgeführt / bestanden: 192 / 192 / 192 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieter). Für Lucas steht der Branch zum direkten Test bereit.
+
 ## 02.12.2026 – Live-Abnahme für den aktuellen Streamlit-Stand vorbereitet
 
 - Der Feedback-Fix auf `person-b/feedback-absichern` umfasst Bewertungs-Agent und Coach. Die [Live-Abnahme](ABNAHME.md#live-abnahme-auf-dem-aktuellen-main) enthält Windows-Start, alle vier Demo-Fälle, beide Textanbieter, reguläre und kritische Kontrollen, Fehler und Wiederholung, Sitzungswechsel sowie Mikrofon und Vorlesen.
