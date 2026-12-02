@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -222,7 +223,8 @@ class TextFlowTests(unittest.TestCase):
         with patch("llm_client.urlopen", return_value=body) as request:
             completed = self.turn(view, "Guten Tag.")
         self.assertEqual(completed["version"], 1)
-        self.assertEqual(request.call_args.kwargs["timeout"], 30)
+        # Erster Versuch mit kurzem Zeitlimit des Hauptmodells (Ausweichmodell erst bei Fehler).
+        self.assertEqual(request.call_args.kwargs["timeout"], 8)
         payload = json.loads(request.call_args.args[0].data)
         self.assertEqual(payload["model"], "fixture-model")
         sent = payload["messages"][-1]["content"]
@@ -373,3 +375,14 @@ class MarkerTests(unittest.TestCase):
                  "anliegen_offengelegt": True, "fallhinweis": None, "aerger": 4,
                  "sichtbare_fakten": ["Die Auszahlung wurde angekündigt."]}
         self.assertIn("*seufzt*", json.loads(ExampleCustomerModel().antwort("Kunde", "", daten))["text"])
+
+
+class FromEnvironmentTests(unittest.TestCase):
+    """Live-Demo (demo_v03.py --live) nutzt dasselbe Ausweichmodell wie Streamlit."""
+
+    def test_from_environment_nutzt_ausweichmodell(self):
+        from llm_client import FallbackModel
+        with patch.dict("os.environ", {"BLABLADOR_API_KEY": "k"}):
+            os.environ.pop("BLABLADOR_FALLBACK_MODEL", None)
+            os.environ.pop("BLABLADOR_MODEL", None)
+            self.assertIsInstance(CustomerAgent.from_environment().model, FallbackModel)

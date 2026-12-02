@@ -1,5 +1,17 @@
 # Arbeitsstand
 
+## 02.12.2026 – Lucas (A): Live-Test Blablador und Ausweichmodell
+
+- Live-Test (`demo_v03.py --live`, Diagnose `diag_runden.py`): `alias-fast` hängt bei einzelnen
+  Anfragen (>120 s); `alias-qwen38-quick` zuverlässig (13–18 s je Runde, Einigung, Markierungen
+  `*seufzt*`/`*leise*` live bestätigt). Einmal erfand `alias-fast` einen Termin („Geld kommt
+  noch diese Woche“) → Falltreue beobachten.
+- Branch `person-a/ausweichmodell` (auf `person-a/sprachmodus`): `FallbackModel` und
+  `blablador_model` in `llm_client.py`, genutzt von `core_factory` und `CustomerAgent.from_environment`.
+- Tests (Testadapter, ohne Netz): geplant gesamte Suite; vorher 127/127; nachher 140/140 bestanden (neu `test_llm_client.py`
+  12 Tests, `test_v03.FromEnvironmentTests` 1 Test, angepasste Zeitlimit-Tests).
+- Nächster Schritt: Live-Test mit Ausweichmodell (Lucas im Terminal), dann PR nach PR #6.
+
 ## 02.12.2026 – Lucas (A): Sprachmodus (PR #6), Übergabe
 
 - Erledigt auf `person-a/sprachmodus` (PR #6, offen): Tonlage-Markierungen im Kunden-Agenten,

@@ -4,15 +4,28 @@ Absichtlich nah an der Verdrahtung (private Attribute des Orchestrators): Der Te
 zeigen, dass Streamlit und später die API denselben Kern mit denselben Zeitlimits erhalten.
 """
 
+import os
 import unittest
+from unittest.mock import patch
 
-from core_factory import CUSTOMER_TIMEOUT_S, EVALUATION_TIMEOUT_S, build_blablador_core, build_core
+from core_factory import (
+    CUSTOMER_FALLBACK_TIMEOUT_S, CUSTOMER_TIMEOUT_S, EVALUATION_FALLBACK_TIMEOUT_S, EVALUATION_TIMEOUT_S,
+    build_blablador_core, build_core,
+)
 from customer_v03 import ExampleCustomerModel
-from llm_client import Blablador
+from llm_client import FallbackModel
 from orchestrator_v03 import Orchestrator
 
 
 class CoreFactoryTests(unittest.TestCase):
+    def setUp(self):
+        # Modellwahl nur über die Standardwerte, unabhängig von der lokalen Umgebung.
+        env = patch.dict("os.environ", {})
+        env.start()
+        self.addCleanup(env.stop)
+        for name in ("BLABLADOR_MODEL", "BLABLADOR_FALLBACK_MODEL"):
+            os.environ.pop(name, None)
+
     def test_rubrik_passt_zum_fall(self):
         # Gleiche Profile wie in test_streamlit_core_v03.
         for scenario_id, version in (("payout_missing", "auszahlung-0.2"),
@@ -23,17 +36,20 @@ class CoreFactoryTests(unittest.TestCase):
 
     def test_live_kunde_und_bewertung_mit_eigenen_zeitlimits(self):
         core = build_blablador_core("test", scenario_id="payout_missing")
+        # Kunde und Bewertung: alias-fast mit kurzem Zeitlimit, dann Ausweichmodell.
         customer = core._customer.model
-        self.assertIsInstance(customer, Blablador)
-        self.assertEqual(customer.timeout, CUSTOMER_TIMEOUT_S)
+        self.assertIsInstance(customer, FallbackModel)
+        self.assertEqual((customer.primary.timeout, customer.fallback.timeout), (8, 30))
+        self.assertEqual((CUSTOMER_TIMEOUT_S, CUSTOMER_FALLBACK_TIMEOUT_S), (8, 30))
         evaluation_model = core._evaluator.keywords["model"]
-        self.assertIsInstance(evaluation_model, Blablador)
-        self.assertEqual(evaluation_model.timeout, EVALUATION_TIMEOUT_S)
+        self.assertIsInstance(evaluation_model, FallbackModel)
+        self.assertEqual((evaluation_model.primary.timeout, evaluation_model.fallback.timeout), (40, 90))
+        self.assertEqual((EVALUATION_TIMEOUT_S, EVALUATION_FALLBACK_TIMEOUT_S), (40, 90))
 
     def test_gespraechskern_nutzt_lokales_kundenmodell(self):
         core = build_blablador_core("test", scenario_id="payout_missing", live_customer=False)
         self.assertIsInstance(core._customer.model, ExampleCustomerModel)
-        self.assertIsInstance(core._evaluator.keywords["model"], Blablador)
+        self.assertIsInstance(core._evaluator.keywords["model"], FallbackModel)
 
 
 if __name__ == "__main__":

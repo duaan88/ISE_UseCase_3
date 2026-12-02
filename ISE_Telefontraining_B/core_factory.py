@@ -9,13 +9,16 @@ from functools import partial
 
 from customer_v03 import CustomerAgent, ExampleCustomerModel
 from evaluation_v03 import evaluate, load_knowledge
-from llm_client import Blablador, Modell
+from llm_client import Modell, blablador_model
 from orchestrator_v03 import Orchestrator
 
-# Zeitlimits je Modellaufruf: Kundenantworten sollen in einer Runde zurückkommen,
-# der strukturierte Feedbackbericht darf länger dauern.
-CUSTOMER_TIMEOUT_S = 30
-EVALUATION_TIMEOUT_S = 90
+# Zeitlimits je Modellaufruf (Autor: Lucas (A)). Zuerst das schnelle Hauptmodell mit kurzem
+# Limit, bei Fehler das Ausweichmodell (llm_client.FallbackModel). Messung 02.12.: Kunde
+# alias-fast ~1,5 s, Ausweich ≤ 18 s; Bewertungswerte vorläufig, noch nicht live gemessen.
+CUSTOMER_TIMEOUT_S = 8
+CUSTOMER_FALLBACK_TIMEOUT_S = 30
+EVALUATION_TIMEOUT_S = 40
+EVALUATION_FALLBACK_TIMEOUT_S = 90
 
 
 def build_core(customer_model: Modell, evaluation_model: Modell, *,
@@ -37,5 +40,9 @@ def build_blablador_core(api_key: str, *, scenario_id: str | None = None,
     `live_customer=False` erzeugt Kundenantworten lokal und sendet erst das auf Wunsch
     angeforderte Feedback an Blablador (Modus „Gesprächskern“ in Streamlit).
     """
-    customer = Blablador(api_key, timeout=CUSTOMER_TIMEOUT_S) if live_customer else ExampleCustomerModel()
-    return build_core(customer, Blablador(api_key, timeout=EVALUATION_TIMEOUT_S), scenario_id=scenario_id)
+    customer = (blablador_model(api_key, primary_timeout=CUSTOMER_TIMEOUT_S,
+                                fallback_timeout=CUSTOMER_FALLBACK_TIMEOUT_S)
+                if live_customer else ExampleCustomerModel())
+    evaluation = blablador_model(api_key, primary_timeout=EVALUATION_TIMEOUT_S,
+                                 fallback_timeout=EVALUATION_FALLBACK_TIMEOUT_S)
+    return build_core(customer, evaluation, scenario_id=scenario_id)
