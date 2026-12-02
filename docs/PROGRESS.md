@@ -1,5 +1,19 @@
 # Arbeitsstand
 
+## 02.12.2026 – Lucas (A): Szenarien Thomas Richter und Markus Engel
+
+- Branch `person-a/fallakten` (auf PR #9), noch nicht committet:
+  - `scenarios_v03.py`: `bu_rejection` (Richter) und `suspected_fraud` (Engel) nach Persona-Unterlage
+    S. 5–6 und 9–10, neu `calming_words`; `DEMO_SCENARIO_IDS` mit vier Fällen.
+  - `demo_v03.py`: Demo-Beiträge für beide Fälle (Einigung mit lokalem Modell).
+  - `wissen/synthetisch_v03.json`: Profile `richter-bu-0.1`, `engel-pruefung-0.1` (Entwurf, Review B).
+  - `evaluation_v03.py`: Modellregeln in `CRITICAL_RULES` (`source`, `description`), Auftrag an den
+    Agenten, harte Validierung der Modellbefunde.
+  - Angepasst (B-Tests): `test_streamlit_core_v03.py` (vier Fälle, Profile), `test_modulgrenzen.py`.
+- Tests (Testadapter, ohne Netz): geplant gesamte Suite; vorher 156/156; nachher 173/173
+  (9 neu in `test_demo_cases_v03.RichterEngelTests`, 8 in `test_kritische_modellbefunde.py`).
+- Offen: Live-Test (erkennt das Modell die Regeln?), Review Pauline für Rubrik und Bewertung.
+
 ## 02.12.2026 – Lucas (A): Fallakten von Claudia und Heinrich vervollständigt
 
 - Branch `person-a/fallakten` (auf `main` 1fc27da), noch nicht committet:

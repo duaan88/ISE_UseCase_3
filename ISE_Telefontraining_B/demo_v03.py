@@ -33,6 +33,17 @@ TURNS = {
         "Sie können die Änderung schriftlich erklären. Ich sende Ihnen das Formular. "
         "Was wäre für Sie danach der erste Schritt?",
     ),
+    # Richter und Engel (Autor: Lucas (A)): führen mit dem lokalen Beispielmodell zur Einigung.
+    "bu_rejection": (
+        "Ich verstehe Ihren Ärger. Warum wurde Ihr Antrag laut Brief abgelehnt?",
+        "Einfach gesagt: Eine frühere Behandlung fehlte im Antrag. Sie können Widerspruch einlegen "
+        "oder sich an den Ombudsmann wenden. Ist das für Sie in Ordnung?",
+    ),
+    "suspected_fraud": (
+        "Ich verstehe, dass Sie auf die Auszahlung warten. Welche Unterlagen haben Sie bereits eingereicht?",
+        "Diese Prüfung ist bei jedem Fall Standard. Bitte senden Sie uns einen ärztlichen Bericht, einen "
+        "Polizeibericht und eine beglaubigte Sterbeurkunde. Ist das in Ordnung für Sie?",
+    ),
 }
 
 

@@ -35,7 +35,8 @@ class CoreIntegrationTests(unittest.TestCase):
 
     def test_both_live_flows_with_simulated_models(self):
         profiles = {"bereavement_payout": "claudia-auszahlung-0.1",
-                    "beneficiary_change": "heinrich-bezugsrecht-0.1"}
+                    "beneficiary_change": "heinrich-bezugsrecht-0.1",
+                    "bu_rejection": "richter-bu-0.1", "suspected_fraud": "engel-pruefung-0.1"}
         for scenario, provider in product(DEMO_SCENARIO_IDS, (Blablador, Groq)):
             with self.subTest(scenario=scenario, provider=provider.provider_name):
                 turns = TURNS[scenario]
@@ -65,7 +66,7 @@ class CoreIntegrationTests(unittest.TestCase):
                     app = AppTest.from_file(str(Path(__file__).with_name("streamlit_app.py"))).run()
                     app.radio[0].set_value("Live-Gespräch").run()
                     app.selectbox(key="model_provider").set_value(provider.provider_name).run()
-                    self.assertEqual(len(app.selectbox[1].options), 2)
+                    self.assertEqual(len(app.selectbox[1].options), len(DEMO_SCENARIO_IDS))
                     app.selectbox[1].set_value(scenario).run()
                     app.text_input[0].set_value(" test-key ").run()
                     button(app, "Übung starten").click().run()

@@ -2,6 +2,17 @@
 
 Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
 
+## 02.12.2026 – Kritische Befunde für Richter und Engel vom Bewertungs-Agenten (Ansatz B)
+**Entscheidung:** Für die Szenarien Thomas Richter und Markus Engel meldet der Bewertungs-Agent
+kritische Befunde (`bu_zusage_oder_kritik`, `zusage_oder_verdacht`) mit Beleg-IDs. Python prüft
+hart: nur die Regel des Falls, Belege nur aus bestätigten Servicebeiträgen, Zitat im Original,
+Begründung mit Hinweis „(Modellbefund – bitte am Zitat prüfen)“. Claudia bleibt bei der
+Python-Regel zur Auszahlungszusage.
+**Begründung:** Lucas, 02.12.: Leistungszusage, Kritik an der Entscheidung oder ein offen
+geäußerter Verdacht lassen sich per Regex kaum zuverlässig erkennen.
+**Folgen:** Befunde sind weniger vorhersagbar; Validierung sichert Belege und markiert die
+Unsicherheit ohne Vertragsänderung. Entwurf: `docs/superpowers/specs/2026-12-02-richter-engel-design.md`.
+
 ## 02.12.2026 – Eigenen Modell-Key in Streamlit eingeben
 
 Für „Gesprächskern“ und „Live-Gespräch“ wählen Teilnehmende den Anbieter auf der Startseite und geben ihren eigenen Schlüssel verdeckt ein. Damit entfällt die Einrichtung in PowerShell für Streamlit. Der Server verwendet den Schlüssel im Arbeitsspeicher der jeweiligen Übung. Die Konsolenskripte lesen weiterhin ihre Umgebungsvariablen.

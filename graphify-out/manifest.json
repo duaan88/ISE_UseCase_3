@@ -456,15 +456,15 @@
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/demo_v03.py": {
-    "mtime": 1796218772.5069256,
-    "seen": 1796219399.7716606,
-    "ast_hash": "16342cd224aae31da1dd5a1795b94dcd",
+    "mtime": 1796220361.311494,
+    "seen": 1796220494.7211623,
+    "ast_hash": "43aee56d24ffe2c84eaaac63d4dc5224",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/evaluation_v03.py": {
-    "mtime": 1796205111.6998348,
-    "seen": 1796205549.8581617,
-    "ast_hash": "5aedb0bd3f462e2d73beee1c896c75f9",
+    "mtime": 1796220447.0377038,
+    "seen": 1796220494.7211666,
+    "ast_hash": "794f0349f0f4ff009f3bc26f44051b79",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/faelle.py": {
@@ -510,9 +510,9 @@
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/scenarios_v03.py": {
-    "mtime": 1796219353.3335495,
-    "seen": 1796219399.771678,
-    "ast_hash": "9220cce65a206f5758093e5cfdc3e678",
+    "mtime": 1796220361.1458702,
+    "seen": 1796220494.7211921,
+    "ast_hash": "57e3ddf58964a9c75c8a1dc965914899",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/streamlit_app.py": {
@@ -528,9 +528,9 @@
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/test_modulgrenzen.py": {
-    "mtime": 1796205111.7118373,
-    "seen": 1796205549.858187,
-    "ast_hash": "83f0dd8ec856526a13114eeecde1ee7d",
+    "mtime": 1796220456.5167232,
+    "seen": 1796220494.7212195,
+    "ast_hash": "f3669d99cb2bd57715f4c1c848946a08",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/test_person_b_v03.py": {
@@ -540,9 +540,9 @@
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/test_streamlit_core_v03.py": {
-    "mtime": 1796218772.5213523,
-    "seen": 1796219399.7716982,
-    "ast_hash": "0407e3c7fa0c2a1c5b0b62b3e6343f60",
+    "mtime": 1796220456.5176892,
+    "seen": 1796220494.721226,
+    "ast_hash": "72e3fd9302178206efcb11ec93288fed",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/test_training.py": {
@@ -564,9 +564,9 @@
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/wissen/synthetisch_v03.json": {
-    "mtime": 1796218772.5273519,
-    "seen": 1796219399.7717102,
-    "ast_hash": "2b8256fb50816a6a772a2a5ddb970aa5",
+    "mtime": 1796220446.6136763,
+    "seen": 1796220494.7212455,
+    "ast_hash": "21b830fa76351a5d7b32dba7800dad37",
     "semantic_hash": ""
   },
   "AGENTS.md": {
@@ -666,9 +666,9 @@
     "semantic_hash": ""
   },
   "docs/PROGRESS.md": {
-    "mtime": 1796219391.6991694,
-    "seen": 1796219399.7717543,
-    "ast_hash": "f6840d1434f9cfd7128d4ae47b9bb704",
+    "mtime": 1796220487.1796284,
+    "seen": 1796220494.7213128,
+    "ast_hash": "3e609ab7f9ef16cdeacf15c105299069",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/core_factory.py": {
@@ -684,9 +684,9 @@
     "semantic_hash": ""
   },
   "docs/DECISIONS.md": {
-    "mtime": 1796218772.529351,
-    "seen": 1796219399.7717505,
-    "ast_hash": "ce17f970cfb3edd2a92c703be3b780c0",
+    "mtime": 1796220487.1796284,
+    "seen": 1796220494.7213063,
+    "ast_hash": "c7cc96a6563e3d6de8b1e45b2a29ac3a",
     "semantic_hash": ""
   },
   "docs/API.md": {
@@ -756,9 +756,9 @@
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/test_demo_cases_v03.py": {
-    "mtime": 1796219308.293703,
-    "seen": 1796219399.7716842,
-    "ast_hash": "c9f4368cd9ab9f7b3397d749857db198",
+    "mtime": 1796220326.042526,
+    "seen": 1796220494.7212017,
+    "ast_hash": "4b6420314d76eed8714408e6941a69d1",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/test_llm_providers.py": {
@@ -777,6 +777,24 @@
     "mtime": 1796218772.530357,
     "seen": 1796219399.771752,
     "ast_hash": "4958dc229612bd8d8ff80527c89baec8",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/test_kritische_modellbefunde.py": {
+    "mtime": 1796220409.5373497,
+    "seen": 1796220494.7212055,
+    "ast_hash": "fbde5c7b8841b8ae26277c6c7ef102f3",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-02-richter-engel.md": {
+    "mtime": 1796220230.3483021,
+    "seen": 1796220494.721337,
+    "ast_hash": "29ee11a43578879885c35bb337827e04",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-02-richter-engel-design.md": {
+    "mtime": 1796220171.006505,
+    "seen": 1796220494.7213469,
+    "ast_hash": "69191d51b0756ff6ee75d8cc7e34ec4c",
     "semantic_hash": ""
   }
 }

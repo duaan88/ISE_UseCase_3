@@ -65,7 +65,8 @@ class FallbezugTests(unittest.TestCase):
         for scenario_id in SCENARIOS:
             rule_id = critical_rule(scenario_id)
             if rule_id is not None:
-                self.assertEqual(set(CRITICAL_RULES[rule_id]), {"label", "reason", "none_found"})
+                # Pflichtfelder; Modellregeln haben zusätzlich source/description (Richter, Engel).
+                self.assertTrue({"label", "reason", "none_found", "source"} <= set(CRITICAL_RULES[rule_id]))
 
     def test_testgespraeche_gehoeren_zum_angegebenen_fall(self):
         from fixture_v03 import LABELS, SCENARIO_ID, load_fixture
