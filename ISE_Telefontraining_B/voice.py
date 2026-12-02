@@ -89,8 +89,11 @@ def speak(text: str, scenario_id: str) -> bytes | None:
         return None
     if not audio:
         return None
-    CACHE_DIR.mkdir(exist_ok=True)
-    cached.write_bytes(audio)
+    try:
+        CACHE_DIR.mkdir(exist_ok=True)
+        cached.write_bytes(audio)
+    except OSError as exc:  # Zwischenspeicher ist nur eine Ersparnis; Audio trotzdem ausliefern.
+        _log.warning("Zwischenspeicher nicht schreibbar: %s", exc)
     return audio
 
 

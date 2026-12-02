@@ -85,6 +85,13 @@ class SpeakTests(VoiceTestCase):
         with patch("voice.urlopen", side_effect=error):
             self.assertIsNone(voice.speak("Hallo", "payout_missing"))
 
+    def test_cache_nicht_schreibbar_liefert_trotzdem_audio(self):
+        # Ein Fehler beim Zwischenspeichern darf die Stimme nicht verhindern und nie die UI erreichen.
+        self.configure(ELEVENLABS_VOICE_DEFAULT="v1")
+        with patch("voice.urlopen", return_value=io.BytesIO(b"ID3audio")), \
+                patch("pathlib.Path.write_bytes", side_effect=OSError("Platte voll")):
+            self.assertEqual(voice.speak("Hallo", "payout_missing"), b"ID3audio")
+
     def test_netzfehler_gibt_none(self):
         self.configure(ELEVENLABS_VOICE_DEFAULT="v1")
         with patch("voice.urlopen", side_effect=TimeoutError()):
