@@ -19,6 +19,13 @@ und öffnet danach http://localhost:5173 im Browser. Beenden: die Fenster „Bac
 [Environment]::SetEnvironmentVariable("BLABLADOR_API_KEY", "DEIN_KEY", "User")
 ```
 
+- **Groq als Alternative** für Kunde und Feedback: `GROQ_API_KEY` setzen. Sind beide Keys vorhanden, gilt
+  Blablador; Groq dann ausdrücklich wählen:
+
+```powershell
+[Environment]::SetEnvironmentVariable("ISE_LLM_PROVIDER", "groq", "User")
+```
+
 **Manuell** (zwei PowerShell-Fenster):
 
 ```powershell
