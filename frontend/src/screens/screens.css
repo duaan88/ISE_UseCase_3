@@ -5,6 +5,7 @@
   display: flex; flex-direction: column; gap: 24px;
 }
 @media (max-width: 1100px) { .inhalt { margin-left: 136px; margin-right: 24px; } }
+@media (max-width: 700px) { .inhalt { margin: 0; padding: 24px 16px; } }
 
 .kopf { display: flex; flex-direction: column; gap: 4px; }
 .kopf--briefing { gap: 10px; }
@@ -24,9 +25,9 @@
 /* Filterleiste + Dropdown Schwierigkeit */
 .filterleiste { display: flex; justify-content: flex-end; }
 .filterleiste--aktionen { flex-wrap: wrap; gap: 12px; }
-.filterleiste__auswertungen { display: flex; flex-wrap: wrap; gap: 12px; margin-right: auto; }
+.filterleiste--aktionen > .btn { margin-right: auto; }
 
-.gesamtfeedback { margin: 0 auto; padding: 40px clamp(16px, 4vw, 48px) 28px; }
+.gesamtfeedback:not(.lernprofil) { margin: 0 auto; padding: 40px clamp(16px, 4vw, 48px) 28px; }
 .gesamtfeedback__karte { display: grid; gap: 12px; padding: 22px; min-width: 0; }
 .gesamtfeedback__karte h2 { font-size: 19px; }
 .gesamtfeedback__karte ul { padding-inline-start: 20px; }
@@ -114,3 +115,12 @@
 .modus__text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .modus__text strong { font-size: 15px; font-weight: 600; }
 .modus__text small { font-size: 12px; color: var(--text-2); }
+
+
+@media (max-width: 760px) {
+  .spalten { flex-direction: column; align-items: stretch; }
+  .einrichten { width: auto; }
+}
+@media (max-width: 520px) {
+  .raster, .leitfaden__schritte { grid-template-columns: 1fr; }
+}

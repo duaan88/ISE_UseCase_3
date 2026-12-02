@@ -18,10 +18,7 @@ export function SelectScreen({ t }: { t: Training }) {
       </header>
 
       <div className="filterleiste filterleiste--aktionen">
-        <div className="filterleiste__auswertungen">
-          <Button variant="secondary" onClick={t.openOverall}>Gesamtfeedback</Button>
-          <Button variant="secondary" onClick={t.openProfile}>Lernprofil</Button>
-        </div>
+        <Button variant="secondary" onClick={t.openOverall}>Gesamtfeedback</Button>
         {options && <DifficultySelect value={t.selection.preset} labels={options.difficulty_presets} onChange={t.setPreset} />}
       </div>
 

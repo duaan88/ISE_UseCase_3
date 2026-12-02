@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ApiClient } from '../api/client'
 import type { OverallFeedback, RatedExercise } from '../api/types'
-import { Button, Chip, Panel } from '../components/ui'
+import { Button, Chip, Dialog, Panel } from '../components/ui'
 import type { Training } from '../state/useTraining'
 import './screens.css'
 
@@ -28,7 +28,7 @@ export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t:
   const label = (id: string) => t.options?.criteria[id] ?? id
 
   return (
-    <main className="inhalt gesamtfeedback">
+    <main className={`inhalt gesamtfeedback${personal ? ' lernprofil' : ''}`}>
       <Button variant="text" className="zurueck" onClick={t.closeOverall}>
         {t.view?.feedback_status === 'ready' ? 'Zurück zur Auswertung' : 'Zurück zu den Szenarien'}
       </Button>
@@ -44,14 +44,17 @@ export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t:
             Kriterienbewertungen. Das Profil bleibt nach dem Schließen verfügbar und ist für Mitnutzende
             dieses Browsers sichtbar. Du kannst es jederzeit löschen.</p>
           {t.profile.error && <p role="alert">{t.profile.error}</p>}
-          {exercises && confirmDelete ? (
-            <div className="chips">
+          <Dialog open={confirmDelete && !!exercises} title="Lernprofil löschen?"
+            onClose={() => setConfirmDelete(false)}
+            actions={<>
               <Button variant="danger" onClick={() => { t.profile.remove(); setConfirmDelete(false) }}>
                 Profil und Daten löschen
               </Button>
               <Button variant="secondary" onClick={() => setConfirmDelete(false)}>Abbrechen</Button>
-            </div>
-          ) : exercises ? (
+            </>}>
+            Die gespeicherten Bewertungen und deine Einwilligung werden aus diesem Browser entfernt.
+          </Dialog>
+          {exercises ? (
             <Button variant="secondary" onClick={() => setConfirmDelete(true)}>Lernprofil löschen</Button>
           ) : (
             <div className="chips">

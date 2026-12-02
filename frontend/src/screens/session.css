@@ -74,7 +74,6 @@
 .verlauf__schwierigkeit { font-size: 13px; color: var(--text-2); }
 .verlauf__schwierigkeit summary { cursor: pointer; font-weight: 500; }
 .verlauf__schwierigkeit ul { margin: 6px 0 0; padding-left: 18px; }
-.verlauf__hinweis { font-size: 13px; line-height: 19px; color: var(--text-2); padding: 10px 12px; border-radius: 12px; background: rgba(0, 55, 129, 0.07); }
 .verlauf__liste { flex: 1; overflow-y: auto; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .nachricht {
   display: flex; flex-direction: column; gap: 4px; max-width: 88%; padding: 10px 14px; border-radius: 14px;

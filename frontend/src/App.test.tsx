@@ -56,7 +56,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 async function startConversation() {
   const user = userEvent.setup()
   render(<App />)
-  await user.click(await screen.findByRole('button', { name: /Auszahlungsverzögerung/ }))
+  await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
   await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
   await screen.findByText('„Meier hier.“')
   return user
@@ -147,7 +147,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Zustimmen und Lernprofil aktivieren' }))
     expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBe('[]')
     await user.click(screen.getByRole('button', { name: 'Zurück zu den Szenarien' }))
-    await user.click(await screen.findByRole('button', { name: /Auszahlungsverzögerung/ }))
+    await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
     await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
     await screen.findByText('„Meier hier.“')
     await user.type(screen.getByLabelText('Deine Antwort'), 'Mein Beileid')
@@ -164,6 +164,7 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: '1 bewertete Übung' })).toBeTruthy()
     expect(calls.at(-1)?.body).toEqual({ exercises: rated })
     await user.click(screen.getByRole('button', { name: 'Lernprofil löschen' }))
+    expect(screen.getByRole('dialog', { name: 'Lernprofil löschen?' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Abbrechen' }))
     expect(localStorage.getItem(LEARNING_PROFILE_KEY)).not.toBeNull()
     await user.click(screen.getByRole('button', { name: 'Lernprofil löschen' }))
@@ -171,6 +172,31 @@ describe('App', () => {
     expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBeNull()
     expect(screen.queryByRole('heading', { name: '1 bewertete Übung' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Zustimmen und Lernprofil aktivieren' })).toBeTruthy()
+  })
+
+  it('zeigt die Figma-Bezeichnungen und startet eine Simulation mit den API-IDs', async () => {
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView({ training_mode: 'testing',
+        difficulty: { ...sessionView().difficulty, preset: 'hard' } })]
+      return [500, undefined]
+    }
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByText('Fortgeschritten')
+    await user.click(screen.getByRole('button', { name: /Schwierigkeit/ }))
+    await user.click(screen.getByRole('button', { name: 'Experte' }))
+    await user.click(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }))
+    expect(screen.getByRole('heading', { name: 'Szenario: Auszahlung nach Todesfall' })).toBeTruthy()
+    expect(screen.getByText('Experte')).toBeTruthy()
+    await user.click(screen.getByRole('radio', { name: /Simulation/ }))
+    expect(screen.queryByText('So läuft jedes Gespräch ab')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
+    await screen.findByText('„Meier hier.“')
+    expect(screen.getByLabelText('Deine Antwort')).toBeTruthy()
+    expect(screen.queryByRole('complementary', { name: 'Gesprächsverlauf' })).toBeNull()
+    expect(calls.at(-1)?.body).toMatchObject({
+      scenario_id: 'bereavement_payout', training_mode: 'testing', difficulty_preset: 'hard',
+    })
   })
 
   it('wiederholt eine fehlgeschlagene Runde mit derselben request_id', async () => {

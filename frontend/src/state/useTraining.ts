@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiClient, ApiError } from '../api/client'
 import type { ErrorCode, Options, RatedExercise, SessionView, TrainingMode } from '../api/types'
+import { withFigmaLabels } from '../figmaLabels'
 import { useLearningProfile } from './useLearningProfile'
 import { keepPendingAfter, newRequestId, requestIdFor, signatureOf, type PendingAction } from './requests'
 
@@ -70,7 +71,7 @@ export function useTraining(api: ApiClient) {
   const loadOptions = useCallback(async () => {
     try {
       const loaded = await api.getOptions()
-      setOptions(loaded)
+      setOptions(withFigmaLabels(loaded))
       setError(null)
     } catch (e) {
       setError(toUiError('options', e))

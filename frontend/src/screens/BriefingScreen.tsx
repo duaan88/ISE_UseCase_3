@@ -66,7 +66,7 @@ export function BriefingScreen({ t }: { t: Training }) {
               </p>
             </div>
           </div>
-          <div className="leitfaden">
+          {t.selection.mode === 'training' && <div className="leitfaden">
             <h3 className="leitfaden__titel">So läuft jedes Gespräch ab</h3>
             <ol className="leitfaden__schritte">
               {SCHRITTE.map(([titel, text], i) => (
@@ -76,7 +76,7 @@ export function BriefingScreen({ t }: { t: Training }) {
                 </li>
               ))}
             </ol>
-          </div>
+          </div>}
         </Panel>
 
         <Panel as="aside" className="einrichten" aria-label="Gespräch einrichten">

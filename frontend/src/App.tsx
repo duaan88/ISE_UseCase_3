@@ -17,7 +17,9 @@ export default function App() {
   return (
     <>
       <Background />
-      {(t.screen === 'select' || t.screen === 'briefing') && <NavRail onScenarios={t.backToSelect} />}
+      {(t.screen === 'select' || t.screen === 'briefing' || t.screen === 'profile')
+        && <NavRail page={t.screen === 'profile' ? 'profile' : 'scenarios'}
+          onScenarios={t.backToSelect} onProfile={t.openProfile} />}
       {t.screen === 'select' && <SelectScreen t={t} />}
       {t.screen === 'briefing' && <BriefingScreen t={t} />}
       {t.screen === 'session' && <SessionScreen t={t} />}

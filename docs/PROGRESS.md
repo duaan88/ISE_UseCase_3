@@ -1,5 +1,23 @@
 # Arbeitsstand
 
+## 02.12.2026 – Pauline (B): Web-Oberfläche mit Figma v6 abgeglichen
+
+- Branch `person-b/webapp-figma-abgleich` baut auf dem Lernprofil (`70a39b9`) auf. Grundlage
+  sind der versionierte Abgleich für Figma-Seite `278:2054` und die Entscheidungen W2–W4.
+  Falltitel, Schwierigkeitsstufen und Modus heißen in der Web-App wie in Figma. Die
+  Fall-, Modus- und Preset-IDs sowie die Serverantworten bleiben gleich.
+- Training zeigt Leitfaden und Verlauf. Simulation zeigt die letzte Kundenäußerung und
+  behält Texteingabe und freiwilliges Feedback. Lernprofil ist über die schmale Navigation
+  erreichbar und verwendet zum Löschen den vorhandenen Figma-Dialog. Auf schmalen
+  Bildschirmen ordnet sich die Navigation horizontal an.
+- Tests geplant: Frontend-Suite und Produktionsbuild. Ausgeführt und bestanden: 13
+  Frontend-Tests mit simulierten API-Antworten, TypeScript-/Vite-Build. Für A gibt es keine
+  Vertrags- oder Backendänderung.
+- Offen: Direkter visueller Vergleich. Der Browser konnte den Prototyp wegen eines
+  Verbindungs-/Zugriffsfehlers nicht laden. Für die Abnahme sind Exporte mindestens der
+  Frames 06, 08/08b, 11/11b, 13/14, 17 und 19 hilfreich. Weitere Mockup-Funktionen richten
+  sich nach der Projektabgrenzung in `FRONTEND_ABGLEICH.md`.
+
 ## 02.12.2026 – Pauline (B): Freiwilliges Lernprofil und Abgleich zur Web-Abnahme
 
 - `person-b/webapp-lernprofil` baut auf dem Gesamtfeedback (`55f1ede`) auf. In der

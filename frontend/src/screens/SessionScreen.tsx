@@ -93,7 +93,7 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
           {(['training', 'testing'] as const).map((mode) => (
             <span key={mode} className={`modusanzeige__teil${view.training_mode === mode ? ' modusanzeige__teil--aktiv' : ''}`}>
               <img src={mode === 'training' ? iconCaptionsBlue : iconHeadphones} alt="" width={18} height={18} />
-              {options?.training_modes[mode] ?? mode}
+              {options?.training_modes[mode] ?? (mode === 'training' ? 'Training' : 'Simulation')}
             </span>
           ))}
         </div>
@@ -120,7 +120,7 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
           </div>
         </section>
 
-        <aside className="verlauf" aria-label="Gesprächsverlauf">
+        {view.training_mode === 'training' && <aside className="verlauf" aria-label="Gesprächsverlauf">
           <h2 className="verlauf__titel">Gesprächsverlauf</h2>
           {options && (
             <details className="verlauf__schwierigkeit">
@@ -132,10 +132,8 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
               </ul>
             </details>
           )}
-          {view.training_mode === 'training'
-            ? <History messages={view.messages} pending={thinking ? draft.trim() : null} />
-            : <p className="verlauf__hinweis">{options?.training_modes.testing ?? 'Testing'}: Der Verlauf ist ausgeblendet. Du siehst nur die letzte Kundenäußerung.</p>}
-        </aside>
+          <History messages={view.messages} pending={thinking ? draft.trim() : null} />
+        </aside>}
       </div>
 
       {active ? (
