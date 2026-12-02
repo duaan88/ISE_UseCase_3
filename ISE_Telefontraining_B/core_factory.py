@@ -9,13 +9,19 @@ from functools import partial
 
 from customer_v03 import CustomerAgent, ExampleCustomerModel
 from evaluation_v03 import evaluate, load_knowledge
-from llm_client import Blablador, Modell, OpenAIChat
+from llm_client import Blablador, Modell, OpenAIChat, blablador_model
 from orchestrator_v03 import Orchestrator
 
-# Zeitlimits je Modellaufruf: Kundenantworten sollen in einer Runde zurückkommen,
-# der strukturierte Feedbackbericht darf länger dauern.
-CUSTOMER_TIMEOUT_S = 30
-EVALUATION_TIMEOUT_S = 90
+# Zeitlimits je Modellaufruf (Autor: Lucas (A)). Zuerst das schnelle Hauptmodell mit kurzem
+# Limit, bei Fehler das Ausweichmodell (llm_client.FallbackModel). Messung 02.12.: Kunde
+# alias-fast ~1,5 s, Ausweich ≤ 18 s; Bewertungswerte vorläufig, noch nicht live gemessen.
+CUSTOMER_TIMEOUT_S = 8
+CUSTOMER_FALLBACK_TIMEOUT_S = 30
+EVALUATION_TIMEOUT_S = 40
+EVALUATION_FALLBACK_TIMEOUT_S = 90
+# Groq stellt pro Aufruf genau eine Modellanfrage.
+GROQ_CUSTOMER_TIMEOUT_S = 30
+GROQ_EVALUATION_TIMEOUT_S = 90
 
 
 def build_core(customer_model: Modell, evaluation_model: Modell, *,
@@ -36,11 +42,22 @@ def build_provider_core(provider: type[OpenAIChat], api_key: str, *, scenario_id
 
     Im Gesprächskern bleiben Kundenantworten lokal. Nur angefordertes Feedback geht an die API.
     """
-    customer = provider(api_key, timeout=CUSTOMER_TIMEOUT_S) if live_customer else ExampleCustomerModel()
-    return build_core(customer, provider(api_key, timeout=EVALUATION_TIMEOUT_S), scenario_id=scenario_id)
+    if provider is Blablador:
+        return build_blablador_core(api_key, scenario_id=scenario_id, live_customer=live_customer)
+    customer = provider(api_key, timeout=GROQ_CUSTOMER_TIMEOUT_S) if live_customer else ExampleCustomerModel()
+    return build_core(customer, provider(api_key, timeout=GROQ_EVALUATION_TIMEOUT_S), scenario_id=scenario_id)
 
 
 def build_blablador_core(api_key: str, *, scenario_id: str | None = None,
                          live_customer: bool = True) -> Orchestrator:
-    """Kompatibler Einstieg für Aufrufer, die ausdrücklich Blablador verwenden."""
-    return build_provider_core(Blablador, api_key, scenario_id=scenario_id, live_customer=live_customer)
+    """Kern mit Blablador-Bewertung; Kunde wahlweise live oder lokales Beispielmodell.
+
+    `live_customer=False` erzeugt Kundenantworten lokal und sendet erst das auf Wunsch
+    angeforderte Feedback an Blablador (Modus „Gesprächskern“ in Streamlit).
+    """
+    customer = (blablador_model(api_key, primary_timeout=CUSTOMER_TIMEOUT_S,
+                                fallback_timeout=CUSTOMER_FALLBACK_TIMEOUT_S)
+                if live_customer else ExampleCustomerModel())
+    evaluation = blablador_model(api_key, primary_timeout=EVALUATION_TIMEOUT_S,
+                                 fallback_timeout=EVALUATION_FALLBACK_TIMEOUT_S)
+    return build_core(customer, evaluation, scenario_id=scenario_id)

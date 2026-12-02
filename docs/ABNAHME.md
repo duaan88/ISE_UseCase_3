@@ -1,6 +1,6 @@
 # MUST-Abnahme · Anonymer Textdialog v0.3
 
-Stand: 02.12.2026. Fallkarten und Bewertungsprofile für Claudia Meier und Heinrich Braun sind in PR #5 enthalten. Die Live-Abnahme steht aus.
+Stand: 02.12.2026. Fallkarten und Bewertungsprofile für Claudia Meier und Heinrich Braun stammen aus PR #5 und sind im Integrationsbranch enthalten.
 
 ## Fälle für die Abnahme
 
@@ -44,6 +44,12 @@ Zusätzlich wurden auf `main` neun Streamlit-Durchläufe mit `AppTest` geplant, 
 
 Jeder Durchlauf startete anonym, endete mit `agreement` und lieferte erst nach dem Klick auf „Feedback ansehen“ einen Bericht mit Originalzitaten aus bestätigten Servicebeiträgen. „Neue Übung“ räumte die angezeigte Sitzung auf. Die Suiten decken zusätzlich manuellen Abschluss, Abbruch ohne Feedback, Ablauf und Verwerfen, einen Kunden-Timeout mit identischer gemeldeter Aktion sowie erneuten Feedbackabruf gegen denselben Snapshot ab. Nachweise: [`test_streamlit_core_v03.py`](../ISE_Telefontraining_B/test_streamlit_core_v03.py), [`test_person_b_v03.py`](../ISE_Telefontraining_B/test_person_b_v03.py), [`test_v03.py`](../ISE_Telefontraining_B/test_v03.py).
 
+## Groq-Live-Test unter Windows
+
+Auf `f47d8c5` wurden beide Fälle in Streamlit auf „Mittel“ mit Groq gespielt. Für beide waren mehrzügiger Kundendialog und freiwilliges Feedback mit Originalzitaten sichtbar. Bei Claudia zeigte die App 1,5 s für die letzte bestätigte Runde und 6,3 s für die Bewertung. Ein Fehler trat beim Senden einer weiteren Antwort auf. Beim Nachtest trat er nicht erneut auf. Ein HTTP-Status ist dafür nicht belegt.
+
+Zwei Beobachtungen für die fachliche Nachprüfung: Claudia sprach von „meiner Todesbescheinigung“, obwohl die ihres Mannes gemeint war. Das Feedback zu ihrer Übung berücksichtigte bei einer Rückfrage eine Information, die erst in der folgenden Kundenantwort offengelegt wurde.
+
 ## Noch abzunehmen
 
 - Lucas und Pauline prüfen Fallkarten, Bewertungsprofile und zulässige Zusagen anhand der Persona-Unterlage. Für die gemeinsame Abnahme zusätzlich Abschluss, Abbruch und freiwilliges Feedback je Preset durchspielen.
@@ -51,4 +57,4 @@ Jeder Durchlauf startete anonym, endete mit `agreement` und lieferte erst nach d
 - Für beide bestätigten Fälle im Streamlit-Modus „Live-Gespräch“ je einen regulären Dialog und einen mit frei formulierten Rückfragen durchspielen. Pro Lauf Commit, Modell, Fall, Preset, Hinweisfreigabe, Abschlussgrund, Wartezeit je Kundenantwort und Feedbackdauer festhalten. Erfolg: Rollen und Fallfakten bleiben stimmig, Hinweise erscheinen erst nach passender Rückfrage und die Bewertungen passen zu den zitierten Servicebeiträgen. „Keine Gelegenheit“ bei fehlender Antwortmöglichkeit gezielt prüfen.
 - Der aktuelle Streamlit-Stand hat einen Spinner für Feedback. Für Kundenantworten fehlen ein eigener Ladehinweis und eine ausdrücklich beschriftete Retry-Aktion. Der Entwurf bleibt bei einem Timeout erhalten und „Antwort senden“ wiederholt dieselbe Aktion. Die sichtbaren Zustände vor der Demo mit Figma abgleichen.
 
-Der Live-Durchlauf war geplant und wurde nicht ausgeführt. In der Testumgebung war kein Blablador-Key eingerichtet. Die [aufgezeichneten Referenzbewertungen](../ISE_Telefontraining_B/beispiele/referenz/VERGLEICH_03.md) liefern Hinweise zur Rubrik, aber keine Messung des vollständigen Live-Dialogs auf den oben genannten Ständen.
+Für die zusammengeführte Version stehen Live-Wiederholungen mit beiden Anbietern aus. Die [aufgezeichneten Referenzbewertungen](../ISE_Telefontraining_B/beispiele/referenz/VERGLEICH_03.md) liefern zusätzliche Hinweise zur Rubrik.

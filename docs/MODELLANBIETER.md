@@ -13,6 +13,8 @@ In Streamlit „Live-Gespräch“ oder „Gesprächskern“ wählen, den Modella
 
 Im „Live-Gespräch“ gehen Kundenantworten und ausdrücklich angefordertes Feedback an den ausgewählten Anbieter. Im „Gesprächskern“ antwortet das Kundenmodell lokal. Bei einem Fehler bleibt die Anbieterwahl bestehen. „Testgespräch“ funktioniert ohne API-Aufruf.
 
+Bei Blablador kann Streamlit bei einem Modellfehler einmal auf ein anderes Blablador-Modell ausweichen. Standard ist `alias-qwen38-quick`. Ein leerer Wert für `BLABLADOR_FALLBACK_MODEL` schaltet das Ausweichen ab. Groq verwendet das ausgewählte Groq-Modell.
+
 ### Streamlit unter Windows starten
 
 Einen eigenen Key in der [Groq Console](https://console.groq.com/keys) erstellen. Im Ordner `ISE_Telefontraining_B` ausführen:

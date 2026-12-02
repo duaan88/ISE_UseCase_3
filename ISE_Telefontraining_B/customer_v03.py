@@ -85,8 +85,9 @@ class CustomerAgent:
 
     @classmethod
     def from_environment(cls) -> "CustomerAgent":
+        # Blablador nutzt wie in core_factory 8 s für das Hauptmodell und 30 s zum Ausweichen.
         try:
-            return cls(model_from_environment(timeout=30))
+            return cls(model_from_environment(timeout=30, blablador_primary_timeout=8))
         except Modellfehler as exc:
             raise SessionError("MODEL_UNAVAILABLE", str(exc)) from exc
 

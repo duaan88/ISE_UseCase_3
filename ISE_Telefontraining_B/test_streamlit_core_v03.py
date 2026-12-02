@@ -9,7 +9,7 @@ from unittest.mock import patch
 from contract_v03 import SessionError
 from customer_v03 import ExampleCustomerModel
 from demo_v03 import TURNS
-from llm_client import Blablador, Groq
+from llm_client import Blablador, FallbackModel, Groq, Modellfehler
 from scenarios_v03 import DEMO_SCENARIO_IDS
 from test_person_b_v03 import AppTest, button
 
@@ -40,11 +40,14 @@ class CoreIntegrationTests(unittest.TestCase):
             with self.subTest(scenario=scenario, provider=provider.provider_name):
                 turns = TURNS[scenario]
                 calls = []
-                def answer(role, prompt, data):
+                attempts_before_retry = 2 if provider is Blablador else 1
+
+                def answer(model, role, prompt, data):
+                    self.assertEqual(model.api_key, "test-key")
                     calls.append(role)
                     if role == "Kunde":
-                        if len(calls) == 1:
-                            raise TimeoutError()
+                        if len(calls) <= attempts_before_retry:
+                            raise Modellfehler("Simulierter Timeout")
                         return ExampleCustomerModel().antwort(role, prompt, data)
                     self.assertNotIn("scenario_reference", data)
                     self.assertEqual(data["rubric"]["version"], profiles[scenario])
@@ -56,7 +59,9 @@ class CoreIntegrationTests(unittest.TestCase):
                     ]
                     return json.dumps(dict(criteria=criteria, strengths=[], improvements=[], next_practice=None))
 
-                with patch.object(provider, "antwort", side_effect=answer):
+                with patch.dict("os.environ", {"BLABLADOR_MODEL": "alias-fast",
+                                               "BLABLADOR_FALLBACK_MODEL": "alias-qwen38-quick"}), \
+                        patch.object(provider, "antwort", autospec=True, side_effect=answer) as model_call:
                     app = AppTest.from_file(str(Path(__file__).with_name("streamlit_app.py"))).run()
                     app.radio[0].set_value("Live-Gespräch").run()
                     app.selectbox(key="model_provider").set_value(provider.provider_name).run()
@@ -65,8 +70,8 @@ class CoreIntegrationTests(unittest.TestCase):
                     app.text_input[0].set_value(" test-key ").run()
                     button(app, "Übung starten").click().run()
                     core = app.session_state.core
-                    self.assertIsInstance(core._customer.model, provider)
-                    self.assertEqual(core._customer.model.api_key, "test-key")
+                    expected_model = FallbackModel if provider is Blablador else Groq
+                    self.assertIsInstance(core._customer.model, expected_model)
                     self.assertFalse(app.text_input)
                     self.assertNotIn(f"input_{provider.key_env}", app.session_state)
                     with patch.object(core, "submit_turn", wraps=core.submit_turn) as submit:
@@ -76,6 +81,10 @@ class CoreIntegrationTests(unittest.TestCase):
                             if index == 0:
                                 self.assertEqual(app.text_area[0].value, turn)
                                 self.assertEqual(app.session_state.view["version"], 0)
+                                self.assertEqual(model_call.call_count, attempts_before_retry)
+                                if provider is Blablador:
+                                    self.assertEqual([call.args[0].modellname for call in model_call.call_args_list],
+                                                     ["alias-fast", "alias-qwen38-quick"])
                                 button(app, "Antwort senden").click().run()
                                 self.assertEqual(submit.call_args_list[0], submit.call_args_list[1])
                             self.assertFalse(app.exception)

@@ -438,9 +438,9 @@
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/customer_v03.py": {
-    "mtime": 1796205340.1202147,
-    "seen": 1796205549.8581524,
-    "ast_hash": "415eb44caa78f0001c54ee05afec9449",
+    "mtime": 1796216598.7870438,
+    "seen": 1796216684.4877188,
+    "ast_hash": "98fa9c73913593ff3bc1e979f87914f1",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/demo_lernprofil.py": {
@@ -486,9 +486,9 @@
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/llm_client.py": {
-    "mtime": 1796205111.7028382,
-    "seen": 1796205549.8581703,
-    "ast_hash": "0fabeac77feb9119473e4dfb3d72588f",
+    "mtime": 1796216525.124273,
+    "seen": 1796216684.487736,
+    "ast_hash": "6d8e8e6b7f3dd5bb7fa32830a1fce3a2",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/orchestrator_v03.py": {
@@ -552,9 +552,9 @@
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/test_v03.py": {
-    "mtime": 1796205323.9547317,
-    "seen": 1796205549.8581944,
-    "ast_hash": "0249e9d889e2b89d4b5228ec52fb5de8",
+    "mtime": 1796216583.597852,
+    "seen": 1796216684.487769,
+    "ast_hash": "7f64bb6e23f70c9c85c578da32db5aef",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/training.py": {
@@ -666,27 +666,27 @@
     "semantic_hash": ""
   },
   "docs/PROGRESS.md": {
-    "mtime": 1796205111.7248416,
-    "seen": 1796205549.8582482,
-    "ast_hash": "01e88daa6e9731016caef12fcc157267",
+    "mtime": 1796216648.8412304,
+    "seen": 1796216684.4878182,
+    "ast_hash": "cdfe76b9a161341da2bbf6f34bffed98",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/core_factory.py": {
-    "mtime": 1796205111.6958327,
-    "seen": 1796205549.858149,
-    "ast_hash": "bf477cc0c77a82b444699406a16b0b88",
+    "mtime": 1796216598.7860436,
+    "seen": 1796216684.4877155,
+    "ast_hash": "66df238b5b8a58c627c7eba2d8aa1cf5",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/test_core_factory.py": {
-    "mtime": 1796205111.7098389,
-    "seen": 1796205549.858183,
-    "ast_hash": "117859cca45409a4142b3f9d619d536c",
+    "mtime": 1796216577.6521697,
+    "seen": 1796216684.4877481,
+    "ast_hash": "f6b423d3ccb289552c7552e5117c56db",
     "semantic_hash": ""
   },
   "docs/DECISIONS.md": {
-    "mtime": 1796205111.7238371,
-    "seen": 1796205549.8582463,
-    "ast_hash": "8885c69c7956e938b17271e8a4d10caf",
+    "mtime": 1796216626.2624145,
+    "seen": 1796216684.4878163,
+    "ast_hash": "f33a90abda03a866a8c9421119cd5eb9",
     "semantic_hash": ""
   },
   "docs/API.md": {
@@ -729,6 +729,30 @@
     "mtime": 1796205111.7443585,
     "seen": 1796205549.8582826,
     "ast_hash": "bc05c3623526d9ea9b4ae2e9c3efb476",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/test_llm_client.py": {
+    "mtime": 1796216508.167944,
+    "seen": 1796216684.4877534,
+    "ast_hash": "b1be56d431d73b573bd02dc2a8fd4ad7",
+    "semantic_hash": ""
+  },
+  "docs/handover/UEBERGABE_2026-12-02_Sprachmodus.md": {
+    "mtime": 1796214645.1944692,
+    "seen": 1796216684.4878306,
+    "ast_hash": "85b07768455337306b4dec8bfdb968e8",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-02-ausweichmodell.md": {
+    "mtime": 1796216457.8338053,
+    "seen": 1796216684.487833,
+    "ast_hash": "9b23564c103d68dc043238761e37e20c",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-02-ausweichmodell-design.md": {
+    "mtime": 1796216397.1332428,
+    "seen": 1796216684.487837,
+    "ast_hash": "9c3fd0974abb7ce0d9e009d34690738c",
     "semantic_hash": ""
   }
 }

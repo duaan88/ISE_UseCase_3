@@ -1,5 +1,11 @@
 # Arbeitsstand
 
+## 02.12.2026 – Integrationsbranch mit main abgeglichen
+
+- `person-b/integration-text-sprache` enthält die Fallkarten und Bewertungsrubriken aus PR #5, die Streamlit-Key-Eingabe und Groq sowie den Sprachmodus und das Blablador-Ausweichmodell aus `main` (`302c59a`, PR #6 und #7). Bei Blablador bleibt das Ausweichmodell aktiv, Groq nutzt nur Groq. Der Orchestrator-Vertrag bleibt v0.3.
+- Tests geplant / ausgeführt / bestanden: 151 / 151 / 151, 0 übersprungen (Streamlit AppTest und lokale Testadapter ohne echte Anbieteraufrufe). Geprüft sind auch der Wiederholungsweg nach einem Modellfehler und die korrekte Anbieterwahl in Streamlit und der Terminal-Demo.
+- Der Groq-Live-Test unter Windows auf `f47d8c5` ist in [ABNAHME.md](ABNAHME.md) dokumentiert. Nächster Schritt für A und B: Review des Integrations-PRs sowie Live-Wiederholung mit dem zusammengeführten Stand. PR #5 kann nach dem Merge des Integrations-PRs geschlossen werden.
+
 ## 02.12.2026 – Modell-Key direkt in Streamlit
 
 - Auf `person-b/integration-text-sprache` fragen „Gesprächskern“ und „Live-Gespräch“ Anbieter und eigenen API-Key direkt in `streamlit_app.py` ab. Das Testgespräch bleibt ohne Key verfügbar. Eine neue Übung erfordert eine neue Eingabe.
@@ -23,6 +29,18 @@
 - Auf `person-b/integration-text-sprache` sind PR #5 (`8904706`) und PR #6 (`721b6aa`) lokal zusammengeführt. `customer_v03.py` verbindet die Antworten aus PR #5 mit den Tonlage-Markierungen aus PR #6. Die bisherigen Fortschrittseinträge beider PRs bleiben erhalten.
 - Tests geplant / ausgeführt / bestanden: 132 / 132 / 132, 0 übersprungen (Streamlit 1.67.0, lokale Adapter, ohne Blablador und ElevenLabs).
 - Die Live-Abnahme wird zurückgestellt. Offen sind Mikrofon, automatische Wiedergabe und echte Anbieteraufrufe. Die Reihenfolge für die GitHub-Integration stimmen A und B ab. Die Hackathon-Unterlage verlangt außerdem, dass der Prototyp schnell auf mindestens zwei Modellanbieter umgestellt werden kann. Siehe [Übergabe Sprachmodus](handover/UEBERGABE_2026-12-02_Sprachmodus.md).
+
+## 02.12.2026 – Lucas (A): Live-Test Blablador und Ausweichmodell
+
+- Live-Test (`demo_v03.py --live`, Diagnose `diag_runden.py`): `alias-fast` hängt bei einzelnen
+  Anfragen (>120 s); `alias-qwen38-quick` zuverlässig (13–18 s je Runde, Einigung, Markierungen
+  `*seufzt*`/`*leise*` live bestätigt). Einmal erfand `alias-fast` einen Termin („Geld kommt
+  noch diese Woche“) → Falltreue beobachten.
+- Branch `person-a/ausweichmodell` (auf `person-a/sprachmodus`): `FallbackModel` und
+  `blablador_model` in `llm_client.py`, genutzt von `core_factory` und `CustomerAgent.from_environment`.
+- Tests (Testadapter, ohne Netz): geplant gesamte Suite; vorher 127/127; nachher 140/140 bestanden (neu `test_llm_client.py`
+  12 Tests, `test_v03.FromEnvironmentTests` 1 Test, angepasste Zeitlimit-Tests).
+- Nächster Schritt: Live-Test mit Ausweichmodell (Lucas im Terminal), dann PR nach PR #6.
 
 ## 02.12.2026 – Lucas (A): Sprachmodus (PR #6), Übergabe
 
