@@ -37,10 +37,18 @@ export function SelectScreen({ t }: { t: Training }) {
             return (
               <button key={s.scenario_id} type="button" className="fallkarte"
                 aria-labelledby={`falltitel-${s.scenario_id}`}
-                aria-describedby={persona ? `fallinfo-${s.scenario_id}` : undefined} onClick={() => t.chooseScenario(s.scenario_id)}>
+                aria-describedby={persona ? `fallpersona-${s.scenario_id} fallinfo-${s.scenario_id}` : undefined}
+                onClick={() => t.chooseScenario(s.scenario_id)}>
                 <div className="fallkarte__bild" style={{ background: persona?.color ?? '#e1e5ef' }}>
                   {persona && <img src={persona.image} alt="" />}
-                  {persona?.bereavement && <span className="fallkarte__warnung">Inhaltshinweis: Trauerfall</span>}
+                  {persona && (
+                    <div className="fallkarte__bildhinweise">
+                      {persona.bereavement && <span className="fallkarte__hinweis">Inhaltshinweis: Trauerfall</span>}
+                      <span id={`fallpersona-${s.scenario_id}`} className="fallkarte__hinweis fallkarte__persona">
+                        {persona.name}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 {persona && <span id={`fallinfo-${s.scenario_id}`} className="fallkarte__thema">
                   {persona.topic}{persona.bereavement && <span className="sr-only">. Inhaltshinweis: Trauerfall</span>}

@@ -52,7 +52,10 @@ export function BriefingScreen({ t }: { t: Training }) {
       <header className="kopf kopf--briefing">
         <h1 className="titel">Szenario: {scenario?.title ?? t.selection.scenarioId}</h1>
         <div className="chips">
-          {persona && <Chip>{persona.product}</Chip>}
+          {persona && <>
+            <Chip>{persona.product}</Chip>
+            <Chip tone="blue">{persona.name}</Chip>
+          </>}
           <Chip>{options.difficulty_presets[t.selection.preset] ?? t.selection.preset}</Chip>
           <Chip tone="blue">Fiktiver Fall</Chip>
         </div>
@@ -65,7 +68,7 @@ export function BriefingScreen({ t }: { t: Training }) {
             <div>
               <h2 className="auftrag__titel">Gleich klingelt das Telefon</h2>
               <p className="auftrag__text">
-                Wer anruft und warum, erfährst du erst im Gespräch – wie im echten Kundenservice.
+                Was die Person braucht und welche Details relevant sind, klärst du im Gespräch.
               </p>
             </div>
           </div>

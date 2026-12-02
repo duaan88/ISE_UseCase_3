@@ -119,6 +119,20 @@ class OptionsTests(ApiTestCase):
         # Optionen bauen keinen Kern und brauchen keinen Key.
         self.assertEqual(self.harness.built, [])
 
+    def test_jede_demo_persona_startet_im_eigenen_fall(self):
+        for scenario_id, surname in (
+            ("bereavement_payout", "Meier"),
+            ("bu_rejection", "Richter"),
+            ("beneficiary_change", "Braun"),
+            ("suspected_fraud", "Engel"),
+        ):
+            with self.subTest(scenario=scenario_id):
+                view = self.start(scenario_id=scenario_id, request_id=scenario_id)
+                self.assertEqual(view["scenario_id"], scenario_id)
+                opening = view["messages"][0]
+                self.assertEqual(opening["role"], "customer")
+                self.assertIn(surname, opening["text"])
+
 
 class OverallFeedbackTests(ApiTestCase):
     def test_summarizes_both_modes_and_ignores_missing_opportunities(self):

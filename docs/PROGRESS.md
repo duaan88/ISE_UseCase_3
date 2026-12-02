@@ -1,5 +1,22 @@
 # Arbeitsstand
 
+## 02.12.2026 – Pauline (B): Vier Szenarien mit auswählbaren Kundenpersonas
+
+- Auf `person-b/webapp-figma-abgleich` zeigen die vier Szenariokarten und das Briefing die
+  zugehörige Persona aus der [Persona-Unterlage](lecture/2026_Use%20Case%203%20-%20Personas.pdf),
+  S. 3–10: Claudia Meier, Thomas Richter, Heinrich Braun und Markus Engel. Die Karten
+  wählen jeweils die vorhandene Fall-Persona-Kombination. Die API-IDs bleiben unverändert.
+- Figma v6, Frames 06, 07d, 08d und 13e: „Neue Variante“ behält Thema und Schwierigkeit bei
+  und zeigt am Beispiel Klaus Wagner eine andere Person, ein anderes Anliegen und einen
+  anderen Gesprächsverlauf. Vorschlag für die Abstimmung mit A: Bei vier Themen bleiben
+  und je Thema zunächst wenige fachlich geprüfte Varianten mit stimmigen Angaben und
+  passenden Bewertungsregeln anbieten. Das freiwillige Lernprofil kann Variante oder
+  Übungsfokus empfehlen. Der Personenname allein ändert keinen Fall.
+- Geplant und ausgeführt: Backend- und Frontend-Suite, Build und Browser-Ablauf mit
+  Testadaptern. Bestanden: 217 Python-Tests, 17 Frontend-Tests und Produktionsbuild.
+  API- und Web-Tests decken den Start aller vier Fälle ab. Live-Abnahme mit Modellanbieter offen.
+  Für Varianten sind Fallakte, Hinweise und Rubrik mit A und B abzustimmen.
+
 ## 02.12.2026 – Pauline (B): Visueller Abgleich mit den Figma-Frames
 
 - Auf `person-b/webapp-figma-abgleich` die Figma-Seite „v6 – Hackathon“ (`278:2054`)

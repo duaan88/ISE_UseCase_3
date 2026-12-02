@@ -8,9 +8,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { LEARNING_PROFILE_KEY } from './state/useLearningProfile'
 
+const PERSONAS = [
+  ['bereavement_payout', 'Auszahlung nach Todesfall', 'Claudia Meier'],
+  ['bu_rejection', 'Abgelehnte BU-Leistung', 'Thomas Richter'],
+  ['beneficiary_change', 'Begünstigten ändern', 'Heinrich Braun'],
+  ['suspected_fraud', 'Unklarer Todesfall im Ausland', 'Markus Engel'],
+] as const
+
 const OPTIONS = {
   contract_version: '0.3',
-  scenarios: [{ scenario_id: 'bereavement_payout', title: 'Auszahlungsverzögerung nach Todesfall', critical_rule: null }],
+  scenarios: PERSONAS.map(([scenario_id, title]) => ({ scenario_id, title, critical_rule: null })),
   difficulty_presets: { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' },
   training_modes: { training: 'Training', testing: 'Testing' },
   dimensions: { emotional_intensity: 'Emotionale Intensität' },
@@ -184,7 +191,7 @@ describe('App', () => {
     render(<App />)
     await screen.findByText('Fortgeschritten')
     expect(screen.getByText('Lebensversicherung · Trauer')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }).getAttribute('aria-describedby')).toBe('fallinfo-bereavement_payout')
+    expect(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }).getAttribute('aria-describedby')).toBe('fallpersona-bereavement_payout fallinfo-bereavement_payout')
     await user.click(screen.getByRole('button', { name: /Schwierigkeit/ }))
     await user.click(screen.getByRole('button', { name: 'Experte' }))
     await user.click(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }))
@@ -199,6 +206,19 @@ describe('App', () => {
     expect(calls.at(-1)?.body).toMatchObject({
       scenario_id: 'bereavement_payout', training_mode: 'testing', difficulty_preset: 'hard',
     })
+  })
+
+  it.each(PERSONAS)('startet %s mit der ausgewählten Persona', async (scenarioId, title, persona) => {
+    handler = (url) => url.endsWith('/sessions')
+      ? [201, sessionView({ scenario_id: scenarioId })] : [500, undefined]
+    const user = userEvent.setup()
+    render(<App />)
+    const card = await screen.findByRole('button', { name: title, description: new RegExp(persona) })
+    await user.click(card)
+    expect(screen.getByText(persona)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
+    expect(await screen.findByText(`Anruf: ${persona}`)).toBeTruthy()
+    expect(calls.at(-1)?.body?.scenario_id).toBe(scenarioId)
   })
 
   it('wiederholt eine fehlgeschlagene Runde mit derselben request_id', async () => {
