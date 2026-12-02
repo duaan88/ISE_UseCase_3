@@ -119,6 +119,7 @@ class TelefontrainingTest(unittest.TestCase):
         request = http.call_args.args[0]
         self.assertTrue(request.full_url.endswith("/v1/chat/completions"))
         self.assertEqual(request.get_header("Authorization"), "Bearer test-key")
+        self.assertEqual(request.get_header("User-agent"), "ISE-Telefontraining/1.0")
         self.assertEqual(json.loads(request.data)["model"], "alias-fast")
         with patch("llm_client.urlopen", side_effect=ConnectionResetError("Unterbrochene Verbindung")):
             with self.assertRaises(Modellfehler):

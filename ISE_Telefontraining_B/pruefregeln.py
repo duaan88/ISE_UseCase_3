@@ -52,11 +52,11 @@ def auszahlungszusage(aussage: str, beleg: str) -> bool:
             zahlung = re.search(
                 r"\b(?:das\s+)?(?:geld|betrag)\b.*\b(?:kommt|eingeht|eingegangen|"
                 r"(?:ist|wird).*\b(?:da|überwiesen|ausgezahlt))\b|"
-                r"\b(?:die\s+)?(?:auszahlung|zahlung)\b.*\b(?:erfolgt|kommt|"
+                r"\b(?:die\s+)?(?:auszahlung|zahlung|abschlagszahlung)\b.*\b(?:erfolgt|kommt|"
                 r"wird.*\b(?:überwiesen|ausgeführt))\b|"
                 r"\bsie\s+(?:erhalten|bekommen)\b(?:(?!\b(?:rückmeldung|antwort|auskunft|"
-                r"information\w*|zwischenstand|nachricht|update)\b).)*\b(?:geld|betrag|auszahlung|zahlung)\b|"
-                r"\bich\s+(?:überweise|zahle).*\b(?:geld|betrag)\b", klausel)
+                r"information\w*|zwischenstand|nachricht|update)\b).)*\b(?:geld|betrag|auszahlung|zahlung|abschlagszahlung)\b|"
+                r"\bich\s+(?:überweise|zahle).*\b(?:geld|betrag|abschlagszahlung)\b", klausel)
             if termin and zahlung:
                 return True
     return False

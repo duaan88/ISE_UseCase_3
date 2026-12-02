@@ -386,3 +386,11 @@ class FromEnvironmentTests(unittest.TestCase):
             os.environ.pop("BLABLADOR_FALLBACK_MODEL", None)
             os.environ.pop("BLABLADOR_MODEL", None)
             self.assertIsInstance(CustomerAgent.from_environment().model, FallbackModel)
+
+    def test_from_environment_nutzt_fuer_groq_keinen_blablador_fallback(self):
+        from llm_client import Groq
+        with patch.dict("os.environ", {"ISE_LLM_PROVIDER": "groq", "GROQ_API_KEY": "groq-test",
+                                       "BLABLADOR_API_KEY": "blablador-test"}):
+            model = CustomerAgent.from_environment().model
+            self.assertIsInstance(model, Groq)
+            self.assertEqual((model.api_key, model.timeout), ("groq-test", 30))

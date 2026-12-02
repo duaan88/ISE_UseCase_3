@@ -2,6 +2,20 @@
 
 Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
 
+## 02.12.2026 – Eigenen Modell-Key in Streamlit eingeben
+
+Für „Gesprächskern“ und „Live-Gespräch“ wählen Teilnehmende den Anbieter auf der Startseite und geben ihren eigenen Schlüssel verdeckt ein. Damit entfällt die Einrichtung in PowerShell für Streamlit. Der Server verwendet den Schlüssel im Arbeitsspeicher der jeweiligen Übung. Die Konsolenskripte lesen weiterhin ihre Umgebungsvariablen.
+
+## 02.12.2026 – Textmodell beim Start wählen
+**Entscheidung:** Blablador bleibt Standard. Groq kann als zweiter Anbieter mit `ISE_LLM_PROVIDER` gewählt werden. Beide nutzen denselben Chat-Transport und dieselbe Orchestrierung.
+**Begründung:** Der Hackathon verlangt einen schnell wechselbaren Modellanbieter. Groq bietet einen Free-Tarif und eine OpenAI-kompatible Schnittstelle.
+**Folgen:** Der Anbieter wird vor der Übung gewählt. Bei einem Fehler wird der Verlauf nicht an einen anderen Dienst weitergegeben. Konfiguration und Grenzen stehen in [MODELLANBIETER.md](MODELLANBIETER.md).
+
+## 02.12.2026 – Kundenfälle aus der Persona-Unterlage
+**Entscheidung:** Die verbindlichen Kundenfälle für Demo und fachliche Abnahme werden aus [2026_Use Case 3 – Personas](https://github.com/duaan88/ISE_UseCase_3/blob/1c9ec3b1cc9f12955329b24515f7e7c96d0b9fac/docs/lecture/2026_Use%20Case%203%20-%20Personas.pdf) übernommen. Für den MUST-Umfang sind Claudia Meier (S. 3–4) und Heinrich Braun (S. 7–8) bestätigt.
+**Begründung:** Die beiden Fälle decken Empathie und Klärung im Leistungsfall sowie verständliche Prozessführung ab.
+**Folgen:** Die bisherigen Teamfälle bleiben als Nachweis früherer technischer Tests dokumentiert. Fallauswahl, Quellen und Abnahmekriterien stehen in [ABNAHME.md](ABNAHME.md). Die Fallkarten liefern die Fakten und Regeln. Der Verlauf entsteht aus den Beiträgen und der gewählten Schwierigkeit. Die individuelle Wahl der Dimensionen bleibt das Ziel nach dem stabilen MUST-Ablauf.
+
 ## 02.12.2026 – Ausweichmodell `alias-fast` → `alias-qwen38-quick`
 **Entscheidung:** Jede Blablador-Anfrage (Kunde und Bewertung) versucht zuerst `alias-fast` mit
 kurzem Zeitlimit und weicht bei einem Modellfehler genau einmal auf `alias-qwen38-quick` aus

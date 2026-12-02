@@ -1,5 +1,35 @@
 # Arbeitsstand
 
+## 02.12.2026 – Integrationsbranch mit main abgeglichen
+
+- `person-b/integration-text-sprache` enthält die Fallkarten und Bewertungsrubriken aus PR #5, die Streamlit-Key-Eingabe und Groq sowie den Sprachmodus und das Blablador-Ausweichmodell aus `main` (`302c59a`, PR #6 und #7). Bei Blablador bleibt das Ausweichmodell aktiv, Groq nutzt nur Groq. Der Orchestrator-Vertrag bleibt v0.3.
+- Tests geplant / ausgeführt / bestanden: 151 / 151 / 151, 0 übersprungen (Streamlit AppTest und lokale Testadapter ohne echte Anbieteraufrufe). Geprüft sind auch der Wiederholungsweg nach einem Modellfehler und die korrekte Anbieterwahl in Streamlit und der Terminal-Demo.
+- Der Groq-Live-Test unter Windows auf `f47d8c5` ist in [ABNAHME.md](ABNAHME.md) dokumentiert. Nächster Schritt für A und B: Review des Integrations-PRs sowie Live-Wiederholung mit dem zusammengeführten Stand. PR #5 kann nach dem Merge des Integrations-PRs geschlossen werden.
+
+## 02.12.2026 – Modell-Key direkt in Streamlit
+
+- Auf `person-b/integration-text-sprache` fragen „Gesprächskern“ und „Live-Gespräch“ Anbieter und eigenen API-Key direkt in `streamlit_app.py` ab. Das Testgespräch bleibt ohne Key verfügbar. Eine neue Übung erfordert eine neue Eingabe.
+- Tests geplant / ausgeführt / bestanden: 137 / 137 / 137, 0 übersprungen (Streamlit AppTest, nachgebildete Modell- und Sprachadapter). Geprüft sind Pflichtfeld, Anbieterwechsel, Schlüsselnutzung und Rückkehr zur Startseite.
+- Nächster Schritt für A und B: Live-Dialog und freiwilliges Feedback mit Groq unter Windows abnehmen. Der Orchestrator-Vertrag und die Konsolenaufrufe brauchen keine Anpassung.
+
+## 02.12.2026 – Anfragekennung für den Modellclient
+
+- Auf `person-b/integration-text-sprache` sendet der gemeinsame Modellclient (`llm_client.py`) den Header `User-Agent: ISE-Telefontraining/1.0` für Groq und Blablador. Beim Windows-Diagnosetest gegen die Groq-Modellliste antwortete dieselbe Anfrage mit der Python-Standardkennung mit HTTP 403 und mit der Trainingsapp-Kennung mit HTTP 200.
+- Tests geplant / ausgeführt / bestanden: 136 / 136 / 136, 0 übersprungen (lokale Testadapter und nachgebildete HTTP-Antworten). Die vorhandenen HTTP-Tests prüfen die Kennung für beide Anbieter.
+- Nächster Schritt für A und B: den Groq-Chat in Streamlit mit dem aktualisierten Stand live prüfen und bei Erfolg nach Gesprächsabschluss freiwilliges Feedback abrufen.
+
+## 02.12.2026 – Zweiter Modellanbieter für den Textdialog
+
+- Auf `person-b/integration-text-sprache` (gemeinsamer Stand von PR #5 und #6): Groq als zweite Text-API in `llm_client.py`, `core_factory.py`, Streamlit und den Konsolenaufrufen. Blablador bleibt Standard. Klarer Wechsel per Umgebungsvariable, ohne automatische Weitergabe an einen zweiten Anbieter.
+- Tests geplant / ausgeführt / bestanden: 136 / 136 / 136, 0 übersprungen (Streamlit 1.67.0, nachgebildete HTTP- und Modellantworten, ohne Blablador, Groq und ElevenLabs). Kunden-Agent und Bewertung für beide Anbieter in Streamlit geprüft.
+- Nächster Schritt für A und B nach der Pause: einen echten Dialog mit freiwilligem Feedback und Antwortzeiten für den zweiten Anbieter protokollieren. [Einrichtung und Gratisoptionen](MODELLANBIETER.md).
+
+## 02.12.2026 – Textdialog und Sprachmodus lokal zusammengeführt
+
+- Auf `person-b/integration-text-sprache` sind PR #5 (`8904706`) und PR #6 (`721b6aa`) lokal zusammengeführt. `customer_v03.py` verbindet die Antworten aus PR #5 mit den Tonlage-Markierungen aus PR #6. Die bisherigen Fortschrittseinträge beider PRs bleiben erhalten.
+- Tests geplant / ausgeführt / bestanden: 132 / 132 / 132, 0 übersprungen (Streamlit 1.67.0, lokale Adapter, ohne Blablador und ElevenLabs).
+- Die Live-Abnahme wird zurückgestellt. Offen sind Mikrofon, automatische Wiedergabe und echte Anbieteraufrufe. Die Reihenfolge für die GitHub-Integration stimmen A und B ab. Die Hackathon-Unterlage verlangt außerdem, dass der Prototyp schnell auf mindestens zwei Modellanbieter umgestellt werden kann. Siehe [Übergabe Sprachmodus](handover/UEBERGABE_2026-12-02_Sprachmodus.md).
+
 ## 02.12.2026 – Lucas (A): Live-Test Blablador und Ausweichmodell
 
 - Live-Test (`demo_v03.py --live`, Diagnose `diag_runden.py`): `alias-fast` hängt bei einzelnen
@@ -27,6 +57,24 @@
 - Auswirkungen auf B: `streamlit_app.py` hat Sprachmodus-Funktionen (`voice_offer`,
   `speak_latest`, `apply_recording`); PR #5 kollidiert mit PR #6 nur in
   `ExampleCustomerModel.antwort` (Lösung im Übergabeprotokoll).
+
+## 02.12.2026 – Fallkarten und Rubriken für Claudia und Heinrich
+
+- In PR #5: neue Fallkarten und Freigabe- und Abschlussregeln in `scenarios_v03.py`, Bewertungsprofile mit Quellenangabe in `wissen/synthetisch_v03.json`. Streamlit bietet die beiden Fälle im Gesprächskern und im Live-Gespräch an. Der alte Fixture-Pfad bleibt für den Test ohne API-Key erhalten.
+- Geplant / ausgeführt / bestanden: 106 / 106 / 106, 0 übersprungen. Python 3.12.14, Streamlit 1.67.0, lokale Testadapter, ohne Blablador. Nachweise im [Abnahmeprotokoll](ABNAHME.md).
+- Nächster Schritt für A und B: Fallregeln und Rubriken anhand der Unterlage abgleichen und beide Fälle live abnehmen. Individuell wählbare Schwierigkeitsdimensionen bleiben ein Folgeschritt.
+
+## 02.12.2026 – Fallgrundlage für Demo und MUST-Abnahme
+
+- PR #4 ist auf `main` gemergt (`1c9ec3b`). Das [Abnahmeprotokoll](ABNAHME.md) in PR #5 nutzt die neue Fallgrundlage und hält bisherige Testergebnisse getrennt fest.
+- Bestätigt: Claudia Meier und Heinrich Braun. Auf `person-b/fallkonzept` (Basis PR #5) sind Auswahl und variable Dialogverläufe dokumentiert. A setzt die Fallkarten und Regeln um, B leitet Rubrik und Integrationstests ab. Danach folgen gemeinsame Live-Abnahme und Figma-Abgleich. Individuell wählbare Schwierigkeitsdimensionen bleiben ein Folgeschritt.
+- Anwendungstests für diese Dokumentationsänderung: 0 geplant / 0 ausgeführt / 0 bestanden.
+
+## 01.12.2026 – Person B: MUST-Abnahme mit Testadaptern
+
+- Auf `person-b/must-abnahme` (lokal, Basis PR #4, `11aa98f`) ist das [Abnahmeprotokoll](ABNAHME.md) vorbereitet.
+- Geplant / ausgeführt / bestanden: `main` 89 / 89 / 89, PR #4 101 / 101 / 101, zusätzliche Streamlit-Durchläufe auf `main` 9 / 9 / 9. Lokale Testadapter, Streamlit 1.67.0, kein Blablador-Aufruf.
+- Die technischen Durchläufe betrafen Petra, Nora und Samir. Die Fallgrundlage für die Demo ist im Eintrag vom 02.12.2026 aktualisiert. Modellqualität und Antwortzeiten sowie der Figma-Abgleich der Lade- und Retry-Darstellung sind offen.
 
 ## 01.12.2026 – PR #4: Zwei Klarstellungen zum API-Entwurf
 

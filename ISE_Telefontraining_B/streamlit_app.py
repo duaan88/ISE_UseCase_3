@@ -2,7 +2,6 @@
 
 from hashlib import sha256
 import importlib.util
-import os
 from uuid import uuid4
 from time import perf_counter
 
@@ -15,6 +14,7 @@ import voice
 # Web-Frontend dieselben Namen zeigen und hier keine Fall-IDs fest eingebaut sind.
 from evaluation_v03 import CRITERION_LABELS as CRITERIA, CRITICAL_RULES
 from fixture_v03 import LABELS, SCENARIO_ID as FIXTURE_SCENARIO_ID, FixtureOrchestrator, load_fixture
+from llm_client import Blablador, Groq
 from scenarios_v03 import (
     DIFFICULTY_LABELS as PRESETS, DIMENSION_LABELS as DIMENSIONS, critical_rule, scenario_options,
 )
@@ -79,12 +79,11 @@ def apply_recording(state, audio):
 
 def start_form(state):
     has_core = all(importlib.util.find_spec(name) for name in CORE_MODULES)
-    key = os.environ.get("BLABLADOR_API_KEY", "").strip()
     modes = ["Testgespräch"]
-    if has_core and key:
+    if has_core:
         modes.extend(["Gesprächskern", "Live-Gespräch"])
-    mode = st.radio("Ablauf", modes,
-                    horizontal=True)
+    mode = st.radio("Ablauf", modes, horizontal=True)
+    can_start = True
     if mode == "Testgespräch":
         title = scenario_options()[FIXTURE_SCENARIO_ID]
         fixture = st.selectbox(f"Testgespräch für „{title}“", LABELS,
@@ -95,28 +94,37 @@ def start_form(state):
         training_mode = sample["training_mode"]
         st.caption("Feste Kundenantworten und nachgebildete Bewertung. Es werden keine Modellanfragen gesendet.")
     else:
-        options = scenario_options()
+        providers = {provider.provider_name: provider for provider in (Blablador, Groq)}
+        provider = providers[st.selectbox("Modellanbieter", providers, key="model_provider")]
+        # Eigener Widget-Schlüssel pro Anbieter, damit ein Wechsel keinen fremden Key übernimmt.
+        key = st.text_input("API-Key", type="password", key=f"input_{provider.key_env}").strip()
+        can_start = bool(key)
+        if not can_start:
+            st.caption("Gib deinen API-Key ein und bestätige mit Enter.")
+        options = scenario_options(demo_only=True)
         scenario_id = st.selectbox("Übungsfall", list(options), format_func=options.__getitem__)
         title = options[scenario_id]
         preset = st.selectbox("Schwierigkeit", PRESETS, index=1, format_func=PRESETS.__getitem__)
         modes = {"training": "Training", "testing": "Testing"}
         training_mode = st.radio("Übungsmodus", modes, horizontal=True, format_func=modes.__getitem__)
         if mode == "Live-Gespräch":
-            st.caption("Blablador erzeugt die Kundenantworten und auf Wunsch das Feedback. Nur fiktive Angaben eingeben.")
+            st.caption(f"{provider.provider_name} erzeugt Kundenantworten und auf Wunsch das Feedback. "
+                       "Nur fiktive Angaben eingeben.")
         else:
-            st.caption("Lokales Kundenmodell. Erst für angefordertes Feedback wird das fiktive Gespräch an Blablador gesendet.")
+            st.caption("Lokales Kundenmodell. Erst bei angefordertem Feedback wird das fiktive Gespräch "
+                       f"an {provider.provider_name} gesendet.")
         sample = None
     voice_mode = voice_offer(mode, sample)
 
-    if not st.button("Übung starten", type="primary"):
+    if not st.button("Übung starten", type="primary", disabled=not can_start):
         return
     if mode == "Testgespräch":
         core = FixtureOrchestrator(fixture)
     else:
         # Zusammenbau von Orchestrator und Agenten liegt zentral in core_factory (auch für die API).
-        from core_factory import build_blablador_core
+        from core_factory import build_provider_core
 
-        core = build_blablador_core(key, scenario_id=scenario_id, live_customer=mode == "Live-Gespräch")
+        core = build_provider_core(provider, key, scenario_id=scenario_id, live_customer=mode == "Live-Gespräch")
     try:
         view = core.start_session(
             contract_version="0.3", request_id=uuid4().hex, scenario_id=scenario_id,

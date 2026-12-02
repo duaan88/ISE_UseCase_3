@@ -9,7 +9,7 @@ from functools import partial
 
 from customer_v03 import CustomerAgent, ExampleCustomerModel
 from evaluation_v03 import evaluate, load_knowledge
-from llm_client import Modell, blablador_model
+from llm_client import Blablador, Modell, OpenAIChat, blablador_model
 from orchestrator_v03 import Orchestrator
 
 # Zeitlimits je Modellaufruf (Autor: Lucas (A)). Zuerst das schnelle Hauptmodell mit kurzem
@@ -19,6 +19,9 @@ CUSTOMER_TIMEOUT_S = 8
 CUSTOMER_FALLBACK_TIMEOUT_S = 30
 EVALUATION_TIMEOUT_S = 40
 EVALUATION_FALLBACK_TIMEOUT_S = 90
+# Groq stellt pro Aufruf genau eine Modellanfrage.
+GROQ_CUSTOMER_TIMEOUT_S = 30
+GROQ_EVALUATION_TIMEOUT_S = 90
 
 
 def build_core(customer_model: Modell, evaluation_model: Modell, *,
@@ -31,6 +34,18 @@ def build_core(customer_model: Modell, evaluation_model: Modell, *,
     rubric, _ = load_knowledge(scenario_id=scenario_id)
     return Orchestrator(CustomerAgent(customer_model),
                         evaluator=partial(evaluate, model=evaluation_model), rubric=rubric)
+
+
+def build_provider_core(provider: type[OpenAIChat], api_key: str, *, scenario_id: str | None = None,
+                        live_customer: bool = True) -> Orchestrator:
+    """Bindet beide Agenten an den gewählten Anbieter.
+
+    Im Gesprächskern bleiben Kundenantworten lokal. Nur angefordertes Feedback geht an die API.
+    """
+    if provider is Blablador:
+        return build_blablador_core(api_key, scenario_id=scenario_id, live_customer=live_customer)
+    customer = provider(api_key, timeout=GROQ_CUSTOMER_TIMEOUT_S) if live_customer else ExampleCustomerModel()
+    return build_core(customer, provider(api_key, timeout=GROQ_EVALUATION_TIMEOUT_S), scenario_id=scenario_id)
 
 
 def build_blablador_core(api_key: str, *, scenario_id: str | None = None,
