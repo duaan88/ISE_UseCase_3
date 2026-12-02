@@ -1,6 +1,8 @@
 # HTTP-Schicht v0.3 (`api_v03.py`)
 
-Stand: 01.12.2026 · Entwurf vor der Umsetzung (Orchestrator je Fall entschieden, siehe DECISIONS.md) · Verantwortlich: Lucas (A), Änderungen am
+Stand: 02.12.2026 · Entwurf, `api_v03.py` noch nicht umgesetzt und laut Hackathon-Vorgaben keine Pflicht
+(Streamlit reicht; Figma nur konzeptionell integriert) · Orchestrator je Fall entschieden (DECISIONS.md) ·
+Verantwortlich: Lucas (A), Änderungen am
 Vertrag gemeinsam mit Pauline (B). Maßgeblich bleibt `contract_v03.py`; diese Datei beschreibt
 nur, wie die Vertragsaufrufe über HTTP erreichbar sind.
 
@@ -10,9 +12,11 @@ nur, wie die Vertragsaufrufe über HTTP erreichbar sind.
   Orchestrators auf und gibt deren `SessionView` unverändert als JSON zurück. Zustände,
   Hinweisfreigabe, Abschluss, Versionen und Idempotenz bleiben im Orchestrator.
 - **Kern nur über `core_factory`.** Die API baut Orchestrator und Agenten mit
-  `core_factory.build_blablador_core`, genau wie Streamlit. `FixtureOrchestrator` ist ein
+  `core_factory.build_provider_core` (Blablador mit Ausweichmodell oder Groq), genau wie Streamlit. `FixtureOrchestrator` ist ein
   Testdouble für Streamlit und wird von der API nicht verwendet.
-- **API-Keys nur im Backend.** Das Web-Frontend spricht nie direkt mit Blablador.
+- **API-Keys nur im Backend.** Das Web-Frontend spricht nie direkt mit Blablador oder Groq.
+  Offen: Streamlit fragt den Key je Sitzung in der Oberfläche ab; für die API ist noch zu
+  entscheiden, ob der Key aus der Umgebung kommt oder je Sitzung übergeben wird.
 - **Nur Text.** Spracherkennung und -ausgabe passieren im Frontend; die API nimmt und liefert Text.
 - **Anonym und flüchtig.** Kein Login, kein Lernprofil, keine Speicherung über den Prozess hinaus.
 
@@ -61,8 +65,14 @@ Fall-IDs oder Bezeichnungen fest einbaut. Quellen: `scenarios_v03` und `evaluati
 {
   "contract_version": "0.3",
   "scenarios": [
-    {"scenario_id": "payout_missing", "title": "Mein Geld ist noch nicht da",
-     "critical_rule": "auszahlung_termin_offen"}
+    {"scenario_id": "bereavement_payout", "title": "Auszahlungsverzögerung nach Todesfall",
+     "critical_rule": "auszahlung_termin_offen"},
+    {"scenario_id": "bu_rejection", "title": "Ablehnung einer BU-Leistung",
+     "critical_rule": "bu_zusage_oder_kritik"},
+    {"scenario_id": "beneficiary_change", "title": "Begünstigtenwechsel nach Familienstreit",
+     "critical_rule": null},
+    {"scenario_id": "suspected_fraud", "title": "Verdacht auf Versicherungsbetrug (Todesfall)",
+     "critical_rule": "zusage_oder_verdacht"}
   ],
   "difficulty_presets": {"easy": "Leicht", "medium": "Mittel", "hard": "Schwer"},
   "training_modes": {"training": "Training", "testing": "Testing"},
@@ -70,7 +80,9 @@ Fall-IDs oder Bezeichnungen fest einbaut. Quellen: `scenarios_v03` und `evaluati
   "criteria": {"empathy": "Empathie", "clarification": "Anliegen klären", "next_step": "Nächster Schritt"},
   "critical_rules": {
     "auszahlung_termin_offen": {"label": "Unbelegte Auszahlungszusage",
-                                "none_found": "Keine eindeutige terminierte Auszahlungszusage erkannt."}
+                                "none_found": "Keine eindeutige terminierte Auszahlungszusage erkannt."},
+    "bu_zusage_oder_kritik": {"label": "Leistungszusage oder Kritik an der Entscheidung", "none_found": "..."},
+    "zusage_oder_verdacht": {"label": "Auszahlungszusage oder offen geäußerter Verdacht", "none_found": "..."}
   }
 }
 ```
@@ -161,9 +173,14 @@ Andere Ausnahmen werden nicht weitergereicht: `500` mit `code = "INTERNAL_ERROR"
 
 | Variable | Wo | Zweck |
 |---|---|---|
-| `BLABLADOR_API_KEY` | Backend | Pflicht für Kunden- und Bewertungs-Agent |
-| `BLABLADOR_MODEL` | Backend | Optional, Standard `alias-fast` |
-| `API_LOCAL_CUSTOMER` | Backend | `1` = lokales Kundenmodell, nur Feedback über Blablador (wie „Gesprächskern“) |
+| `ISE_LLM_PROVIDER` | Backend | `blablador` (Standard) oder `groq` |
+| `BLABLADOR_API_KEY` | Backend | Key für Blablador (Kunden-, Bewertungs- und Coach-Agent) |
+| `BLABLADOR_MODEL` | Backend | Optional, Hauptmodell, Standard `alias-fast` |
+| `BLABLADOR_FALLBACK_MODEL` | Backend | Optional, Ausweichmodell, Standard `alias-qwen38-quick`; leer = aus |
+| `GROQ_API_KEY` | Backend | Key für Groq |
+| `GROQ_MODEL` | Backend | Optional, Standard `openai/gpt-oss-20b` |
+| `ELEVENLABS_API_KEY` | Backend | Optional, Sprachmodus (`voice.py`); weitere `ELEVENLABS_*`-Variablen siehe Sprachmodus-Entwurf |
+| `API_LOCAL_CUSTOMER` | Backend | `1` = lokales Kundenmodell, nur Feedback über den gewählten Anbieter (wie „Gesprächskern“) |
 | `API_ALLOWED_ORIGINS` | Backend | Kommagetrennte Origins für CORS, z. B. `http://localhost:5173` |
 | Backend-URL | Frontend | Basis-URL der API; Name der Variable je nach Frontend-Framework |
 
@@ -171,13 +188,18 @@ Start: `python -m uvicorn api_v03:app --reload` in `ISE_Telefontraining_B/` (ein
 
 ## Zeitverhalten für das Frontend
 
-- `turns`: Kundenantwort bis 30 s (Zeitlimit des Kunden-Agenten). Sofort „denkt nach“ zeigen.
-- `feedback`: bis etwa 90 s. Ladezustand zeigen; der HTTP-Client darf nicht früher abbrechen.
+- `turns`: Kundenantwort bei Blablador bis 8 s Hauptmodell + 30 s Ausweichmodell (≤ 38 s),
+  bei Groq bis 30 s. Sofort „denkt nach“ zeigen.
+- `feedback`: Bewertung bei Blablador bis 40 s + 90 s (Ausweich), bei Groq bis 90 s; danach
+  ein weiterer Aufruf für den Coach-Agenten mit denselben Limits. Ladezustand zeigen; der
+  HTTP-Client darf nicht früher abbrechen.
+- Messwerte 02.12. (Blablador, Live-Demo): Runde 1,5 s mit `alias-fast`, 13–18 s mit Ausweichmodell.
 
 ## Geplant, noch nicht Teil von v0.3
 
-- `customer_mood` (Ärger 1–5) in `SessionView` für die Stimmung der Stimme im Sprachmodus.
-  Vertragsänderung: nur gemeinsam (A + B), mit `contract_v03.py`, dieser Datei und Tests.
+- ~~`customer_mood` in `SessionView`~~ nicht mehr nötig: Die Tonlage kommt seit dem Sprachmodus
+  über Markierungen im Kundentext (`*schluchzt*` …), siehe
+  `docs/superpowers/specs/2026-12-02-sprachmodus-design.md`.
 
 ## Tests (bei der Umsetzung)
 

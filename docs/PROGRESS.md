@@ -1,8 +1,36 @@
 # Arbeitsstand
 
+## 02.12.2026 abends – Gesamtstand und nächste Schritte (Lucas, A)
+
+**Auf `main` (`a6cb251`):** vier Allianz-Fälle (Claudia, Richter, Heinrich, Engel) mit Fallakten,
+Fachfragen und Rubriken; drei LLM-Agenten (Kunde, Bewertung, Coach), deterministische Regie im
+Orchestrator; Blablador (mit Ausweichmodell) und Groq; Sprachmodus (ElevenLabs, noch nie live
+getestet); Streamlit mit Key-Eingabe. Tests auf `main`: 188/188 (Testadapter, ohne Netz).
+
+**Offene PRs:** #11 (Pauline) „Bewertung bei Richter und Engel absichern“.
+
+**Mit dem Team zu klären (noch keine Entscheidung):** Konsistenz der Modellantworten.
+- Befund: Python-Ebene ist konsistent (ein Fall je Sitzung, freigegebene Fakten bleiben, Hinweis
+  und Fachfrage nur einmal). Formulierung und Inhalt der Modellantworten sind nicht garantiert
+  gleich; es ist keine `temperature` gesetzt; Kundenantworten werden nicht auf erfundene Zahlen
+  geprüft (live einmal „Geld kommt noch diese Woche“).
+- Vorschläge: (1) niedrige `temperature` (Kunde/Coach ~0,3, Bewertung ~0,1), (2) Zahlenprüfung
+  der Kundenantworten gegen freigegebene Fakten und Verlauf, (3) Regressionstest „dieselbe Frage
+  dreimal“ für alle vier Fälle.
+
+**Nächste Schritte bis Abgabe Fr 04.12., 11:45:**
+1. Live-Test Text (Blablador/Groq): Richter und Engel glaubwürdig? Erkennt der Bewertungs-Agent
+   die Modellregeln? Passen die Coach-Tipps?
+2. ElevenLabs-Hörtest (Voice-ID, Tonlage-Anweisungen), Sprachmodus in Streamlit mit Mikrofon.
+3. Sprachmodus-Plan Aufgabe 4: Audiodateien für Testgespräche, README „So testen Sie“,
+   DECISIONS-Eintrag zum Sprachmodus (Markierungen statt `customer_mood`).
+4. Abgabepflichten: Autorenangaben im Code, Systeminfo-Skript aus ILIAS, Bildschirmvideo.
+5. `docs/API.md` am 02.12. auf Stand gebracht (Anbieter, Zeitverhalten, vier Fälle);
+   `api_v03.py` bleibt optional.
+
 ## 02.12.2026 – Lucas (A): Coach-Agent
 
-- Branch `person-a/coach-agent` (auf `main` 7cccb19): neu `coach_v03.py`
+- Gemergt über PR #12 (`a6cb251`), Branch `person-a/coach-agent`: neu `coach_v03.py`
   (Fokus, Coach-Aufruf, harte Prüfung, `evaluate_and_coach`), `contract_v03.Coaching` und
   `Feedback.coaching` (additiv), `validate_feedback` setzt `coaching: None`, `core_factory` nutzt die
   Coach-Pipeline, Streamlit-Abschnitt „Coach: Übungstipp“ (B-Datei, Review Pauline).
