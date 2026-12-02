@@ -6,6 +6,7 @@ weiter, ältere Importe bleiben gültig. API-Keys werden nur hier im Backend ver
 """
 
 import json
+import logging
 import os
 from http.client import HTTPException as HTTPProtokollfehler
 from typing import Protocol
@@ -13,6 +14,10 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 BLABLADOR_URL = "https://api.blablador.fz-juelich.de/v1/chat/completions"
+# Zuverlässiges Ausweichmodell (Messung 02.12.: 13–18 s je Runde, keine Ausfälle).
+FALLBACK_MODEL_DEFAULT = "alias-qwen38-quick"
+
+_log = logging.getLogger(__name__)
 
 
 class Modellfehler(Exception):
@@ -32,9 +37,10 @@ class Modell(Protocol):
 class Blablador:
     """Kleiner Client für den OpenAI-kompatiblen Chat-Completions-Endpunkt."""
 
-    def __init__(self, api_key: str, *, timeout: float = 25):
+    def __init__(self, api_key: str, *, timeout: float = 25, model: str | None = None):
         self.api_key = api_key
-        self.modellname = os.environ.get("BLABLADOR_MODEL", "alias-fast")
+        # Ausdrücklich gewähltes Modell (z. B. Ausweichmodell) vor der Umgebungsvariablen.
+        self.modellname = model or os.environ.get("BLABLADOR_MODEL", "alias-fast")
         self.timeout = timeout
 
     def antwort(self, rolle: str, auftrag: str, daten: dict) -> str:
@@ -68,3 +74,35 @@ class Blablador:
         if not isinstance(ergebnis, str) or not ergebnis.strip():
             raise Modellausgabefehler(f"Blablador hat für {rolle} keine Textantwort geliefert.")
         return ergebnis
+
+
+# --- Ausweichmodell (Autor: Lucas (A)) ---
+# Messung am 02.12.: alias-fast antwortet meist in ~1,5 s, bleibt aber bei einzelnen
+# Anfragen hängen. Deshalb erst das schnelle Hauptmodell mit kurzem Zeitlimit, bei einem
+# Modellfehler genau einmal das zuverlässige Ausweichmodell. Entwurf:
+# docs/superpowers/specs/2026-12-02-ausweichmodell-design.md
+
+class FallbackModel:
+    """Fragt das Hauptmodell und weicht bei einem Modellfehler einmal auf das Ausweichmodell aus."""
+
+    def __init__(self, primary: Modell, fallback: Modell):
+        self.primary = primary
+        self.fallback = fallback
+
+    def antwort(self, rolle: str, auftrag: str, daten: dict) -> str:
+        try:
+            return self.primary.antwort(rolle, auftrag, daten)
+        except Modellfehler as exc:
+            # Nur Rolle und Fehlerart protokollieren, nie Gesprächsdaten.
+            _log.warning("Ausweichmodell für %s nach %s", rolle, type(exc).__name__)
+            return self.fallback.antwort(rolle, auftrag, daten)
+
+
+def blablador_model(api_key: str, *, primary_timeout: float, fallback_timeout: float) -> Modell:
+    """Blablador mit Ausweichmodell aus BLABLADOR_FALLBACK_MODEL (leer oder gleich = ohne)."""
+    primary = Blablador(api_key, timeout=primary_timeout,
+                        model=os.environ.get("BLABLADOR_MODEL", "").strip() or None)
+    fallback_name = os.environ.get("BLABLADOR_FALLBACK_MODEL", FALLBACK_MODEL_DEFAULT).strip()
+    if not fallback_name or fallback_name == primary.modellname:
+        return primary
+    return FallbackModel(primary, Blablador(api_key, timeout=fallback_timeout, model=fallback_name))
