@@ -12,7 +12,8 @@ und öffnet danach http://localhost:5173 im Browser. Beenden: die Fenster „Bac
 **Modus:**
 - Ohne Modell-Key antwortet der Kunde lokal mit Beispieltexten; Feedback ist dann nicht verfügbar.
 - Mit `BLABLADOR_API_KEY` (oder `GROQ_API_KEY`) als Umgebungsvariable laufen Kunde und Feedback über das
-  Sprachmodell. Der Key bleibt im Backend und wird nie ins Repo geschrieben:
+  Sprachmodell (nur Groq-Key: die Startdatei setzt `ISE_LLM_PROVIDER=groq`). Der Key bleibt im Backend
+  und wird nie ins Repo geschrieben:
 
 ```powershell
 [Environment]::SetEnvironmentVariable("BLABLADOR_API_KEY", "DEIN_KEY", "User")

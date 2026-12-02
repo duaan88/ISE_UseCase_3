@@ -31,6 +31,8 @@ rem Modus: echtes Modell, wenn ein Key gesetzt ist; sonst lokaler Beispielkunde.
 set "LOCAL=1"
 if defined BLABLADOR_API_KEY set "LOCAL="
 if defined GROQ_API_KEY set "LOCAL="
+rem Nur Groq-Key vorhanden: Anbieter ausdruecklich auf Groq stellen (Standard ist Blablador).
+if not defined BLABLADOR_API_KEY if defined GROQ_API_KEY if not defined ISE_LLM_PROVIDER set "ISE_LLM_PROVIDER=groq"
 if defined LOCAL (
   echo Kein Modell-Key gefunden: Kunde antwortet lokal, Feedback nicht verfuegbar.
   start "Backend" /d "%~dp0ISE_Telefontraining_B" cmd /k "set API_LOCAL_CUSTOMER=1&& python -m uvicorn api_v03:app --port 8000"
