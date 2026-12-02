@@ -1,5 +1,15 @@
 # Arbeitsstand
 
+## 01.12.2026 – PR #4: Zwei Klarstellungen zum API-Entwurf
+
+- Lokal auf `fix/pr4-api-klarstellungen` (Basis `11aa98f`): [API.md](API.md) beschreibt den
+  Unterschied zwischen Transportwiederholung und neuem Bewertungsversuch nach `failed`.
+  Die Bereinigung der HTTP-Sitzungszuordnung ist als Vorschlag in [DECISIONS.md](DECISIONS.md) festgehalten.
+- Nächster Schritt für A und B: Entwurf im PR abstimmen. Lucas übernimmt die beschriebenen
+  API-Tests bei der Implementierung. Pauline nutzt beim Frontend dieselben Retry-Regeln.
+- Anwendungstests: 0 geplant / 0 ausgeführt / 0 bestanden für diese reine Dokumentationsänderung.
+  Die API-Testfälle sind in der Spezifikation für die Umsetzung geplant.
+
 ## 01.12.2026 – Lucas (A): Architekturreview und Aufräumen, Teil 1
 
 **Erledigt**

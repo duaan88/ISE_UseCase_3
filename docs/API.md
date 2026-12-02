@@ -24,8 +24,14 @@ nur, wie die Vertragsaufrufe über HTTP erreichbar sind.
 - Die API merkt sich `session_id` → `scenario_id`, um Folgeaufrufe an den richtigen
   Orchestrator weiterzugeben. Unbekannte `session_id` → `SESSION_NOT_FOUND`.
 - Sitzungen liegen im Speicher eines Prozesses. Die API daher **mit genau einem Worker**
-  starten. Nach 30 Minuten ohne Aktivität verwirft der Orchestrator die Sitzung
-  (`SESSION_NOT_FOUND`).
+  starten. Der Orchestrator entscheidet über den Ablauf nach 30 Minuten ohne Aktivität.
+  `get_session` verlängert diese Frist nicht.
+- Nach erfolgreichem `discard_session` oder einem `SESSION_NOT_FOUND` des Orchestrators
+  entfernt die API den Routing-Eintrag. Ein interner Abgleich im Hintergrund prüft etwa
+  einmal pro Minute die übrigen Zuordnungen mit `get_session` und entfernt Einträge, für
+  die der Orchestrator `SESSION_NOT_FOUND` liefert. So werden auch verlassene Sitzungen
+  bereinigt, wenn kein weiterer HTTP-Aufruf für sie eingeht. Die API führt keine eigene
+  Ablaufuhr. Der Abgleich hält während der Kernaufrufe keine Sperre auf der Routing-Tabelle.
 - Bekannte Grenze: Wird dieselbe `request_id` für einen Start mit **anderem Fall**
   wiederverwendet, landet sie bei einem anderen Orchestrator und erzeugt eine neue Sitzung
   statt `VALIDATION_ERROR`. Das Frontend erzeugt für jeden neuen Start eine neue `request_id`.
@@ -110,19 +116,20 @@ Originalzitat `quote` und `assisted`.
 
 ## Versionen und `request_id`
 
-Jede ändernde Aktion trägt `expected_version` (aus der zuletzt erhaltenen `SessionView`) und
-eine `request_id` (1–160 Zeichen, z. B. UUID). Regeln für den Client, wie in
-`streamlit_app.act`:
+`turns`, `end` und `feedback` erwarten `expected_version` aus der zuletzt erhaltenen
+`SessionView` und eine `request_id` (1–160 Zeichen, z. B. UUID). Für jede neue Nutzeraktion
+erzeugt der Client eine neue ID. Der Start erwartet nur `request_id`.
 
-1. Für eine neue Nutzeraktion eine neue `request_id` erzeugen.
-2. Schlägt der Aufruf fehl (Netzwerk, Timeout, `retryable = true`), **dieselbe** Aktion mit
-   **derselben** `request_id` und derselben `expected_version` wiederholen. Der Orchestrator
-   erkennt die Wiederholung und führt sie höchstens einmal aus.
-3. Nach Erfolg, nach `VERSION_CONFLICT` und nach `SESSION_NOT_FOUND` die `request_id`
-   verwerfen. Nach einem Fehler beim Feedback ebenfalls, weil der Fehlschlag die Version erhöht.
-4. Bei `VERSION_CONFLICT` die mitgelieferte `current`-Ansicht übernehmen und den Nutzer neu
-   entscheiden lassen.
-5. Dieselbe `request_id` für eine andere Aktion → `VALIDATION_ERROR`.
+| Situation | Verhalten des Clients |
+|---|---|
+| Keine verwertbare Antwort (Netzwerkfehler oder HTTP-Timeout) | Identischen Request mit derselben `request_id` und gegebenenfalls derselben `expected_version` wiederholen. Bei Feedback `running` per `GET` weiter abfragen. Liefert der wiederholte Request oder `GET` den Status `failed`, gilt die Regel für bestätigte Feedbackfehler. |
+| Bestätigter Modellfehler bei `turns` (`retryable = true`) | Identischen Beitrag mit derselben `request_id` und derselben `expected_version` erneut senden. Der fehlgeschlagene Zug hat weder Verlauf noch Version geändert. |
+| Bestätigter Feedbackfehler (`current.feedback_status = failed`) | `current` übernehmen. Für einen neuen Bewertungsversuch eine **neue `request_id`** und `current.version` als `expected_version` senden. Der Abschluss-Snapshot bleibt derselbe. Eine Wiederholung mit der ursprünglichen ID und Version liefert nur die aktuelle Sicht auf den bereits verarbeiteten Request. |
+| `VERSION_CONFLICT` oder `SESSION_NOT_FOUND` | Die bisherige ID verwerfen. Bei Konflikt `current` übernehmen und den Nutzer neu entscheiden lassen, bei fehlender Sitzung zum Start zurückkehren. |
+
+Nach Erfolg wird die ID für diese Nutzeraktion abgeschlossen. Wird eine bereits benutzte ID
+im selben Geltungsbereich mit anderem Inhalt oder anderer Version gesendet, folgt
+`VALIDATION_ERROR`. Für Starts über unterschiedliche Fälle gilt die oben genannte Grenze.
 
 ## Fehler
 
@@ -142,8 +149,8 @@ Alle Fehler kommen als `SessionError` aus dem Kern und werden so ausgeliefert:
 | `SESSION_NOT_FOUND` | 404 | Sitzung verworfen oder abgelaufen | Zurück zum Start, „Neue Übung“ |
 | `VERSION_CONFLICT` | 409 | Sitzung wurde inzwischen geändert | `current` übernehmen |
 | `INVALID_STATE` | 409 | Aktion im aktuellen Zustand nicht erlaubt | `current` übernehmen, Meldung |
-| `MODEL_UNAVAILABLE` | 503 | Modell nicht erreichbar | „Erneut versuchen“ (gleiche `request_id`) |
-| `MODEL_OUTPUT_INVALID` | 502 | Modellantwort unbrauchbar | „Erneut versuchen“ |
+| `MODEL_UNAVAILABLE` | 503 | Modell nicht erreichbar | „Erneut versuchen“ gemäß der Regel für `turns` oder `feedback` |
+| `MODEL_OUTPUT_INVALID` | 502 | Modellantwort unbrauchbar | „Erneut versuchen“ gemäß der Regel für `turns` oder `feedback` |
 
 Andere Ausnahmen werden nicht weitergereicht: `500` mit `code = "INTERNAL_ERROR"`,
 `retryable = false`, ohne technische Details. Request-Validierung durch FastAPI
@@ -177,3 +184,10 @@ Start: `python -m uvicorn api_v03:app --reload` in `ISE_Telefontraining_B/` (ein
 Erfolgsfall, jede Fehlerzeile der Tabelle oben, Wiederholung mit gleicher `request_id`,
 `VERSION_CONFLICT` mit `current`, und ein vollständiger Ablauf Start → Runden → Beenden →
 Feedback → Verwerfen.
+
+- Feedbackfehler mit Testadapter auslösen. Derselbe Request liefert `failed` ohne weiteren
+  Modellaufruf. Eine neue ID mit `current.version` führt zu genau einem neuen Aufruf mit
+  derselben `snapshot_version`. Einen überlappenden Wiederholungsaufruf bei `running` prüfen.
+- Routing-Einträge nach Verwerfen, nach `SESSION_NOT_FOUND` bei einem Folgeaufruf und nach
+  dem internen Abgleich einer verlassenen Sitzung prüfen. Mit der injizierbaren Uhr des
+  Orchestrators nachweisen, dass der Abgleich aktive Zuordnungen erhält und die Frist nicht verlängert.

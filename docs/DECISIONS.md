@@ -2,6 +2,14 @@
 
 Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
 
+## 01.12.2026 – Entwurf: Lebensdauer der HTTP-Sitzungszuordnung
+**Vorschlag für A + B:** Die API entfernt Routing-Einträge nach Verwerfen und bei
+`SESSION_NOT_FOUND`. Ein interner Abgleich bereinigt zusätzlich verlassene Sitzungen.
+**Begründung:** `cleanup_expired` liefert nur eine Anzahl. Über `get_session` kann die
+API die betroffenen IDs erkennen, ohne die Inaktivitätsfrist zu verlängern.
+**Folgen:** Der Orchestrator bleibt für den Ablauf maßgeblich. Umsetzung und Tests stehen
+in [API.md](API.md).
+
 ## 01.12.2026 – Jede Person nutzt ihren eigenen Blablador-Key
 **Entscheidung:** Kein gemeinsamer Key, keine Ablage im Repo (auch nicht verschlüsselt).
 Jede Person setzt lokal ihre eigene Umgebungsvariable `BLABLADOR_API_KEY`.
