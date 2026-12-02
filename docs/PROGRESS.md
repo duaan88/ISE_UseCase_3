@@ -1,10 +1,20 @@
 # Arbeitsstand
 
-## 02.12.2026 – Folgekorrektur zur Bewertung für Richter und Engel vorbereitet
+## 02.12.2026 – PR #11 mit dem Coach-Agenten abgeglichen
 
-- Auf `person-b/pr9-bewertung` verlangt der Bewertungs-Agent für beide Modellregeln ein Feld `critical_findings`. Eine ausdrücklich leere Liste ist zulässig. Fehlt das Feld, kann Streamlit das Feedback erneut anfordern. Die Rubriken `richter-bu-0.2` und `engel-pruefung-0.2` präzisieren, was im Text belegt werden kann und welche Erklärung oder Weiterleitung noch keine Zusage ist. Die Folgekorrektur ist mit `main` nach dem Merge von PR #9 (`7cccb19`) abgeglichen.
-- Tests geplant / ausgeführt / bestanden: 175 / 175 / 175 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieter). Für beide neuen Fälle und beide Anbieter ist der Übergang vom unvollständigen Bericht zum erfolgreichen erneuten Abruf geprüft.
-- Offen für A und B: die Bewertungskorrektur per Folge-PR nach `main` übernehmen und die [kritischen Modellbefunde live prüfen](ABNAHME.md#kritische-modellbefunde-bei-richter-und-engel). Lucas prüft die zu breiten Fragemuster für Claudias Hausrate und Angaben zu Heinrichs Enkelin. Der separate Branch `person-b/feedback-absichern` für Claudia und die deutsche Ausgabe steht ebenfalls zur Live-Abnahme an.
+- Auf `person-b/pr9-bewertung` verlangt der Bewertungs-Agent für Richter und Engel das Feld `critical_findings`. Eine ausdrücklich leere Liste ist zulässig. Fehlt das Feld, kann Streamlit das Feedback erneut anfordern. Die Rubriken `richter-bu-0.2` und `engel-pruefung-0.2` präzisieren, was im Text belegt werden kann und welche Erklärung oder Weiterleitung noch keine Zusage ist.
+- PR #11 ist mit `main` (`a6cb251`, Coach-Agent aus PR #12) abgeglichen. Der Testbericht für den Coach enthält eine ausdrücklich leere Befundliste. Die Auswertung des Pflichtfelds sowie die Coach-Pipeline behalten ihre bisherige Logik.
+- Tests geplant / ausgeführt / bestanden: 188 / 188 / 188 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieter). Offen für A und B: [kritische Modellbefunde und Coach-Tipps live prüfen](ABNAHME.md#kritische-modellbefunde-bei-richter-und-engel). Die Prüfung der Fragemuster für Claudia und Heinrich sowie die Arbeiten auf `person-b/feedback-absichern` sind separate Aufgaben.
+
+## 02.12.2026 – Lucas (A): Coach-Agent
+
+- Branch `person-a/coach-agent` (auf `main` 7cccb19): neu `coach_v03.py`
+  (Fokus, Coach-Aufruf, harte Prüfung, `evaluate_and_coach`), `contract_v03.Coaching` und
+  `Feedback.coaching` (additiv), `validate_feedback` setzt `coaching: None`, `core_factory` nutzt die
+  Coach-Pipeline, Streamlit-Abschnitt „Coach: Übungstipp“ (B-Datei, Review Pauline).
+- Tests (Testadapter, ohne Netz): geplant gesamte Suite; vorher 175/175; nachher 188/188
+  (12 in `test_coach_v03.py`, 1 Streamlit-Test; `test_core_factory` auf `evaluation_model` angepasst).
+- Offen: Live-Test der Coach-Tipps; Coach während des Gesprächs nicht umgesetzt.
 
 ## 02.12.2026 – Lucas (A): Szenarien Thomas Richter und Markus Engel
 
