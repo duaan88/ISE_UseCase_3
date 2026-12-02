@@ -77,6 +77,32 @@ def apply_recording(state, audio):
     return None
 
 
+def model_api_key(state, provider):
+    """Merkt sich den Modellzugang getrennt vom Widget und von der Übung."""
+    keys = state.setdefault("model_api_keys", {})
+    provider_id = provider.key_env
+    saved = keys.get(provider_id, "")
+    editing = state.get("editing_api_key") == provider_id
+    if saved and not editing:
+        st.caption("API-Key für diese App-Sitzung gespeichert.")
+        if st.button("API-Key ändern"):
+            state.editing_api_key = provider_id
+            st.rerun()
+        return saved
+
+    entered = st.text_input("Neuer API-Key" if editing else "API-Key",
+                            type="password", key=f"input_{provider_id}").strip()
+    if entered:
+        keys[provider_id] = entered
+        state.pop("editing_api_key", None)
+        st.rerun()
+    st.caption("Gib deinen API-Key ein und bestätige mit Enter.")
+    if editing and st.button("Änderung abbrechen"):
+        state.pop("editing_api_key", None)
+        st.rerun()
+    return ""
+
+
 def start_form(state):
     has_core = all(importlib.util.find_spec(name) for name in CORE_MODULES)
     modes = ["Testgespräch"]
@@ -95,12 +121,13 @@ def start_form(state):
         st.caption("Feste Kundenantworten und nachgebildete Bewertung. Es werden keine Modellanfragen gesendet.")
     else:
         providers = {provider.provider_name: provider for provider in (Blablador, Groq)}
-        provider = providers[st.selectbox("Modellanbieter", providers, key="model_provider")]
-        # Eigener Widget-Schlüssel pro Anbieter, damit ein Wechsel keinen fremden Key übernimmt.
-        key = st.text_input("API-Key", type="password", key=f"input_{provider.key_env}").strip()
+        last_provider = state.get("last_model_provider", "Blablador")
+        selected = st.selectbox("Modellanbieter", providers, index=list(providers).index(last_provider),
+                                key="model_provider")
+        state.last_model_provider = selected
+        provider = providers[selected]
+        key = model_api_key(state, provider)
         can_start = bool(key)
-        if not can_start:
-            st.caption("Gib deinen API-Key ein und bestätige mit Enter.")
         options = scenario_options(demo_only=True)
         scenario_id = st.selectbox("Übungsfall", list(options), format_func=options.__getitem__)
         title = options[scenario_id]
@@ -313,7 +340,8 @@ def main():
     st.caption("Anonyme Textübung mit fiktiven Fällen · kein Lernprofil")
     state = st.session_state
     if state.pop("reset_draft", False):
-        state.pop("draft", None)
+        # Den leeren Wert beim nächsten Rendern ausdrücklich an das Formular senden.
+        state["draft"] = ""
     if error := state.pop("error", None):
         st.error(error)
     if "view" in state:

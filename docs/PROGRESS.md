@@ -1,5 +1,11 @@
 # Arbeitsstand
 
+## 02.12.2026 – API-Key und Antwortfeld in Streamlit
+
+- Auf `person-b/streamlit-sitzung` hält Streamlit den Modell-Key je Anbieter im Arbeitsspeicher der App-Sitzung und erlaubt den Wechsel über „API-Key ändern“. Nach erfolgreichem Senden leert sich das Antwortfeld. Bei einem wiederholbaren Sendefehler bleibt der Entwurf erhalten.
+- Tests geplant / ausgeführt / bestanden: 152 / 152 / 152, 0 übersprungen (Streamlit AppTest und lokale Testadapter, ohne echte Anbieteraufrufe). Geprüft sind Wiederverwendung des Keys, Anbietertrennung, Key-Wechsel sowie das Antwortfeld nach Erfolg und nach Timeout.
+- Die [Live-Rückmeldung](ABNAHME.md#nachtest-auf-dem-zusammengeführten-stand) zu Claudia und Heinrich ist dokumentiert. Für A und B bleiben die Rollenperspektive bei Claudia, Rückruffrist statt Auszahlungsfrist im Feedback und durchgehend deutsches Feedback zur fachlichen Nachprüfung offen.
+
 ## 02.12.2026 – Integrationsbranch mit main abgeglichen
 
 - `person-b/integration-text-sprache` enthält die Fallkarten und Bewertungsrubriken aus PR #5, die Streamlit-Key-Eingabe und Groq sowie den Sprachmodus und das Blablador-Ausweichmodell aus `main` (`302c59a`, PR #6 und #7). Bei Blablador bleibt das Ausweichmodell aktiv, Groq nutzt nur Groq. Der Orchestrator-Vertrag bleibt v0.3.
