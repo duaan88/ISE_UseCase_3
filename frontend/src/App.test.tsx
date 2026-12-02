@@ -6,6 +6,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { LEARNING_PROFILE_KEY } from './state/useLearningProfile'
 
 const OPTIONS = {
   contract_version: '0.3',
@@ -42,6 +43,7 @@ let calls: { url: string; body: Record<string, unknown> | null }[]
 
 beforeEach(() => {
   calls = []
+  localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
     calls.push({ url, body: init.body ? JSON.parse(String(init.body)) : null })
     if (url.endsWith('/options')) return new Response(JSON.stringify(OPTIONS), { status: 200 })
@@ -95,6 +97,7 @@ describe('App', () => {
     const ops = calls.map((c) => c.url.split('/').pop())
     expect(ops).toEqual(['options', 'sessions', 'turns', 'end', 'feedback'])
     expect(calls[3].body).toMatchObject({ action: 'finish', expected_version: 2 })
+    expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Gesamtfeedback' }))
     expect(await screen.findByRole('heading', { name: '1 bewertete Übung' })).toBeTruthy()
@@ -123,6 +126,51 @@ describe('App', () => {
     await user.click(await screen.findByRole('button', { name: 'Gesamtfeedback' }))
     expect(screen.getByText('Noch keine bewertete Übung in diesem Besuch.')).toBeTruthy()
     expect(calls.some(({ url }) => url.endsWith('/overall-feedback'))).toBe(false)
+  })
+
+  it('speichert nach Zustimmung nur Kriterien, lädt das Profil neu und löscht es auf Wunsch', async () => {
+    const endView = sessionView({ version: 3, status: 'completed', snapshot_version: 3, end_reason: 'user_finished' })
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/turns')) return [200, sessionView({ version: 2 })]
+      if (url.endsWith('/end')) return [200, endView]
+      if (url.endsWith('/feedback')) return [200, { ...endView, version: 4, feedback_status: 'ready', feedback: FEEDBACK }]
+      if (url.endsWith('/overall-feedback')) return [200, {
+        total: 1, by_mode: { training: 1, testing: 0 }, criteria: {}, strengths: [], focus: 'empathy',
+      }]
+      return [500, undefined]
+    }
+    const user = userEvent.setup()
+    const first = render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Lernprofil' }))
+    expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Zustimmen und Lernprofil aktivieren' }))
+    expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBe('[]')
+    await user.click(screen.getByRole('button', { name: 'Zurück zu den Szenarien' }))
+    await user.click(await screen.findByRole('button', { name: /Auszahlungsverzögerung/ }))
+    await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
+    await screen.findByText('„Meier hier.“')
+    await user.type(screen.getByLabelText('Deine Antwort'), 'Mein Beileid')
+    await user.click(screen.getByRole('button', { name: 'Senden' }))
+    await user.click(await screen.findByRole('button', { name: 'Beenden' }))
+    await user.click(screen.getByRole('button', { name: 'Beenden & Feedback erhalten' }))
+    await screen.findByText('Gut gemacht!')
+    const rated = [{ training_mode: 'training', criteria: { empathy: 'Gezeigt' } }]
+    expect(JSON.parse(localStorage.getItem(LEARNING_PROFILE_KEY) ?? 'null')).toEqual(rated)
+    first.unmount()
+
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Lernprofil' }))
+    expect(await screen.findByRole('heading', { name: '1 bewertete Übung' })).toBeTruthy()
+    expect(calls.at(-1)?.body).toEqual({ exercises: rated })
+    await user.click(screen.getByRole('button', { name: 'Lernprofil löschen' }))
+    await user.click(screen.getByRole('button', { name: 'Abbrechen' }))
+    expect(localStorage.getItem(LEARNING_PROFILE_KEY)).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Lernprofil löschen' }))
+    await user.click(screen.getByRole('button', { name: 'Profil und Daten löschen' }))
+    expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBeNull()
+    expect(screen.queryByRole('heading', { name: '1 bewertete Übung' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Zustimmen und Lernprofil aktivieren' })).toBeTruthy()
   })
 
   it('wiederholt eine fehlgeschlagene Runde mit derselben request_id', async () => {

@@ -6,9 +6,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiClient, ApiError } from '../api/client'
 import type { ErrorCode, Options, RatedExercise, SessionView, TrainingMode } from '../api/types'
+import { useLearningProfile } from './useLearningProfile'
 import { keepPendingAfter, newRequestId, requestIdFor, signatureOf, type PendingAction } from './requests'
 
-export type Screen = 'select' | 'briefing' | 'session' | 'overall'
+export type Screen = 'select' | 'briefing' | 'session' | 'overall' | 'profile'
 export type Operation = 'start' | 'turn' | 'end' | 'feedback'
 
 export interface Selection {
@@ -34,6 +35,9 @@ export function useTraining(api: ApiClient) {
   const [view, setViewState] = useState<SessionView | null>(null)
   // Nur Kriterien und Stufen dieses Besuchs behalten. Die Sitzungs-ID verhindert Doppelzählung.
   const [ratedExercises, setRatedExercises] = useState<ReadonlyMap<string, RatedExercise>>(new Map())
+  const seenRatings = useRef(new Set<string>())
+  const profile = useLearningProfile()
+  const { record } = profile
   const [busy, setBusy] = useState<Operation | null>(null)
   const [error, setError] = useState<UiError | null>(null)
   const [startedAt, setStartedAt] = useState<number | null>(null)
@@ -48,17 +52,19 @@ export function useTraining(api: ApiClient) {
     viewRef.current = next
     setViewState(next)
     if (next?.status === 'completed' && next.feedback_status === 'ready'
-      && next.feedback && next.feedback.snapshot_version === next.snapshot_version && next.feedback.criteria.length) {
+      && next.feedback && next.feedback.snapshot_version === next.snapshot_version && next.feedback.criteria.length
+      && !seenRatings.current.has(next.session_id)) {
+      seenRatings.current.add(next.session_id)
       const exercise = {
         training_mode: next.training_mode,
         criteria: Object.fromEntries(next.feedback.criteria.map(({ criterion_id, level }) => [criterion_id, level])),
       }
-      setRatedExercises((previous) => previous.has(next.session_id)
-        ? previous : new Map(previous).set(next.session_id, exercise))
+      setRatedExercises((previous) => new Map(previous).set(next.session_id, exercise))
+      record(exercise)
     }
     // Gesprächsdauer nur für die Anzeige: Ende merken, sobald der Orchestrator das Gespräch schließt.
     if (next && next.status !== 'active') setEndedAt((prev) => prev ?? Date.now())
-  }, [])
+  }, [record])
 
   // Auswahl und Anzeigenamen einmal laden (GET /options).
   const loadOptions = useCallback(async () => {
@@ -217,12 +223,13 @@ export function useTraining(api: ApiClient) {
   }, [])
 
   const openOverall = () => setScreen('overall')
+  const openProfile = () => setScreen('profile')
   const closeOverall = () => setScreen(viewRef.current?.feedback_status === 'ready' ? 'session' : 'select')
 
   return {
-    options, screen, selection, view, busy, error, startedAt, endedAt, ratedExercises,
+    options, screen, selection, view, busy, error, startedAt, endedAt, ratedExercises, profile,
     chooseScenario, setPreset, setMode, start, sendTurn, finish, abort, requestFeedback,
-    retry, newExercise, repeatExercise, backToSelect, openOverall, closeOverall, dismissError: () => setError(null),
+    retry, newExercise, repeatExercise, backToSelect, openOverall, openProfile, closeOverall, dismissError: () => setError(null),
   }
 }
 

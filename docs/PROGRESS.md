@@ -1,5 +1,30 @@
 # Arbeitsstand
 
+## 02.12.2026 – Pauline (B): Freiwilliges Lernprofil und Abgleich zur Web-Abnahme
+
+- `person-b/webapp-lernprofil` baut auf dem Gesamtfeedback (`55f1ede`) auf. In der
+  Szenarioauswahl lässt sich das Lernprofil freiwillig aktivieren, nach einem Neustart öffnen
+  und samt Einwilligung löschen. Die Web-App nutzt dafür den vorhandenen Endpunkt für
+  Gesamtfeedback. Details zum Browser-Speicher in [DECISIONS.md](DECISIONS.md).
+- Im Gesamtfeedback und im Lernprofil steht, wie sich Übungsfokus und Stärken ergeben.
+  Die versionierte Fallrubrik in `wissen/synthetisch_v03.json` operationalisiert Empathie,
+  Anliegenklärung und nächsten Schritt. Die Einzelauswertung enthält Originalzitate der
+  Servicekraft. Schwierigkeit und emotionale Reaktion sind getrennt von der Bewertung.
+- Für A und B bei der Live-Abnahme: Bei Claudia in derselben Schwierigkeit offene Klärungsfrage,
+  konkrete empathische Anerkennung und Abwiegeln vergleichen. Die Regie führt Ärger und
+  Vertrauen getrennt; Klärung kann Vertrauen erhöhen, obwohl Ärger gleich bleibt. Aktuell
+  arbeiten die Regeln mit Formulierungsmustern. „Sie müssen eben warten“ wurde im
+  Regeltest beispielsweise nicht als Abwiegeln erkannt. Sorge oder Trauer sind kein separater
+  dynamischer Zustand und die Wirkung im Kundentext hängt noch vom Modell ab.
+- Gemeinsam zu prüfen: Übung ohne Lernprofil bewerten, Lernprofil aktivieren, danach eine
+  Übung bewerten und die Seite neu laden. Lernprofil muss die neue Bewertung noch zeigen,
+  Gesamtfeedback startet leer. Nach Löschen ist das Profil leer und wieder deaktiviert.
+  Der Orchestrator- und Sitzungsvertrag ist unverändert. Mehrdimensionale Emotionsregeln
+  und die live hörbare bzw. lesbare Reaktion mit Person A abstimmen.
+- Tests geplant: Python-Suite und Web-App-Abläufe. Ausgeführt und bestanden: 216 Python-Tests
+  mit Testadaptern, 12 Frontend-Tests mit simuliertem Backend, TypeScript-/Vite-Build.
+  Die Live-Abnahme mit Modellanbieter steht aus.
+
 ## 02.12.2026 – Pauline (B): Gesamtfeedback im Web-Frontend
 
 - Branch `person-b/webapp-gesamtfeedback` auf Basis von `main` (`c42dc76`). In der Fallauswahl und der Einzelauswertung führt „Gesamtfeedback“ zur Übersicht für den aktuellen Besuch.

@@ -21,7 +21,8 @@ export default function App() {
       {t.screen === 'select' && <SelectScreen t={t} />}
       {t.screen === 'briefing' && <BriefingScreen t={t} />}
       {t.screen === 'session' && <SessionScreen t={t} />}
-      {t.screen === 'overall' && <OverallFeedbackScreen api={api} t={t} />}
+      {(t.screen === 'overall' || t.screen === 'profile')
+        && <OverallFeedbackScreen key={t.screen} api={api} t={t} personal={t.screen === 'profile'} />}
     </>
   )
 }

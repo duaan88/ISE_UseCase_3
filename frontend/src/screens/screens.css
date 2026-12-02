@@ -24,7 +24,7 @@
 /* Filterleiste + Dropdown Schwierigkeit */
 .filterleiste { display: flex; justify-content: flex-end; }
 .filterleiste--aktionen { flex-wrap: wrap; gap: 12px; }
-.filterleiste--aktionen > .btn { margin-right: auto; }
+.filterleiste__auswertungen { display: flex; flex-wrap: wrap; gap: 12px; margin-right: auto; }
 
 .gesamtfeedback { margin: 0 auto; padding: 40px clamp(16px, 4vw, 48px) 28px; }
 .gesamtfeedback__karte { display: grid; gap: 12px; padding: 22px; min-width: 0; }

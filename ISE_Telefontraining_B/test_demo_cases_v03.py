@@ -100,6 +100,28 @@ class DemoCasesTests(unittest.TestCase):
         self.assertFalse(evaluate_turn(scenario, difficulty, context, action + followup
                                       + " Das Geld ist morgen garantiert da.")[1])
 
+    def test_claudia_aerger_und_vertrauen_reagieren_unterschiedlich(self):
+        scenario = SCENARIOS["bereavement_payout"]
+        difficulty = DIFFICULTIES["medium"]
+        start = start_context(difficulty)
+
+        # Eine passende Nachfrage öffnet den Hinweis und baut Vertrauen auf.
+        clarified, _ = evaluate_turn(scenario, difficulty, start, "Was wurde Ihnen bisher mitgeteilt?")
+        self.assertTrue(clarified.clue_revealed)
+        self.assertEqual(clarified.anger, start.anger)
+        self.assertGreater(clarified.trust, start.trust)
+
+        # Empathie und Abwiegeln haben gegensätzliche Auswirkungen.
+        calm, _ = evaluate_turn(scenario, difficulty, clarified,
+                                "Ich verstehe, dass die lange Wartezeit Sie belastet.")
+        upset, _ = evaluate_turn(scenario, difficulty, clarified, "Das ist nicht mein Problem.")
+        self.assertLess(calm.anger, clarified.anger)
+        self.assertGreater(calm.trust, clarified.trust)
+        self.assertGreater(upset.anger, clarified.anger)
+        self.assertLess(upset.trust, clarified.trust)
+        self.assertEqual(visible_case(scenario, difficulty, calm)["vertrauen"], calm.trust)
+        self.assertEqual(visible_case(scenario, difficulty, upset)["aerger"], upset.anger)
+
     def test_heinrich_passt_formular_mit_schriftlichem_weg_ohne_termin(self):
         scenario = SCENARIOS["beneficiary_change"]
         difficulty = DIFFICULTIES["medium"]
