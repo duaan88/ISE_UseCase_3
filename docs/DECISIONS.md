@@ -2,6 +2,18 @@
 
 Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
 
+## 02.12.2026 – Ausweichmodell `alias-fast` → `alias-qwen38-quick`
+**Entscheidung:** Jede Blablador-Anfrage (Kunde und Bewertung) versucht zuerst `alias-fast` mit
+kurzem Zeitlimit und weicht bei einem Modellfehler genau einmal auf `alias-qwen38-quick` aus
+(`llm_client.FallbackModel`, `blablador_model`). Zeitlimits: Kunde 8 s / 30 s, Bewertung
+40 s / 90 s (Bewertung vorläufig). Variable `BLABLADOR_FALLBACK_MODEL` (leer = aus).
+**Begründung:** Live-Messung 02.12.: `alias-fast` antwortet in ~1,5 s, bleibt aber bei einzelnen
+Anfragen über 120 s hängen; `alias-qwen38-quick` löste den Petra-Fall in 13–18 s je Runde ohne
+Ausfall und ohne erfundene Fakten; `alias-mistral-large` erreichte das Tokenlimit.
+**Folgen:** Keine Runde scheitert mehr nur an einem hängenden Hauptmodell. Derselbe Mechanismus
+kann den geforderten zweiten Modell-Anbieter einbinden. Entwurf:
+`docs/superpowers/specs/2026-12-02-ausweichmodell-design.md`.
+
 ## 01.12.2026 – Entwurf: Lebensdauer der HTTP-Sitzungszuordnung
 **Vorschlag für A + B:** Die API entfernt Routing-Einträge nach Verwerfen und bei
 `SESSION_NOT_FOUND`. Ein interner Abgleich bereinigt zusätzlich verlassene Sitzungen.
