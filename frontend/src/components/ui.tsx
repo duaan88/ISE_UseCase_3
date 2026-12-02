@@ -1,9 +1,10 @@
 // Basiskomponenten nach Figma v6: Hintergrund, schmale Navigation, Buttons, Chips, Glas-Panel, Dialog.
 // Nur Darstellung; keine Komponente ruft die API auf.
 
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import hintergrund from '../assets/figma/hintergrund-verlauf.svg'
 import iconTarget from '../assets/figma/icon-target.svg'
+import iconPhoneOffRed from '../assets/figma/icon-phone-off-red.svg'
 import iconGrid from '../assets/figma/icon-grid.svg'
 import logo from '../assets/figma/logo-allianz.svg'
 import './ui.css'
@@ -62,9 +63,10 @@ export function Panel({ children, className = '', as: Tag = 'section', ...rest }
 }
 
 /** Modaler Dialog auf Basis von <dialog>; Escape ruft `onClose`, falls vorhanden. */
-export function Dialog({ open, title, children, actions, onClose, image }:
-  { open: boolean; title: string; children?: ReactNode; actions: ReactNode; onClose?: () => void; image?: string }) {
+export function Dialog({ open, title, children, actions, onClose, image, tone }:
+  { open: boolean; title: string; children?: ReactNode; actions: ReactNode; onClose?: () => void; image?: string; tone?: 'danger' }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -73,10 +75,11 @@ export function Dialog({ open, title, children, actions, onClose, image }:
     if (!open && el.open) { if (el.close) el.close(); else el.removeAttribute('open') }
   }, [open])
   return (
-    <dialog ref={ref} className="dialog" aria-labelledby="dialog-titel"
+    <dialog ref={ref} className={`dialog${tone === 'danger' ? ' dialog--warnung' : ''}`} aria-labelledby={titleId}
       onCancel={(e) => { e.preventDefault(); onClose?.() }}>
       {image && <img className="dialog__bild" src={image} alt="" width={150} height={150} />}
-      <h2 id="dialog-titel" className="dialog__titel">{title}</h2>
+      {tone === 'danger' && <span className="dialog__warnsymbol"><img src={iconPhoneOffRed} alt="" /></span>}
+      <h2 id={titleId} className="dialog__titel">{title}</h2>
       {children && <div className="dialog__text">{children}</div>}
       <div className="dialog__aktionen">{actions}</div>
     </dialog>

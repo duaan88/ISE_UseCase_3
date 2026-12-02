@@ -212,9 +212,9 @@ function EndDialog({ open, busy, error, onFeedback, onNoFeedback, onAbort, onCon
   onFeedback: () => void; onNoFeedback: () => void; onAbort: () => void; onContinue: () => void
 }) {
   return (
-    <Dialog open={open} title="Gespräch beenden?" onClose={onContinue} actions={<>
+    <Dialog open={open} title="Gespräch beenden?" tone="danger" onClose={onContinue} actions={<>
       <Button disabled={busy} onClick={onFeedback}>Beenden &amp; Feedback erhalten</Button>
-      <Button variant="secondary" disabled={busy} onClick={onNoFeedback}>Beenden ohne Feedback</Button>
+      <Button variant="text" disabled={busy} onClick={onNoFeedback}>Beenden ohne Feedback</Button>
       <Button variant="danger-soft" icon={iconPhoneOffRed} disabled={busy} onClick={onAbort}>Übung abbrechen</Button>
       <Button variant="text" disabled={busy} onClick={onContinue}>Weiter üben</Button>
     </>}>

@@ -1,5 +1,22 @@
 # Arbeitsstand
 
+## 02.12.2026 – Pauline (B): Visueller Abgleich mit den Figma-Frames
+
+- Auf `person-b/webapp-figma-abgleich` die Figma-Seite „v6 – Hackathon“ (`278:2054`)
+  lesend geprüft. Verglichen: Szenario (06), Briefing (08/08b), Profil (11/11b),
+  Training/Simulation (13/14), Beenden (17), Laden und Auswertung (18/19).
+- Web-App: Sparten und Trauerfallhinweise in den Karten, Sparte im Briefing,
+  „Mein Fortschritt“ im Auswertungskopf, Profilverwaltung rechts, Warnsymbol im
+  Bestätigungsdialog, Ladeanzeige ohne geschätzten Fortschrittswert und kompakter
+  Gesprächsaufbau am Handy. Fallwahl, freiwilliges Feedback und lokale Einwilligung
+  laufen weiter über die bestehenden Aufrufe. Keine Vertragsänderung für A.
+- Offen: Die Figma-Asset-URLs liefern in der Ausführungsumgebung HTTP 403. Die grafische
+  Atemkreis- und Hintergrundvariante für die Simulation sowie weitere Grafikdetails
+  sind deshalb nicht übernommen. Figma selbst wurde ausschließlich gelesen.
+- Tests geplant: Frontend-Suite, Build und Chromium mit API-Testdaten. Ausgeführt und
+  bestanden: 13 Frontend-Tests, TypeScript/Vite-Build und Browser-Durchlauf bei
+  1440 × 900 und 390 × 844. Live-Abnahme mit Modellanbieter steht aus.
+
 ## 02.12.2026 – Pauline (B): Web-Oberfläche mit Figma v6 abgeglichen
 
 - Branch `person-b/webapp-figma-abgleich` baut auf dem Lernprofil (`70a39b9`) auf. Grundlage

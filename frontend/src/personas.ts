@@ -11,13 +11,20 @@ export interface Persona {
   name: string
   image: string
   color: string
+  topic: string
+  product: string
+  bereavement?: boolean
 }
 
 export const PERSONAS: Record<string, Persona> = {
-  bereavement_payout: { name: 'Claudia Meier', image: claudia, color: '#f9d3d3' },
-  bu_rejection: { name: 'Thomas Richter', image: thomas, color: '#fbe2cc' },
-  beneficiary_change: { name: 'Heinrich Braun', image: heinrich, color: '#f5e8c6' },
-  suspected_fraud: { name: 'Markus Engel', image: markus, color: '#e1e5ef' },
+  bereavement_payout: { name: 'Claudia Meier', image: claudia, color: '#f9d3d3',
+    topic: 'Lebensversicherung · Trauer', product: 'Lebensversicherung', bereavement: true },
+  bu_rejection: { name: 'Thomas Richter', image: thomas, color: '#fbe2cc',
+    topic: 'Lebensversicherung mit BU-Zusatz', product: 'Lebensversicherung mit BU-Zusatz' },
+  beneficiary_change: { name: 'Heinrich Braun', image: heinrich, color: '#f5e8c6',
+    topic: 'Risikolebensversicherung · Bezugsrecht', product: 'Risikolebensversicherung' },
+  suspected_fraud: { name: 'Markus Engel', image: markus, color: '#e1e5ef',
+    topic: 'Risikolebensversicherung · Prüfung', product: 'Risikolebensversicherung', bereavement: true },
 }
 
 export function personaFor(scenarioId: string): Persona | null {

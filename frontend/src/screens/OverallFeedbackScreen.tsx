@@ -37,96 +37,103 @@ export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t:
         <p className="untertitel">{personal ? 'Dein Übungsfokus aus früheren und aktuellen Bewertungen.'
           : 'Bewertete Trainings und Simulationen in diesem Besuch.'}</p>
       </header>
-      {personal && (
-        <Panel className="gesamtfeedback__karte">
-          <h2>{exercises ? 'Lernprofil ist aktiv' : 'Lernprofil freiwillig aktivieren'}</h2>
-          <p>Bei abgerufenem Feedback speichert dieser Browser ab der Aktivierung nur den Übungsmodus und die
-            Kriterienbewertungen. Das Profil bleibt nach dem Schließen verfügbar und ist für Mitnutzende
-            dieses Browsers sichtbar. Du kannst es jederzeit löschen.</p>
-          {t.profile.error && <p role="alert">{t.profile.error}</p>}
-          <Dialog open={confirmDelete && !!exercises} title="Lernprofil löschen?"
-            onClose={() => setConfirmDelete(false)}
-            actions={<>
-              <Button variant="danger" onClick={() => { t.profile.remove(); setConfirmDelete(false) }}>
-                Profil und Daten löschen
+      <div className={personal ? 'lernprofil__spalten' : undefined}>
+        {personal && (
+          <Panel as="aside" className="gesamtfeedback__karte lernprofil__datenschutz">
+            <h2>Datenschutz &amp; Lernprofil</h2>
+            <p>Bei abgerufenem Feedback speichert dieser Browser ab der Aktivierung nur den Übungsmodus und die
+              Kriterienbewertungen. Das Profil bleibt nach dem Schließen verfügbar und ist für Mitnutzende
+              dieses Browsers sichtbar. Du kannst es jederzeit löschen.</p>
+            {t.profile.error && <p role="alert">{t.profile.error}</p>}
+            <Dialog open={confirmDelete && !!exercises} title="Lernprofil löschen?"
+              tone="danger" onClose={() => setConfirmDelete(false)}
+              actions={<>
+                <Button variant="danger-soft" onClick={() => { t.profile.remove(); setConfirmDelete(false) }}>
+                  Profil und Daten löschen
+                </Button>
+                <Button variant="text" onClick={() => setConfirmDelete(false)}>Abbrechen</Button>
+              </>}>
+              Die gespeicherten Bewertungen und deine Einwilligung werden aus diesem Browser entfernt.
+            </Dialog>
+            {exercises ? (
+              <>
+                <strong>Lernprofil ist aktiv</strong>
+                <Button variant="danger-soft" onClick={() => setConfirmDelete(true)}>Lernprofil löschen</Button>
+              </>
+            ) : (
+              <div className="chips">
+                <Button onClick={t.profile.enable}>Zustimmen und Lernprofil aktivieren</Button>
+                {t.profile.error && <Button variant="secondary" onClick={t.profile.remove}>Lokale Profildaten löschen</Button>}
+              </div>
+            )}
+          </Panel>
+        )}
+        <div className="gesamtfeedback__layout">
+          {exercises?.length === 0 && (
+            <Panel className="gesamtfeedback__karte"><p>{personal ? 'Seit der Aktivierung gibt es noch keine bewertete Übung.'
+              : 'Noch keine bewertete Übung in diesem Besuch.'}</p></Panel>
+          )}
+          {!!exercises?.length && !summary && !failed && <p role="status">Gesamtfeedback wird geladen …</p>}
+          {failed && (
+            <div className="fehlerkarte" role="alert">
+              <p>Das Gesamtfeedback konnte nicht geladen werden.</p>
+              <Button variant="secondary" onClick={() => { setResult(null); setAttempt((value) => value + 1) }}>
+                Erneut versuchen
               </Button>
-              <Button variant="secondary" onClick={() => setConfirmDelete(false)}>Abbrechen</Button>
-            </>}>
-            Die gespeicherten Bewertungen und deine Einwilligung werden aus diesem Browser entfernt.
-          </Dialog>
-          {exercises ? (
-            <Button variant="secondary" onClick={() => setConfirmDelete(true)}>Lernprofil löschen</Button>
-          ) : (
-            <div className="chips">
-              <Button onClick={t.profile.enable}>Zustimmen und Lernprofil aktivieren</Button>
-              {t.profile.error && <Button variant="secondary" onClick={t.profile.remove}>Lokale Profildaten löschen</Button>}
             </div>
           )}
-        </Panel>
-      )}
-      {exercises?.length === 0 && (
-        <Panel className="gesamtfeedback__karte"><p>{personal ? 'Seit der Aktivierung gibt es noch keine bewertete Übung.'
-          : 'Noch keine bewertete Übung in diesem Besuch.'}</p></Panel>
-      )}
-      {!!exercises?.length && !summary && !failed && <p role="status">Gesamtfeedback wird geladen …</p>}
-      {failed && (
-        <div className="fehlerkarte" role="alert">
-          <p>Das Gesamtfeedback konnte nicht geladen werden.</p>
-          <Button variant="secondary" onClick={() => { setResult(null); setAttempt((value) => value + 1) }}>
-            Erneut versuchen
-          </Button>
-        </div>
-      )}
-      {summary && (
-        <>
-          <Panel className="gesamtfeedback__karte">
-            <h2>{summary.total} {summary.total === 1 ? 'bewertete Übung' : 'bewertete Übungen'}</h2>
-            <div className="chips">
-              <Chip tone="blue">Training · {summary.by_mode.training}</Chip>
-              <Chip tone="blue">Simulation · {summary.by_mode.testing}</Chip>
-            </div>
-          </Panel>
-          <div className="gesamtfeedback__raster">
-            <Panel className="gesamtfeedback__karte">
-              <h2>Wiederkehrende Stärken</h2>
-              {summary.strengths.length > 0
-                ? <ul>{summary.strengths.map((id) => <li key={id}>{label(id)}</li>)}</ul>
-                : <p>Bisher zeigen die Bewertungen keine wiederkehrende Stärke.</p>}
-            </Panel>
-            <Panel className="gesamtfeedback__karte">
-              <h2>Nächster Übungsfokus</h2>
-              <p>{summary.focus ? label(summary.focus) : observations.length
-                ? 'Aus den bisherigen Bewertungen ergibt sich kein Übungsbedarf.'
-                : 'Noch keine Grundlage für einen Übungsfokus.'}</p>
-            </Panel>
-          </div>
-          <Panel className="gesamtfeedback__karte">
-            <h2>Bewertungen je Kriterium</h2>
-            <p className="hinweis">Die Einzelauswertung enthält die Begründungen und Zitate. Für den Übungsfokus
-              zählen zuerst Bewertungen mit „Übungsbedarf“, dann „Teilweise gezeigt“. Eine Stärke wurde
-              mindestens zweimal gezeigt und öfter gezeigt als mit diesen beiden Stufen bewertet.</p>
-            {observations.length > 0 ? (
-              <>
-                <div className="gesamtfeedback__tabelle">
-                  <table aria-label="Bewertungen je Kriterium">
-                    <thead>
-                      <tr><th scope="col">Kriterium</th><th scope="col">Gezeigt</th>
-                        <th scope="col">Teilweise gezeigt</th><th scope="col">Übungsbedarf</th></tr>
-                    </thead>
-                    <tbody>
-                      {observations.map(([id, levels]) => (
-                        <tr key={id}><th scope="row">{label(id)}</th><td>{levels.Gezeigt}</td>
-                          <td>{levels['Teilweise gezeigt']}</td><td>{levels.Übungsbedarf}</td></tr>
-                      ))}
-                    </tbody>
-                  </table>
+          {summary && (
+            <>
+              <Panel className="gesamtfeedback__karte">
+                <h2>{summary.total} {summary.total === 1 ? 'bewertete Übung' : 'bewertete Übungen'}</h2>
+                <div className="chips">
+                  <Chip tone="blue">Training · {summary.by_mode.training}</Chip>
+                  <Chip tone="blue">Simulation · {summary.by_mode.testing}</Chip>
                 </div>
-                <p className="hinweis">„Keine Gelegenheit“ fließt nicht in die Kriterienbewertung ein.</p>
-              </>
-            ) : <p>In den bisherigen Übungen gab es keine bewertbare Gelegenheit.</p>}
-          </Panel>
-        </>
-      )}
+              </Panel>
+              <div className="gesamtfeedback__raster">
+                <Panel className="gesamtfeedback__karte">
+                  <h2>Wiederkehrende Stärken</h2>
+                  {summary.strengths.length > 0
+                    ? <ul>{summary.strengths.map((id) => <li key={id}>{label(id)}</li>)}</ul>
+                    : <p>Bisher zeigen die Bewertungen keine wiederkehrende Stärke.</p>}
+                </Panel>
+                <Panel className="gesamtfeedback__karte">
+                  <h2>Nächster Übungsfokus</h2>
+                  <p>{summary.focus ? label(summary.focus) : observations.length
+                    ? 'Aus den bisherigen Bewertungen ergibt sich kein Übungsbedarf.'
+                    : 'Noch keine Grundlage für einen Übungsfokus.'}</p>
+                </Panel>
+              </div>
+              <Panel className="gesamtfeedback__karte">
+                <h2>Bewertungen je Kriterium</h2>
+                <p className="hinweis">Die Einzelauswertung enthält die Begründungen und Zitate. Für den Übungsfokus
+                  zählen zuerst Bewertungen mit „Übungsbedarf“, dann „Teilweise gezeigt“. Eine Stärke wurde
+                  mindestens zweimal gezeigt und öfter gezeigt als mit diesen beiden Stufen bewertet.</p>
+                {observations.length > 0 ? (
+                  <>
+                    <div className="gesamtfeedback__tabelle">
+                      <table aria-label="Bewertungen je Kriterium">
+                        <thead>
+                          <tr><th scope="col">Kriterium</th><th scope="col">Gezeigt</th>
+                            <th scope="col">Teilweise gezeigt</th><th scope="col">Übungsbedarf</th></tr>
+                        </thead>
+                        <tbody>
+                          {observations.map(([id, levels]) => (
+                            <tr key={id}><th scope="row">{label(id)}</th><td>{levels.Gezeigt}</td>
+                              <td>{levels['Teilweise gezeigt']}</td><td>{levels.Übungsbedarf}</td></tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="hinweis">„Keine Gelegenheit“ fließt nicht in die Kriterienbewertung ein.</p>
+                  </>
+                ) : <p>In den bisherigen Übungen gab es keine bewertbare Gelegenheit.</p>}
+              </Panel>
+            </>
+          )}
+        </div>
+      </div>
     </main>
   )
 }

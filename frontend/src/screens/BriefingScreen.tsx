@@ -12,6 +12,7 @@ import iconPlay from '../assets/figma/icon-play-white.svg'
 import radioOff from '../assets/figma/radio-off.svg'
 import radioOn from '../assets/figma/radio-on.svg'
 import type { TrainingMode } from '../api/types'
+import { personaFor } from '../personas'
 import { Button, Chip, Panel } from '../components/ui'
 import type { Training } from '../state/useTraining'
 import './screens.css'
@@ -39,6 +40,7 @@ export function BriefingScreen({ t }: { t: Training }) {
   const options = t.options
   if (!options) return null
   const scenario = options.scenarios.find((s) => s.scenario_id === t.selection.scenarioId)
+  const persona = personaFor(t.selection.scenarioId)
   const starting = t.busy === 'start'
   const startError = t.error?.operation === 'start' ? t.error : null
 
@@ -50,6 +52,7 @@ export function BriefingScreen({ t }: { t: Training }) {
       <header className="kopf kopf--briefing">
         <h1 className="titel">Szenario: {scenario?.title ?? t.selection.scenarioId}</h1>
         <div className="chips">
+          {persona && <Chip>{persona.product}</Chip>}
           <Chip>{options.difficulty_presets[t.selection.preset] ?? t.selection.preset}</Chip>
           <Chip tone="blue">Fiktiver Fall</Chip>
         </div>

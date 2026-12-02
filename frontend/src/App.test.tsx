@@ -99,7 +99,7 @@ describe('App', () => {
     expect(calls[3].body).toMatchObject({ action: 'finish', expected_version: 2 })
     expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'Gesamtfeedback' }))
+    await user.click(screen.getByRole('button', { name: 'Mein Fortschritt' }))
     expect(await screen.findByRole('heading', { name: '1 bewertete Übung' })).toBeTruthy()
     expect(screen.getByRole('rowheader', { name: 'Empathie' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Zurück zur Auswertung' }))
@@ -183,6 +183,8 @@ describe('App', () => {
     const user = userEvent.setup()
     render(<App />)
     await screen.findByText('Fortgeschritten')
+    expect(screen.getByText('Lebensversicherung · Trauer')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }).getAttribute('aria-describedby')).toBe('fallinfo-bereavement_payout')
     await user.click(screen.getByRole('button', { name: /Schwierigkeit/ }))
     await user.click(screen.getByRole('button', { name: 'Experte' }))
     await user.click(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }))

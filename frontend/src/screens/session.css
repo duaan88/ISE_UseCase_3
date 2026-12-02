@@ -133,3 +133,28 @@
   .gespraech__mitte { flex-direction: column; }
   .verlauf { width: auto; max-height: 360px; }
 }
+
+/* Die Gesprächsleiste bleibt auf schmalen Geräten lesbar; das Textfeld bekommt eine eigene Zeile. */
+@media (max-width: 650px) {
+  .gespraech { padding: 12px; gap: 12px; }
+  .leiste {
+    height: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px; padding: 12px;
+  }
+  .leiste__links { gap: 8px; }
+  .leiste__links > img { flex-shrink: 0; }
+  .leiste__sub { overflow-wrap: anywhere; }
+  .leiste__rechts { grid-column: 2; grid-row: 1; }
+  .modusanzeige { grid-column: 1 / -1; justify-self: center; }
+  .modusanzeige__teil { padding: 7px 12px; }
+  .timer { padding: 7px; }
+  .buehne { min-height: 390px; }
+  .buehne__person { width: min(440px, 100%); height: auto; }
+  .untertitel-karte { inset: auto 12px 12px; padding: 12px; }
+  .untertitel-karte__text { font-size: 17px; line-height: 24px; }
+  .steuerung { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 12px; }
+  .steuerung__feld { grid-column: 1 / -1; }
+  .steuerung .btn { margin: 0; }
+  .abschluss { flex-direction: column; align-items: stretch; padding: 16px; }
+  .abschluss__aktionen { justify-content: flex-start; }
+}

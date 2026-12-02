@@ -1,5 +1,5 @@
 // Screen „Szenario wählen“ (Figma 06, 278:4371). Fälle und Schwierigkeitsstufen kommen aus GET /options.
-// Nicht umgesetzt (Gruppe C): Sparten-Tag, Dauer, Inhaltshinweis, „+ 5 weitere Personas“.
+// Die Karten zeigen die im Web verfügbaren Fälle und die zugeordneten Figma-Metadaten.
 
 import { useState } from 'react'
 import iconChevron from '../assets/figma/icon-chevron-down.svg'
@@ -35,11 +35,17 @@ export function SelectScreen({ t }: { t: Training }) {
           {options.scenarios.map((s) => {
             const persona = personaFor(s.scenario_id)
             return (
-              <button key={s.scenario_id} type="button" className="fallkarte" onClick={() => t.chooseScenario(s.scenario_id)}>
+              <button key={s.scenario_id} type="button" className="fallkarte"
+                aria-labelledby={`falltitel-${s.scenario_id}`}
+                aria-describedby={persona ? `fallinfo-${s.scenario_id}` : undefined} onClick={() => t.chooseScenario(s.scenario_id)}>
                 <div className="fallkarte__bild" style={{ background: persona?.color ?? '#e1e5ef' }}>
                   {persona && <img src={persona.image} alt="" />}
+                  {persona?.bereavement && <span className="fallkarte__warnung">Inhaltshinweis: Trauerfall</span>}
                 </div>
-                <span className="fallkarte__titel">{s.title}</span>
+                {persona && <span id={`fallinfo-${s.scenario_id}`} className="fallkarte__thema">
+                  {persona.topic}{persona.bereavement && <span className="sr-only">. Inhaltshinweis: Trauerfall</span>}
+                </span>}
+                <span id={`falltitel-${s.scenario_id}`} className="fallkarte__titel">{s.title}</span>
               </button>
             )
           })}

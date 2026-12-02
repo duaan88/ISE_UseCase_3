@@ -136,3 +136,26 @@
   .auswertung__spalten { flex-direction: column; }
   .weiterlernen { width: 100%; }
 }
+
+/* Figma 19: Fortschritt als Sekundäraktion in der Kopfzeile. */
+.auswertung__fortschritt { margin-left: auto; }
+@media (max-width: 650px) {
+  .auswertung__kopf, .fusszeile { flex-wrap: wrap; }
+  .auswertung__fortschritt { margin-left: 0; }
+  .kriterium__kopf { flex-wrap: wrap; }
+  .kriterium__label { width: auto; }
+  .kriterium--statisch { flex-wrap: wrap; }
+}
+
+/* Figma 18: Die animierte Linie zeigt Aktivität ohne Prozentwert oder Countdown. */
+.ladekarte__fortschritt {
+  width: 100%; height: 6px; overflow: hidden; border-radius: 3px; background: #dde3ee;
+}
+.ladekarte__fortschritt::before {
+  content: ""; display: block; width: 42%; height: 100%; border-radius: inherit;
+  background: var(--blau); animation: ladeaktivitaet 1.8s ease-in-out infinite alternate;
+}
+@keyframes ladeaktivitaet { from { transform: translateX(0); } to { transform: translateX(138%); } }
+@media (prefers-reduced-motion: reduce) {
+  .ladekarte__drehen, .ladekarte__fortschritt::before { animation: none; }
+}
