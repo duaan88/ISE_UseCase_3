@@ -219,7 +219,7 @@ class TextFlowTests(unittest.TestCase):
         with patch.dict("os.environ", {"BLABLADOR_API_KEY": "fixture", "BLABLADOR_MODEL": "fixture-model"}):
             self.orchestrator = Orchestrator(CustomerAgent.from_environment())
         view = self.start()
-        with patch("training.urlopen", return_value=body) as request:
+        with patch("llm_client.urlopen", return_value=body) as request:
             completed = self.turn(view, "Guten Tag.")
         self.assertEqual(completed["version"], 1)
         self.assertEqual(request.call_args.kwargs["timeout"], 30)

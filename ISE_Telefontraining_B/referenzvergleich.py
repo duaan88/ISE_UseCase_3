@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 
 from evaluation_v03 import InvalidEvaluation, evaluate, load_knowledge
-from training import Blablador, Modellfehler
+from llm_client import Blablador, Modellfehler
 
 REFERENCES = Path(__file__).parent / "beispiele" / "referenz"
 

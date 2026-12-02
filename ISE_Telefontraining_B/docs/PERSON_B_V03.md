@@ -18,7 +18,7 @@ Für die reguläre Übung „Übung starten“ wählen, dreimal „Beispielantwo
 | Schritt | Dateien | Befehl und erwartete Ausgabe |
 |---|---|---|
 | Wissenspaket und Bewertungs-Agent | `wissen/synthetisch_v03.json`, `evaluation_v03.py` | `python -m unittest test_person_b_v03.EvaluationTests -v` · Drei Tests prüfen die drei Fixtures, Belegfehler und Modell-Eingabedaten. |
-| Vertragstreue Testgespräche | `beispiele/person_b_v03/*.json`, `fixture_v03.py` | Startbefehl oben · Reguläres Gespräch endet nach drei Runden mit Snapshot-Version 3. Die zwei anderen Fixtures enden auf Klick. |
+| Vertragstreue Testgespräche | `beispiele/v03/*.json` (gemeinsam mit A), `fixture_v03.py` | Startbefehl oben · Reguläres Gespräch endet nach drei Runden mit Snapshot-Version 3. Die zwei anderen Fixtures enden auf Klick. |
 | Streamlit und freiwilliges Feedback | `streamlit_app.py`, `requirements-streamlit.txt`, `test_person_b_v03.py` | `python -m unittest test_person_b_v03 -v` · Sechs Tests, einschließlich drei Streamlit AppTests. Abruf ist freiwillig, Retry behält die Snapshot-Version, Verwerfen entfernt die Sitzung. |
 | Regression | bestehende Tests und neue Tests | `python -m unittest discover -q` · Alle Backend- und Person-B-Tests bestehen mit installierten Abhängigkeiten. |
 

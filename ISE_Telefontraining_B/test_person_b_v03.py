@@ -70,7 +70,7 @@ class EvaluationTests(unittest.TestCase):
 
         client = Blablador("test")
         partial = {"choices": [{"finish_reason": "length", "message": {"content": "{"}}]}
-        with patch("training.urlopen", return_value=io.BytesIO(json.dumps(partial).encode())) as send:
+        with patch("llm_client.urlopen", return_value=io.BytesIO(json.dumps(partial).encode())) as send:
             with self.assertRaisesRegex(Modellausgabefehler, "Tokenlimit"):
                 client.antwort("Bewertung", "", {})
         self.assertGreater(json.loads(send.call_args.args[0].data)["max_tokens"], 1500)
@@ -196,6 +196,35 @@ class StreamlitTests(unittest.TestCase):
         self.assertFalse(app.exception)
         self.assertFalse(core.view)
         self.assertNotIn("view", app.session_state)
+
+    def test_kritische_befunde_nutzen_regel_der_fallkarte(self):
+        # Ohne Zusage: Text „nichts gefunden“ der Regel aus CRITICAL_RULES.
+        app = self.start()
+        for _ in range(3):
+            self.round(app)
+        button(app, "Feedback ansehen").click().run()
+        self.assertTrue(any("Keine eindeutige terminierte Auszahlungszusage" in item.value
+                            for item in app.caption))
+        # Mit Befund: Anzeigename aus CRITICAL_RULES statt fest eingebautem Text.
+        app = self.start()
+        core = app.session_state.core
+        original = core.evaluate
+
+        def with_finding(evaluation_input):
+            report = original(evaluation_input)
+            trainee = next(m for m in evaluation_input["snapshot"]["messages"] if m["role"] == "trainee")
+            report["critical_findings"] = [{
+                "rule_id": "auszahlung_termin_offen", "reason": "Testbefund.",
+                "evidence": [{"message_id": trainee["id"], "quote": trainee["text"], "assisted": False}],
+            }]
+            return report
+
+        core.evaluate = with_finding
+        for _ in range(3):
+            self.round(app)
+        button(app, "Feedback ansehen").click().run()
+        self.assertFalse(app.exception)
+        self.assertTrue(any("Unbelegte Auszahlungszusage" in item.value for item in app.markdown))
 
     def test_empty_finish_and_abort_do_not_offer_feedback(self):
         for label in ("Gespräch beenden", "Übung abbrechen"):

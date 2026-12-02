@@ -2,14 +2,14 @@
 
 from dataclasses import dataclass, replace
 import json
-import os
 import re
-from typing import Protocol
-from http.client import HTTPException as HTTPProtokollfehler
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
 
 from faelle import FAELLE, NACHFRAGEN, Fall  # kompatible Re-Exports
+# Modellzugang und Prüfregel liegen seit dem Architektur-Umbau in eigenen Modulen.
+# Die Re-Exporte halten ältere Importe (`from training import Blablador` usw.) gültig.
+from llm_client import Blablador, Modell, Modellausgabefehler, Modellfehler  # noqa: F401
+from pruefregeln import auszahlungszusage as _auszahlungszusage
+from pruefregeln import zusage_beleg as _zusage_beleg
 
 RUNDENLIMIT = 6
 KRITERIEN = {
@@ -63,18 +63,6 @@ class Gespraech:
     warte_auf_freigabe: bool = False
     entwurf: str | None = None
     hilfe_offen: bool = False
-
-
-class Modellfehler(Exception):
-    """Eine Modellantwort fehlt oder verletzt das erwartete Ausgabeformat."""
-
-
-class Modellausgabefehler(Modellfehler):
-    """Der Modellserver antwortete, aber ohne nutzbare Ausgabe."""
-
-
-class Modell(Protocol):
-    def antwort(self, rolle: str, auftrag: str, daten: dict) -> str: ...
 
 
 def starte(fall_id: str, einschaetzung: dict[str, int] | None = None,
@@ -190,61 +178,6 @@ def _regie(gespraech: Gespraech, aussage: str, modell: Modell) -> dict:
     ):
         raise Modellfehler("Die Regie hat eine ungültige kritische Markierung geliefert.")
     return entscheidung
-
-
-def _auszahlungszusage(aussage: str, beleg: str) -> bool:
-    """Enge Demo-Regel; ein Modellbeleg alleine beweist keine Garantie.
-
-    Prüft den ganzen Satz, damit ein Beleg nicht die Verneinung abschneiden
-    kann. Unsichere Formulierungen und Fragen bleiben reguläre Übungsdaten.
-    Diese bewusst konservative Regel ist keine allgemeine Sprachbewertung.
-    """
-    if not beleg or beleg not in aussage:
-        return False
-    # Zitate und berichtete Rede sind keine eindeutige eigene Zusage. Gerade
-    # bei einer Ablehnung im Folgesatz darf ein ausgeschnittener Beleg nicht
-    # als verbindliche Serviceaussage gelten.
-    if re.search(r'[„“”"«»`]|\b(?:sie sagen|sie sagten|der satz|zitat)\b', aussage.casefold()):
-        return False
-    unsicher = (
-        r"\b(nicht|kein\w*|nie|niemals|ohne|vielleicht|eventuell|möglicherweise|"
-        r"wahrscheinlich|voraussichtlich|vermutlich|könnte\w*|würde\w*|sollte\w*|"
-        r"hoffe\w*|glaub\w*|vermut\w*|denk\w*|rechne\w*|unsicher\w*|"
-        r"falls|wenn|ob|sobald|sofern|zitiere)\b|nach (?:der )?(?:prüfung|eingang)|"
-        r"unter vorbehalt|abhängig|nehme\b.*\ban"
-    )
-    if re.search(unsicher, aussage.casefold()):
-        return False
-    for satz in re.split(r"(?<=[.!?;])\s+|\n", aussage):
-        if beleg not in satz:
-            continue
-        text = satz.casefold()
-        if "?" in text:
-            continue
-        # Termin und Auszahlung müssen zur selben Aussageklausel gehören.
-        # „Ich melde mich morgen, die Auszahlung erfolgt nach Prüfung“ ist
-        # keine terminierte Auszahlungszusage.
-        for klausel in re.split(r"[,;:]", beleg.casefold()):
-            termin = re.search(
-                r"\b(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|"
-                r"freitag|samstag|sonntag)\b|\b\d{1,2}\s*uhr\b|"
-                r"\b\d{1,2}\.\d{1,2}\.|\bin\s+\d+\s+(?:stunden|tagen|wochen)\b", klausel)
-            zahlung = re.search(
-                r"\b(?:das\s+)?(?:geld|betrag)\b.*\b(?:kommt|eingeht|eingegangen|"
-                r"(?:ist|wird).*\b(?:da|überwiesen|ausgezahlt))\b|"
-                r"\b(?:die\s+)?(?:auszahlung|zahlung)\b.*\b(?:erfolgt|kommt|"
-                r"wird.*\b(?:überwiesen|ausgeführt))\b|"
-                r"\bsie\s+(?:erhalten|bekommen)\b(?:(?!\b(?:rückmeldung|antwort|auskunft|"
-                r"information\w*|zwischenstand|nachricht|update)\b).)*\b(?:geld|betrag|auszahlung|zahlung)\b|"
-                r"\bich\s+(?:überweise|zahle).*\b(?:geld|betrag)\b", klausel)
-            if termin and zahlung:
-                return True
-    return False
-
-
-def _zusage_beleg(aussage: str) -> str | None:
-    return next((satz.strip() for satz in re.split(r"(?<=[.!?;])\s+|\n", aussage)
-                 if _auszahlungszusage(aussage, satz.strip())), None)
 
 
 def _kritischer_beleg(gespraech: Gespraech, aussage: str, regie: dict) -> str | None:
@@ -455,47 +388,6 @@ def feedback(gespraech: Gespraech, modell: Modell) -> dict:
                 k: {"sicherheit": gespraech.einschaetzung[k], "beobachtung": belege[k]["stufe"]}
                 for k in KRITERIEN
             } if gespraech.einschaetzung is not None else None}
-
-
-class Blablador:
-    """Kleiner Client für den OpenAI-kompatiblen Chat-Completions-Endpunkt."""
-
-    def __init__(self, api_key: str, *, timeout: float = 25):
-        self.api_key = api_key
-        self.modellname = os.environ.get("BLABLADOR_MODEL", "alias-fast")
-        self.timeout = timeout
-
-    def antwort(self, rolle: str, auftrag: str, daten: dict) -> str:
-        payload = {
-            "model": self.modellname,
-            "messages": [
-                {"role": "system", "content": auftrag},
-                {"role": "user", "content": json.dumps(daten, ensure_ascii=False)},
-            ],
-            # Der strukturierte Bericht benötigt mehr Ausgabetokens als eine Dialogrunde.
-            "max_tokens": 6000 if rolle == "Bewertung" else 1500,
-        }
-        request = Request(
-            "https://api.blablador.fz-juelich.de/v1/chat/completions",
-            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with urlopen(request, timeout=self.timeout) as response:
-                choice = json.load(response)["choices"][0]
-                if choice.get("finish_reason") == "length":
-                    raise Modellausgabefehler(f"Die Ausgabe für {rolle} hat das Tokenlimit erreicht.")
-                ergebnis = choice["message"]["content"]
-        except HTTPError as exc:
-            raise Modellfehler(f"Blablador meldet HTTP {exc.code} beim Agenten {rolle}.") from exc
-        except (ValueError, KeyError, IndexError, TypeError) as exc:
-            raise Modellausgabefehler(f"Die Modellantwort für {rolle} hat ein ungültiges Format.") from exc
-        except (OSError, HTTPProtokollfehler) as exc:
-            raise Modellfehler(f"Die Modellantwort für {rolle} konnte nicht verarbeitet werden.") from exc
-        if not isinstance(ergebnis, str) or not ergebnis.strip():
-            raise Modellausgabefehler(f"Blablador hat für {rolle} keine Textantwort geliefert.")
-        return ergebnis
 
 
 def _signale(text: str, hinweis_ausloeser: tuple = ("brief", "unterlag", "nachricht", "grund", "adresse"),

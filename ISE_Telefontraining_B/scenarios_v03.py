@@ -5,13 +5,24 @@ from dataclasses import asdict, dataclass
 
 from contract_v03 import Difficulty
 from faelle import FAELLE, Fall
-from training import _zusage_beleg
+from pruefregeln import zusage_beleg
 
 RUNDENLIMIT = 6
 VERSION = "synthetic-0.1"
 
 DIFFICULTIES = {preset: Difficulty(preset, level, level, level, level, level)
                 for level, preset in enumerate(("easy", "medium", "hard"), 1)}
+
+# Anzeigenamen für alle Oberflächen (Streamlit, Web-Frontend). Die Schwierigkeit gehört
+# zum Fall, nicht zur Bewertung; deshalb liegen die Bezeichnungen hier.
+DIFFICULTY_LABELS = {"easy": "Leicht", "medium": "Mittel", "hard": "Schwer"}
+DIMENSION_LABELS = {
+    "emotional_intensity": "Emotionale Intensität",
+    "technical_complexity": "Fachliche Komplexität",
+    "ambiguity": "Unklarheit",
+    "conversational_dynamics": "Gesprächsdynamik",
+    "information_load": "Umfang und Informationslast",
+}
 
 
 @dataclass(frozen=True)
@@ -105,6 +116,15 @@ def scenario_options() -> dict[str, str]:
     return {scenario_id: scenario.card.titel for scenario_id, scenario in SCENARIOS.items()}
 
 
+def critical_rule(scenario_id: str) -> str | None:
+    """Kritische Prüfregel der Fallkarte (z. B. `auszahlung_termin_offen`) oder None.
+
+    Ersetzt fest eingebaute Vergleiche mit einzelnen Fall-IDs in Bewertung und Oberfläche.
+    """
+    scenario = SCENARIOS.get(scenario_id)
+    return scenario.card.kritische_regel if scenario else None
+
+
 _EMPLOYEE_FOLLOWUP = re.compile(r"\b(?:melde\s+mich|gebe\s+ihnen\b.*\b(?:rückmeldung|zwischenstand|antwort))\b")
 _TIME = re.compile(r"\b(?:heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|"
                    r"freitag|samstag|sonntag|\d{1,2}\s*uhr)\b")
@@ -143,7 +163,7 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
     followup = any(_EMPLOYEE_FOLLOWUP.search(part) and _TIME.search(part)
                    and not _NEGATION.search(part) for part in statements)
     payout_promise = scenario.card.termin_offen and any(
-        _zusage_beleg(part) for part in statements if part
+        zusage_beleg(part) for part in statements if part
     )
     valid_step = context.clue_revealed and action and followup and not payout_promise
 

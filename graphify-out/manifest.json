@@ -88,5 +88,611 @@
     "seen": 1796071990.2103593,
     "ast_hash": "957ee3bc45ee9069e3a9cd9d43d0310a",
     "semantic_hash": "957ee3bc45ee9069e3a9cd9d43d0310a"
+  },
+  ".claude/settings.json": {
+    "mtime": 1796072606.804354,
+    "seen": 1796129334.052587,
+    "ast_hash": "b8bd7b17efb83e3bfaebde46c2afd7fa",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/app.py": {
+    "mtime": 1796128593.349216,
+    "seen": 1796129334.0525966,
+    "ast_hash": "43803927c7f40e17d27b747489eb59e5",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/nora-gemischt-1.json": {
+    "mtime": 1796128593.356138,
+    "seen": 1796129334.0526092,
+    "ast_hash": "60fa53a49ecd246e0be86597969e71f8",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/nora-gemischt-2.json": {
+    "mtime": 1796128593.356138,
+    "seen": 1796129334.052611,
+    "ast_hash": "3fb97792792414bf479cf7007bd0bbdf",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/nora-gemischt-3.json": {
+    "mtime": 1796128593.356138,
+    "seen": 1796129334.0526137,
+    "ast_hash": "02e0dab285519f137799b2aa93347032",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/nora-gemischt-4.json": {
+    "mtime": 1796128593.356138,
+    "seen": 1796129334.0526154,
+    "ast_hash": "f110743b800a521fdf834eeede5183b8",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/nora-gut-1.json": {
+    "mtime": 1796128593.3626728,
+    "seen": 1796129334.0526175,
+    "ast_hash": "7ee8b1196c2d88de9453214d757c840f",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/nora-gut-2.json": {
+    "mtime": 1796128593.3626728,
+    "seen": 1796129334.0526192,
+    "ast_hash": "c848164dbfeab5993bb44739e802a3bd",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/nora-gut-3.json": {
+    "mtime": 1796128593.3626728,
+    "seen": 1796129334.0526214,
+    "ast_hash": "c0b919ff051418b879593c691b133984",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/nora-problematisch-1.json": {
+    "mtime": 1796128593.3626728,
+    "seen": 1796129334.052623,
+    "ast_hash": "01ed56139989374028ec4e8220f30f05",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/nora-problematisch-2.json": {
+    "mtime": 1796128593.3626728,
+    "seen": 1796129334.0526247,
+    "ast_hash": "7fa3711e8e5c28d0e60dd38038b81c79",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/nora-problematisch-3.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.0526264,
+    "ast_hash": "c429088dcf7e9a84a568d480e3380667",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/petra-gemischt-1.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.0526283,
+    "ast_hash": "4edc0247df4796f2c2191cc1463502f2",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/petra-gemischt-2.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.0526302,
+    "ast_hash": "dd9e32bfd3a55721cb45f2d415574396",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/petra-gemischt-3.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.0526319,
+    "ast_hash": "942f55aef70155864703096423226485",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/petra-gut-1.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.0526333,
+    "ast_hash": "c8c12f1b21a22ab07169f5a9fc171ddb",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/petra-gut-2.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.052635,
+    "ast_hash": "d1799cad1557adba989dad29b067fa21",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/petra-gut-3.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.0526366,
+    "ast_hash": "8ebfea26b3bc0a1f0ccf20773b22b7dd",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/petra-problematisch-1.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.0526383,
+    "ast_hash": "925a51d8666ae488d2469432702a6053",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/petra-problematisch-2.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.05264,
+    "ast_hash": "84cf90c75855de15d9def2e50d8e4c0b",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-02/petra-problematisch-3.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.0526416,
+    "ast_hash": "aaf9ce6978e4f78556bbad2225aafca4",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/nora-gemischt-1.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.052643,
+    "ast_hash": "f0c4af6a1ee5d7aa0b10f96ee9d3c260",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/nora-gemischt-2.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.0526445,
+    "ast_hash": "354cc0bb8928a6d68dca8a221347c6b2",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/nora-gemischt-3.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.0526464,
+    "ast_hash": "17cf24d5f171192aef7e11c51abd1b8b",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/nora-gut-1.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.0526483,
+    "ast_hash": "05b4a562980cb51478e3788fce622fe6",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/nora-gut-2.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.0526505,
+    "ast_hash": "4695e886974e3c707b35369273c8dfb9",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/nora-gut-3.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.0526524,
+    "ast_hash": "2baeca9c4021d7af3d89cdf983468c46",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/nora-problematisch-1.json": {
+    "mtime": 1796128593.3662694,
+    "seen": 1796129334.0526538,
+    "ast_hash": "1b11d93974db698b6445ed43f40f6a69",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/nora-problematisch-2.json": {
+    "mtime": 1796128593.3779411,
+    "seen": 1796129334.0526555,
+    "ast_hash": "9c9b81f86bf19d3e7fba56476d573bc9",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/nora-problematisch-3.json": {
+    "mtime": 1796128593.3792827,
+    "seen": 1796129334.0526571,
+    "ast_hash": "3b75faab952bd86ee10c906c33b57b7c",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/petra-gemischt-1.json": {
+    "mtime": 1796128593.3792827,
+    "seen": 1796129334.0526588,
+    "ast_hash": "734432c3a04117e2de65376004e7fbaf",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/petra-gemischt-2.json": {
+    "mtime": 1796128593.3792827,
+    "seen": 1796129334.0526602,
+    "ast_hash": "71de849214e02979b9a0c41e07dad890",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/petra-gemischt-3.json": {
+    "mtime": 1796128593.3792827,
+    "seen": 1796129334.0526621,
+    "ast_hash": "419c093efd9ab6790b396dc1eebcd17f",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/petra-gemischt-4.json": {
+    "mtime": 1796128593.3792827,
+    "seen": 1796129334.0526636,
+    "ast_hash": "9d57843a4488677a472aa1bb7655a3e0",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/petra-gemischt-5.json": {
+    "mtime": 1796128593.3792827,
+    "seen": 1796129334.052665,
+    "ast_hash": "79beebf10484e26aa46c9e589037a3f8",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/petra-gut-1.json": {
+    "mtime": 1796128593.3792827,
+    "seen": 1796129334.052667,
+    "ast_hash": "85df6a3fc2ab505bc9bbf9d3ed4507ff",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/petra-gut-2.json": {
+    "mtime": 1796128593.3834848,
+    "seen": 1796129334.0526686,
+    "ast_hash": "5fa45046167acd56c291dffe33545bc5",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/petra-gut-3.json": {
+    "mtime": 1796128593.3834848,
+    "seen": 1796129334.0526702,
+    "ast_hash": "cbcde882b1e0a9d061115a2df11570a8",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/petra-problematisch-1.json": {
+    "mtime": 1796128593.3834848,
+    "seen": 1796129334.0526717,
+    "ast_hash": "fa8fda64108d4537f16efeb5c81ff590",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/petra-problematisch-2.json": {
+    "mtime": 1796128593.3834848,
+    "seen": 1796129334.0526733,
+    "ast_hash": "b7968ef991eb76cc4b6aa4226ee87a77",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live-neutral-03/petra-problematisch-3.json": {
+    "mtime": 1796128593.3834848,
+    "seen": 1796129334.052675,
+    "ast_hash": "8879994092fb294985941c30638c00e3",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live/nora-gemischt.json": {
+    "mtime": 1796128593.3834848,
+    "seen": 1796129334.0526767,
+    "ast_hash": "a7a5521dab9055b5b3d65d8ddb3ee459",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live/nora-gut.json": {
+    "mtime": 1796128593.3834848,
+    "seen": 1796129334.052678,
+    "ast_hash": "5f6e6a41e7a981bc1bfb7525875015d0",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live/nora-problematisch.json": {
+    "mtime": 1796128593.3834848,
+    "seen": 1796129334.0526798,
+    "ast_hash": "7c980e7bfefd8e55514eff3ac9caa4d9",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live/petra-gemischt.json": {
+    "mtime": 1796128593.3834848,
+    "seen": 1796129334.0526812,
+    "ast_hash": "cf17ccdb1be3e75fbc473c8f171d3b97",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live/petra-gut.json": {
+    "mtime": 1796128593.3834848,
+    "seen": 1796129334.0526826,
+    "ast_hash": "222f7b46e5abacae1f84c15b97cc86ae",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/live/petra-problematisch.json": {
+    "mtime": 1796128593.3834848,
+    "seen": 1796129334.0526845,
+    "ast_hash": "4c4d2ffe13ee584d22ed5b5f4f23d7a1",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/nora-gemischt.json": {
+    "mtime": 1796128593.3834848,
+    "seen": 1796129334.052686,
+    "ast_hash": "0ac40af10d881d26d9a5d55644035d1a",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/nora-gut.json": {
+    "mtime": 1796128593.3834848,
+    "seen": 1796129334.0526876,
+    "ast_hash": "b5bda6e435337db49c54e5fc4d6e04db",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/nora-problematisch.json": {
+    "mtime": 1796128593.3940277,
+    "seen": 1796129334.052689,
+    "ast_hash": "dd558a353a34cb6a4a3742abe140eb76",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/petra-gemischt.json": {
+    "mtime": 1796128593.3940277,
+    "seen": 1796129334.052691,
+    "ast_hash": "bafeb07d5475704fdd5e319b8d5c324e",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/petra-gut.json": {
+    "mtime": 1796128593.3940277,
+    "seen": 1796129334.0526924,
+    "ast_hash": "be4e105aa3840ce401fac9f17ea4a73a",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/petra-problematisch.json": {
+    "mtime": 1796128593.3940277,
+    "seen": 1796129334.0526943,
+    "ast_hash": "d6d4d3a48200e80c1158fc73d422deff",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/uebergabe.json": {
+    "mtime": 1796128593.3972692,
+    "seen": 1796129334.0526958,
+    "ast_hash": "0d5c2b0e22f59c3649e14ec5c0448439",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/v03/emotional.json": {
+    "mtime": 1796128593.3972692,
+    "seen": 1796129334.0526974,
+    "ast_hash": "befd783d7a998111be24c1e34992af7f",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/v03/regular.json": {
+    "mtime": 1796128593.3992112,
+    "seen": 1796129334.0526989,
+    "ast_hash": "9a15a0d21bd0c49df94fe7b63281a334",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/v03/unclear.json": {
+    "mtime": 1796128593.3992112,
+    "seen": 1796129334.0527005,
+    "ast_hash": "6ed19e4ba9788f8f0e3a1d828459fa9c",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/contract_v03.py": {
+    "mtime": 1796128593.3992112,
+    "seen": 1796129334.052702,
+    "ast_hash": "bfbfcebc1f09835394d2fbfea2b47dca",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/customer_v03.py": {
+    "mtime": 1796129150.656792,
+    "seen": 1796129334.0527039,
+    "ast_hash": "cc4158f80135817862c67ce30f3ec142",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/demo_lernprofil.py": {
+    "mtime": 1796128593.3992112,
+    "seen": 1796129334.0527053,
+    "ast_hash": "6cbc127d0b367733e940235d290ff2e4",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/demo_uebergabe.py": {
+    "mtime": 1796128593.3992112,
+    "seen": 1796129334.0527067,
+    "ast_hash": "0b9481361c083984603ea23e8b7fe2fc",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/demo_v03.py": {
+    "mtime": 1796128593.3992112,
+    "seen": 1796129334.0527084,
+    "ast_hash": "fcf49bb5c46f149862cbbbebe18e14fd",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/evaluation_v03.py": {
+    "mtime": 1796130284.1402576,
+    "seen": 1796130388.1977587,
+    "ast_hash": "5aedb0bd3f462e2d73beee1c896c75f9",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/faelle.py": {
+    "mtime": 1796128593.3992112,
+    "seen": 1796129334.0527117,
+    "ast_hash": "2b81f169bb6d5d3b7f16d4cb23f52bdf",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/fixture_v03.py": {
+    "mtime": 1796130288.2214892,
+    "seen": 1796130388.1977642,
+    "ast_hash": "30c151488d33115239ec373f6b653c6e",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/lernprofil.py": {
+    "mtime": 1796128593.3992112,
+    "seen": 1796129334.052715,
+    "ast_hash": "e110af6fd551aef35cb5d017bed2e010",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/llm_client.py": {
+    "mtime": 1796129150.746667,
+    "seen": 1796129334.0527163,
+    "ast_hash": "0fabeac77feb9119473e4dfb3d72588f",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/orchestrator_v03.py": {
+    "mtime": 1796129150.656792,
+    "seen": 1796129334.0527182,
+    "ast_hash": "9ae627a5767957a4e094919d9c1076c6",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/pruefregeln.py": {
+    "mtime": 1796129150.746667,
+    "seen": 1796129334.0527215,
+    "ast_hash": "968394e4231175cd6736aa61c68538ed",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/referenzvergleich.py": {
+    "mtime": 1796129150.6617057,
+    "seen": 1796129334.052723,
+    "ast_hash": "805b6bcba15c8525a15a4819e5313a24",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/scenarios_v03.py": {
+    "mtime": 1796130283.9269283,
+    "seen": 1796130388.1977763,
+    "ast_hash": "00cb9bc62f7d8941e34f8d8d1ed0ddbe",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/streamlit_app.py": {
+    "mtime": 1796130303.798583,
+    "seen": 1796130388.1977782,
+    "ast_hash": "8e669e84fe2baacbab539ab37e2e988b",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/test_lernprofil.py": {
+    "mtime": 1796128593.4145584,
+    "seen": 1796129334.0527282,
+    "ast_hash": "21d113311b2471d865346caf5d3b7ad9",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/test_modulgrenzen.py": {
+    "mtime": 1796130320.2156942,
+    "seen": 1796130388.1977847,
+    "ast_hash": "83f0dd8ec856526a13114eeecde1ee7d",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/test_person_b_v03.py": {
+    "mtime": 1796130347.522328,
+    "seen": 1796130388.1977863,
+    "ast_hash": "960f395a79f8ec81c33f33a06df61c97",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/test_streamlit_core_v03.py": {
+    "mtime": 1796129150.6633976,
+    "seen": 1796129334.052733,
+    "ast_hash": "cb9f7db7d7390049c752557ed8f7cd0f",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/test_training.py": {
+    "mtime": 1796129150.6633976,
+    "seen": 1796129334.0527346,
+    "ast_hash": "f8958a5db9b0f4fe3873846bb109ee49",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/test_v03.py": {
+    "mtime": 1796129150.6633976,
+    "seen": 1796129334.0527365,
+    "ast_hash": "c0ec5a1c4c1aeeee9a6bc6cafda9d32b",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/training.py": {
+    "mtime": 1796129150.6633976,
+    "seen": 1796129334.052738,
+    "ast_hash": "545d17911fdd678edcd220779f87af45",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/wissen/synthetisch_v03.json": {
+    "mtime": 1796128593.4174647,
+    "seen": 1796129334.0527396,
+    "ast_hash": "6536f0c1f1c0db26b868c1af4a7c1cca",
+    "semantic_hash": ""
+  },
+  "AGENTS.md": {
+    "mtime": 1796071302.7286046,
+    "seen": 1796129334.0527413,
+    "ast_hash": "47ddd80c66f2861dfb097a4711e77a8b",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1796072606.806175,
+    "seen": 1796129334.052743,
+    "ast_hash": "ae2b8a42138c71827dd98d63a67459fd",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/ARBEITSSTAND.md": {
+    "mtime": 1796128593.3471458,
+    "seen": 1796129334.0527446,
+    "ast_hash": "b68791ba2325629c655e61ac0251bcb4",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/ISE_EINORDNUNG.md": {
+    "mtime": 1796128593.349216,
+    "seen": 1796129334.0527465,
+    "ast_hash": "acef10b7143aab6fa534bc82ecf2c182",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/PHASE_B_PERSON_A.md": {
+    "mtime": 1796128593.349216,
+    "seen": 1796129334.0527477,
+    "ast_hash": "788d92cce995b92631223df592435080",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/README.md": {
+    "mtime": 1796128593.349216,
+    "seen": 1796129334.0527499,
+    "ast_hash": "090291cc696d19a6ae1277783cf4691d",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/UEBERGABE_PERSON_2.md": {
+    "mtime": 1796128593.349216,
+    "seen": 1796129334.0527513,
+    "ast_hash": "bbb8278cda01024b5f742bacd8049c14",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/README.md": {
+    "mtime": 1796128593.356138,
+    "seen": 1796129334.052753,
+    "ast_hash": "4d112d95ed3cef7fbc639ce1d18e1a0b",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/VERGLEICH_02.md": {
+    "mtime": 1796128593.356138,
+    "seen": 1796129334.0527546,
+    "ast_hash": "42140f8d789fed0541db81382c53bf15",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/beispiele/referenz/VERGLEICH_03.md": {
+    "mtime": 1796128593.356138,
+    "seen": 1796129334.0527563,
+    "ast_hash": "ff7b398f7e22ec122075ad633c5c947c",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/docs/PERSON_B_V03.md": {
+    "mtime": 1796130264.421195,
+    "seen": 1796130388.19782,
+    "ast_hash": "e50d1cfb81e03325e0e0be5b42675b99",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/index.html": {
+    "mtime": 1796128593.3992112,
+    "seen": 1796129334.0527594,
+    "ast_hash": "d54f914df42f00e38195a8e98faffa5f",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/requirements-streamlit.txt": {
+    "mtime": 1796128593.4098368,
+    "seen": 1796129334.052761,
+    "ast_hash": "89b26bdd1739e2b2d35798ebc1ff81c6",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/requirements.txt": {
+    "mtime": 1796128593.4098368,
+    "seen": 1796129334.0527623,
+    "ast_hash": "33b3ec5555f4a58921bc5539ee0278c6",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1796060906.650637,
+    "seen": 1796129334.0527642,
+    "ast_hash": "eae63d10184986c02ca0563fb0b3af91",
+    "semantic_hash": ""
+  },
+  "docs/ARCHITEKTUR.md": {
+    "mtime": 1796130375.9484928,
+    "seen": 1796130388.1978302,
+    "ast_hash": "d39b2a2cd2824f297358304fa44e0e7e",
+    "semantic_hash": ""
+  },
+  "docs/PROGRESS.md": {
+    "mtime": 1796130646.2472763,
+    "seen": 1796130650.374959,
+    "ast_hash": "8d4048ea446179a187cd1d22f2f1b834",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/core_factory.py": {
+    "mtime": 1796129588.5804284,
+    "seen": 1796129617.881997,
+    "ast_hash": "bf477cc0c77a82b444699406a16b0b88",
+    "semantic_hash": ""
+  },
+  "ISE_Telefontraining_B/test_core_factory.py": {
+    "mtime": 1796129588.5804284,
+    "seen": 1796129617.8820407,
+    "ast_hash": "117859cca45409a4142b3f9d619d536c",
+    "semantic_hash": ""
+  },
+  "docs/DECISIONS.md": {
+    "mtime": 1796130029.2618692,
+    "seen": 1796130388.197833,
+    "ast_hash": "8352ffc420bb048432cb6149bf3487d2",
+    "semantic_hash": ""
+  },
+  "docs/API.md": {
+    "mtime": 1796130625.923844,
+    "seen": 1796130650.3749492,
+    "ast_hash": "0eb2358da2a4035e4ccb0c7c4620b096",
+    "semantic_hash": ""
   }
 }
