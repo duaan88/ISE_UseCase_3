@@ -24,6 +24,66 @@ class DemoCasesTests(unittest.TestCase):
                     context, _ = evaluate_turn(scenario, difficulty, context, nachfrage)
                     self.assertEqual(visible_case(scenario, difficulty, context)["fallhinweis"], scenario.card.hinweis)
 
+    def test_claudia_hinweis_meint_die_bescheinigung_ihres_mannes(self):
+        # Persona-Unterlage S. 4: Die Todesbescheinigung des Ehemanns wurde falsch zugeordnet
+        # (Befund aus der Groq-Abnahme, docs/ABNAHME.md). Autor: Lucas (A).
+        hinweis = SCENARIOS["bereavement_payout"].card.hinweis
+        self.assertIn("Todesbescheinigung meines Mannes", hinweis)
+        self.assertNotIn("meine Todesbescheinigung", hinweis)
+
+    def test_fallakte_fakten_erst_auf_gezielte_nachfrage(self):
+        # Persona-Unterlage S. 4 und 8: weitere Fakten der Fallakte nur auf Nachfrage. Autor: Lucas (A).
+        faelle = {
+            "bereavement_payout": (("Wie lautet Ihre Vertragsnummer?", "LV 1004-5583"),
+                                   ("Wie hoch ist Ihre monatliche Rate?", "1.150 €")),
+            "beneficiary_change": (("Wie heißt Ihre Enkelin?", "Lena Braun"),
+                                   ("Wie lautet die Anschrift Ihrer Enkelin?", "Musterstraße 1")),
+        }
+        difficulty = DIFFICULTIES["medium"]
+        for fall, nachfragen in faelle.items():
+            scenario = SCENARIOS[fall]
+            for frage, fakt in nachfragen:
+                with self.subTest(fall=fall, frage=frage):
+                    context = start_context(difficulty)
+                    context, _ = evaluate_turn(scenario, difficulty, context, "Wie kann ich Ihnen helfen?")
+                    self.assertNotIn(fakt, " ".join(visible_case(scenario, difficulty, context)["sichtbare_fakten"]))
+                    context, _ = evaluate_turn(scenario, difficulty, context, frage)
+                    self.assertIn(fakt, " ".join(visible_case(scenario, difficulty, context)["sichtbare_fakten"]))
+                    # Ein Fakt auf Nachfrage gibt den Haupthinweis nicht frei.
+                    self.assertFalse(context.clue_revealed)
+
+    def test_fakten_auf_nachfrage_stehen_in_der_fallreferenz(self):
+        ids = {fact["id"] for fact in SCENARIOS["bereavement_payout"].reference()["facts"]}
+        self.assertTrue({"contract_number", "house_rate"} <= ids)
+
+    def test_heinrich_liest_ungenau_und_fragt_nach(self):
+        self.assertIn("fragt zwei- bis dreimal nach", SCENARIOS["beneficiary_change"].card.persona)
+
+    def test_fachfrage_folgt_einmal_auf_den_hinweis(self):
+        from customer_v03 import CustomerAgent, ExampleCustomerModel
+        from orchestrator_v03 import Orchestrator
+
+        fragen = {
+            "bereavement_payout": ("Das tut mir leid. Was wurde Ihnen bisher mitgeteilt?",
+                                   "Bekomme ich wenigstens einen Teil vorab?"),
+            "beneficiary_change": ("Was steht zum Bezugsrecht im Vertrag?",
+                                   "Kann mein Sohn das später anfechten oder einen Pflichtteil verlangen?"),
+        }
+        for fall, (nachfrage, fachfrage) in fragen.items():
+            with self.subTest(fall=fall):
+                core = Orchestrator(CustomerAgent(ExampleCustomerModel()))
+                view = core.start_session(
+                    contract_version="0.3", request_id="start", scenario_id=fall, difficulty_preset="medium",
+                    usage_mode="anonymous", training_mode="training", coach_enabled=False,
+                    profile_id=None, consent_to_store=False)
+                view = core.submit_turn(view["session_id"], expected_version=0, request_id="r1", text=nachfrage)
+                antwort = view["messages"][-1]["text"]
+                self.assertTrue(antwort.startswith(SCENARIOS[fall].card.hinweis))
+                self.assertTrue(antwort.endswith(fachfrage))
+                view = core.submit_turn(view["session_id"], expected_version=1, request_id="r2",
+                                        text="Ich verstehe Ihre Sorge.")
+                self.assertNotIn(fachfrage, view["messages"][-1]["text"])
+
     def test_claudia_braucht_rueckruf_und_keine_auszahlungszusage(self):
         scenario = SCENARIOS["bereavement_payout"]
         difficulty = DIFFICULTIES["medium"]

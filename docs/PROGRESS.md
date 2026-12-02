@@ -1,5 +1,22 @@
 # Arbeitsstand
 
+## 02.12.2026 – Lucas (A): Fallakten von Claudia und Heinrich vervollständigt
+
+- Branch `person-a/fallakten` (auf `main` 1fc27da), noch nicht committet:
+  - Claudias Hinweis: „Todesbescheinigung meines Mannes“ (Befund aus `docs/ABNAHME.md`).
+  - Neu `RequestFact`/`facts_on_request` in `scenarios_v03.py`: weitere Fakten der Fallakte erst
+    nach gezielter Nachfrage (Claudia: Vertrag LV 1004-5583, Hausrate 1.150 € fällig am 1.;
+    Heinrich: Enkelin Lena Braun, 19; Geburtsdatum/Anschrift erkennbar fiktiv).
+  - Neu `expert_question`: Orchestrator hängt die Fachfrage aus dem Bot-Steckbrief einmal an den
+    Haupthinweis an (Claudia: Teil vorab; Heinrich: Anfechtung/Pflichtteil). Nicht bei Eskalation
+    oder Rundenlimit.
+  - Heinrichs Persona: „liest ungenau und fragt zwei- bis dreimal nach“.
+- Tests (Testadapter, ohne Netz): geplant gesamte Suite; vorher 151/151; nachher 156/156
+  (5 neue in `test_demo_cases_v03.py`).
+- Auswirkungen auf B: neue Tests in `test_demo_cases_v03.py` (Review Pauline); Rubrik unverändert.
+  Offen: Heinrichs fallspezifische Eskalation, Prüfregel für Rechtsrat, Szenarien Richter/Engel,
+  „100 Nachrichten“ statt 6 Runden.
+
 ## 02.12.2026 – Integrationsbranch mit main abgeglichen
 
 - `person-b/integration-text-sprache` enthält die Fallkarten und Bewertungsrubriken aus PR #5, die Streamlit-Key-Eingabe und Groq sowie den Sprachmodus und das Blablador-Ausweichmodell aus `main` (`302c59a`, PR #6 und #7). Bei Blablador bleibt das Ausweichmodell aktiv, Groq nutzt nur Groq. Der Orchestrator-Vertrag bleibt v0.3.
