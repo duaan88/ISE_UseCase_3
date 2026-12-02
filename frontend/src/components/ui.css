@@ -1,0 +1,75 @@
+/* Basiskomponenten – Maße aus Figma v6 (Navigation schmal, Button-Varianten, Chips, Glas-Panel). */
+
+.hintergrund {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: -1;
+}
+
+/* Navigation schmal: 88 px, Radius 28, Glas */
+.nav {
+  position: fixed; left: 24px; top: 24px; bottom: 24px; width: 88px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 22px 0 18px;
+  background: var(--glas); border: 1px solid var(--glas-kante); border-radius: 28px;
+  backdrop-filter: blur(16px); box-shadow: var(--schatten-panel);
+}
+.nav__abstand { height: 20px; }
+.nav__eintrag {
+  width: 68px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 10px 0 9px; border: 0; border-radius: 16px; background: transparent;
+  font-size: 11px; font-weight: 500; cursor: pointer;
+}
+.nav__eintrag:disabled { cursor: default; }
+.nav__eintrag--aktiv {
+  background: rgba(255, 255, 255, 0.78); box-shadow: 0 2px 4px rgba(23, 33, 59, 0.08);
+  color: var(--blau); font-weight: 600;
+}
+
+/* Buttons: Radius 14, Padding 13/22/13/20, Inter Semibold 15 */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 13px 22px 13px 20px; border-radius: 14px; border: 1px solid transparent;
+  font-size: 15px; font-weight: 600; line-height: normal; cursor: pointer; white-space: nowrap;
+}
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn--wide { width: 100%; }
+.btn--primary { background: var(--blau); color: #fff; }
+.btn--primary:hover:not(:disabled) { background: #002a63; }
+.btn--secondary {
+  background: var(--glas-stark); border-color: var(--glas-kante); color: var(--text);
+  backdrop-filter: blur(10px); box-shadow: var(--schatten-element);
+}
+.btn--secondary:hover:not(:disabled) { background: #fff; }
+.btn--text { background: transparent; color: var(--blau); }
+.btn--text:hover:not(:disabled) { background: var(--blau-06); }
+.btn--danger { background: var(--rot); color: #fff; }
+.btn--danger:hover:not(:disabled) { background: #c93b40; }
+.btn--danger-soft { background: #fde7e7; color: #b42318; }
+.btn--danger-soft:hover:not(:disabled) { background: #fbd5d5; }
+
+/* Chips: Pille, 12 px Medium */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 500; white-space: nowrap;
+}
+.chip--neutral { background: var(--chip-bg); color: var(--chip-text); }
+.chip--blue { background: var(--blau-08); color: var(--blau); }
+
+/* Glas-Panel: Radius 28, stärker deckend (Briefing-Karten) */
+.panel {
+  background: var(--glas-stark); border: 1px solid var(--glas-kante); border-radius: 28px;
+  backdrop-filter: blur(16px); box-shadow: var(--schatten-panel);
+}
+
+/* Dialog (Figma 15 „Verbindung unterbrochen“): Radius 32, Glas/Modal, zentriert */
+.dialog {
+  width: min(460px, calc(100vw - 32px)); padding: 32px 32px 28px; border: 1px solid var(--glas-kante);
+  border-radius: 32px; background: rgba(255, 255, 255, 0.86); color: var(--text); text-align: center;
+  backdrop-filter: blur(24px); box-shadow: 0 24px 64px rgba(11, 26, 51, 0.18);
+}
+.dialog[open] { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.dialog::backdrop { background: rgba(11, 26, 51, 0.22); backdrop-filter: blur(7px); }
+.dialog__bild { width: 150px; height: 150px; object-fit: contain; }
+.dialog__titel { font-size: 24px; font-weight: 700; }
+.dialog__text { font-size: 14px; line-height: 21px; color: var(--text-2); }
+.dialog__aktionen { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.dialog__aktionen .btn { width: 100%; }

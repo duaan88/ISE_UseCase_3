@@ -1,0 +1,116 @@
+// Einziger Zugriff des Web-Frontends auf das Backend (docs/API.md, Basis-Pfad /api/v03).
+// Keine Fachlogik: Der Client schickt Aktionen, liefert die SessionView zurück und übersetzt
+// Fehler in ApiError. Wann eine request_id wiederverwendet wird, regelt src/state/requests.ts.
+
+import type { ErrorCode, Options, SessionView, TrainingMode } from './types'
+
+/** Basis-URL der API; im Dev-Server leitet Vite /api an das Backend weiter (vite.config.ts). */
+export const API_BASE: string = import.meta.env.VITE_API_BASE_URL ?? '/api/v03'
+
+// Zeitlimits je Aufruf. Kundenantwort bis ca. 38 s, Feedback (Bewertung + Coach) bis ca. 4 min
+// (API.md, „Zeitverhalten“). Der Client darf nicht früher abbrechen als das Backend.
+export const TIMEOUT_MS = { default: 15_000, turn: 60_000, feedback: 260_000 }
+
+export class ApiError extends Error {
+  readonly code: ErrorCode
+  readonly retryable: boolean
+  readonly current: SessionView | null
+  readonly status: number
+
+  constructor(code: ErrorCode, message: string, retryable: boolean, current: SessionView | null, status: number) {
+    super(message)
+    this.code = code
+    this.retryable = retryable
+    this.current = current
+    this.status = status
+  }
+}
+
+export interface StartInput {
+  request_id: string
+  scenario_id: string
+  difficulty_preset: string
+  training_mode: TrainingMode
+}
+
+type Fetch = typeof fetch
+
+export class ApiClient {
+  private readonly base: string
+  private readonly fetchImpl: Fetch
+
+  constructor(base: string = API_BASE, fetchImpl: Fetch = (...args) => fetch(...args)) {
+    this.base = base.replace(/\/$/, '')
+    this.fetchImpl = fetchImpl
+  }
+
+  getOptions(): Promise<Options> {
+    return this.request('GET', '/options')
+  }
+
+  /** Anonymer Textablauf: Nutzungsmodus, Coach, Profil und Einwilligung sind im Vertrag fest. */
+  startSession(input: StartInput): Promise<SessionView> {
+    return this.request('POST', '/sessions', {
+      contract_version: '0.3',
+      usage_mode: 'anonymous',
+      coach_enabled: false,
+      profile_id: null,
+      consent_to_store: false,
+      ...input,
+    })
+  }
+
+  getSession(sessionId: string): Promise<SessionView> {
+    return this.request('GET', `/sessions/${encodeURIComponent(sessionId)}`)
+  }
+
+  submitTurn(sessionId: string, expectedVersion: number, requestId: string, text: string): Promise<SessionView> {
+    return this.request('POST', `/sessions/${encodeURIComponent(sessionId)}/turns`,
+      { expected_version: expectedVersion, request_id: requestId, text }, TIMEOUT_MS.turn)
+  }
+
+  endConversation(sessionId: string, expectedVersion: number, requestId: string,
+    action: 'finish' | 'abort'): Promise<SessionView> {
+    return this.request('POST', `/sessions/${encodeURIComponent(sessionId)}/end`,
+      { expected_version: expectedVersion, request_id: requestId, action })
+  }
+
+  requestFeedback(sessionId: string, expectedVersion: number, requestId: string): Promise<SessionView> {
+    return this.request('POST', `/sessions/${encodeURIComponent(sessionId)}/feedback`,
+      { expected_version: expectedVersion, request_id: requestId }, TIMEOUT_MS.feedback)
+  }
+
+  async discardSession(sessionId: string): Promise<void> {
+    await this.request('DELETE', `/sessions/${encodeURIComponent(sessionId)}`)
+  }
+
+  private async request<T>(method: string, path: string, body?: unknown, timeout = TIMEOUT_MS.default): Promise<T> {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), timeout)
+    let response: Response
+    try {
+      response = await this.fetchImpl(this.base + path, {
+        method,
+        headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: controller.signal,
+      })
+    } catch {
+      // Keine verwertbare Antwort: laut API.md denselben Request (gleiche request_id) wiederholen.
+      throw new ApiError('NETWORK', 'Keine Verbindung zum Server. Bitte erneut versuchen.', true, null, 0)
+    } finally {
+      clearTimeout(timer)
+    }
+    if (response.status === 204) return undefined as T
+    const data = await response.json().catch(() => null)
+    if (response.ok) return data as T
+    const error = data?.error
+    throw new ApiError(
+      (error?.code as ErrorCode) ?? 'INTERNAL_ERROR',
+      error?.message ?? 'Die Aktion konnte nicht ausgeführt werden.',
+      Boolean(error?.retryable),
+      (data?.current as SessionView | null) ?? null,
+      response.status,
+    )
+  }
+}

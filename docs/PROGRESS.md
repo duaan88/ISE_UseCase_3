@@ -1,5 +1,21 @@
 # Arbeitsstand
 
+## 02.12.2026 spät – Lucas (A): Web-Frontend `frontend/` (React + Vite + TS) nach Figma v6
+
+- Branch `person-a/api-v03`, **nicht committet**. Neu: `frontend/` mit API-Client (`src/api`), Regeln für
+  `request_id` (`src/state/requests.ts`), Ablauf-Hook `useTraining`, Screens Fallwahl (06), Briefing (08),
+  Gespräch mit Beenden-/Fehlerdialog (13/15), Ladekarte (18) und Auswertung (19); Assets aus Figma in
+  `src/assets/figma/`. `.claude/launch.json` startet `api-lokal` (Port 8000, `API_LOCAL_CUSTOMER=1`) und `frontend` (5173).
+- Umgesetzt nach W1–W14: Beenden mit/ohne Feedback + Abbruch + „Weiter üben“ (W5), ein Auto-Neuversuch nach 10 s (W6),
+  Programmstufen im Balkenlayout (W7), ehrliche Ladetexte (W8), Textfeld unten (W9), „Gut gemacht!“ (W11),
+  Datenschutztext (W13), Ergebniszeile (W14). Gruppe C bewusst weggelassen; Persona-Bilder auf Karten/Bühne sind
+  reine Anzeigedaten (`src/personas.ts`, Teil von C10 → **bitte bestätigen**).
+- Tests: Vitest geplant/ausgeführt/bestanden 11/11 (Client, request_id, Ablauf mit nachgebildetem Backend);
+  Python 212/212 unverändert. Browser: gegen `api_v03` mit lokalem Kunden Start → Runde → Beenden → Feedback-Fehler
+  (kein Key) ok; Auswertung mit Beispiel-Bewerter (nur Scratch, nicht im Repo) ok; Abbruch, Erneut üben, Testing ok.
+- Nächster Schritt: Commit/PR auf Auftrag; Sprachmodus Stufe 1 (Mikrofon füllt Textfeld); Anzeigenamen W2–W4 mit Pauline;
+  README „So starten“. Live-Test mit Blablador-Key steht aus.
+
 ## 02.12.2026 abends – Lucas (A): HTTP-Schicht `api_v03.py` für das Web-Frontend
 
 - Branch `person-a/api-v03` (Basis `origin/main` 45d3997, noch nicht committet): neu `api_v03.py`
