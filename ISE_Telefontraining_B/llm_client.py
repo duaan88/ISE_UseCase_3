@@ -55,7 +55,11 @@ class OpenAIChat:
         request = Request(
             self.url,
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
+            headers={
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+                "User-Agent": "ISE-Telefontraining/1.0",
+            },
             method="POST",
         )
         try:

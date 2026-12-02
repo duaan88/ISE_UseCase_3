@@ -32,6 +32,7 @@ class ModellanbieterTests(unittest.TestCase):
         payload = json.loads(request.data)
         self.assertEqual(request.full_url, "https://api.groq.com/openai/v1/chat/completions")
         self.assertEqual(request.get_header("Authorization"), "Bearer groq-test")
+        self.assertEqual(request.get_header("User-agent"), "ISE-Telefontraining/1.0")
         self.assertEqual(payload["model"], "openai/gpt-oss-20b")
         self.assertEqual(payload["max_completion_tokens"], 6000)
         self.assertNotIn("max_tokens", payload)

@@ -1,5 +1,11 @@
 # Arbeitsstand
 
+## 02.12.2026 – Anfragekennung für den Modellclient
+
+- Auf `person-b/integration-text-sprache` sendet der gemeinsame Modellclient (`llm_client.py`) den Header `User-Agent: ISE-Telefontraining/1.0` für Groq und Blablador. Beim Windows-Diagnosetest gegen die Groq-Modellliste antwortete dieselbe Anfrage mit der Python-Standardkennung mit HTTP 403 und mit der Trainingsapp-Kennung mit HTTP 200.
+- Tests geplant / ausgeführt / bestanden: 136 / 136 / 136, 0 übersprungen (lokale Testadapter und nachgebildete HTTP-Antworten). Die vorhandenen HTTP-Tests prüfen die Kennung für beide Anbieter.
+- Nächster Schritt für A und B: den Groq-Chat in Streamlit mit dem aktualisierten Stand live prüfen und bei Erfolg nach Gesprächsabschluss freiwilliges Feedback abrufen.
+
 ## 02.12.2026 – Zweiter Modellanbieter für den Textdialog
 
 - Auf `person-b/integration-text-sprache` (gemeinsamer Stand von PR #5 und #6): Groq als zweite Text-API in `llm_client.py`, `core_factory.py`, Streamlit und den Konsolenaufrufen. Blablador bleibt Standard. Klarer Wechsel per Umgebungsvariable, ohne automatische Weitergabe an einen zweiten Anbieter.
