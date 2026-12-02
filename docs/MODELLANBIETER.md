@@ -2,7 +2,7 @@
 
 ## Textmodell wählen
 
-In Streamlit „Live-Gespräch“ oder „Gesprächskern“ wählen, den Modellanbieter auswählen, den eigenen API-Key in das verdeckte Feld eingeben und mit Enter bestätigen. Der Streamlit-Server nutzt den Key im Arbeitsspeicher für diese Übung. Für eine neue Übung gibst du ihn erneut ein.
+In Streamlit „Live-Gespräch“ oder „Gesprächskern“ wählen, den Modellanbieter auswählen, den eigenen API-Key in das verdeckte Feld eingeben und mit Enter bestätigen. Der Streamlit-Server behält pro Anbieter den Key im Arbeitsspeicher der App-Sitzung, auch bei „Neue Übung“. Auf der Startseite kannst du ihn über „API-Key ändern“ ersetzen. Nach Ende der App-Sitzung ist eine neue Eingabe nötig.
 
 `demo_v03.py --live` und `referenzvergleich.py` konfigurieren Anbieter und Schlüssel weiterhin über die Umgebung. Ein optionaler Modellname per Umgebungsvariable gilt auch für Streamlit.
 

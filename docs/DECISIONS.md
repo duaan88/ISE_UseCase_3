@@ -13,6 +13,10 @@ geäußerter Verdacht lassen sich per Regex kaum zuverlässig erkennen.
 **Folgen:** Befunde sind weniger vorhersagbar; Validierung sichert Belege und markiert die
 Unsicherheit ohne Vertragsänderung. Entwurf: `docs/superpowers/specs/2026-12-02-richter-engel-design.md`.
 
+## 02.12.2026 – Modell-Key für die Streamlit-Sitzung behalten
+
+Streamlit verwendet den eigenen Modell-Key für weitere Übungen im selben Browser-Tab. Er liegt pro Anbieter im Arbeitsspeicher der App-Sitzung und kann auf der Startseite gezielt ersetzt werden.
+
 ## 02.12.2026 – Eigenen Modell-Key in Streamlit eingeben
 
 Für „Gesprächskern“ und „Live-Gespräch“ wählen Teilnehmende den Anbieter auf der Startseite und geben ihren eigenen Schlüssel verdeckt ein. Damit entfällt die Einrichtung in PowerShell für Streamlit. Der Server verwendet den Schlüssel im Arbeitsspeicher der jeweiligen Übung. Die Konsolenskripte lesen weiterhin ihre Umgebungsvariablen.

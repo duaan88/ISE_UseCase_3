@@ -2,7 +2,7 @@
 
 ## 02.12.2026 – Lucas (A): Szenarien Thomas Richter und Markus Engel
 
-- Branch `person-a/fallakten` (auf PR #9), noch nicht committet:
+- Branch `person-a/fallakten` (PR #9, Commit 3b2f115):
   - `scenarios_v03.py`: `bu_rejection` (Richter) und `suspected_fraud` (Engel) nach Persona-Unterlage
     S. 5–6 und 9–10, neu `calming_words`; `DEMO_SCENARIO_IDS` mit vier Fällen.
   - `demo_v03.py`: Demo-Beiträge für beide Fälle (Einigung mit lokalem Modell).
@@ -16,7 +16,7 @@
 
 ## 02.12.2026 – Lucas (A): Fallakten von Claudia und Heinrich vervollständigt
 
-- Branch `person-a/fallakten` (auf `main` 1fc27da), noch nicht committet:
+- Branch `person-a/fallakten` (PR #9, Commit bd91373):
   - Claudias Hinweis: „Todesbescheinigung meines Mannes“ (Befund aus `docs/ABNAHME.md`).
   - Neu `RequestFact`/`facts_on_request` in `scenarios_v03.py`: weitere Fakten der Fallakte erst
     nach gezielter Nachfrage (Claudia: Vertrag LV 1004-5583, Hausrate 1.150 € fällig am 1.;
@@ -30,6 +30,18 @@
 - Auswirkungen auf B: neue Tests in `test_demo_cases_v03.py` (Review Pauline); Rubrik unverändert.
   Offen: Heinrichs fallspezifische Eskalation, Prüfregel für Rechtsrat, Szenarien Richter/Engel,
   „100 Nachrichten“ statt 6 Runden.
+
+## 02.12.2026 – Aktionen in Streamlit vereinfacht
+
+- Auf `person-b/streamlit-sitzung` sendet „Beispielantwort senden“ im festen Testgespräch die angezeigte Nachricht direkt. Bei einem laufenden Feedbackabruf aktualisiert Streamlit dessen Status automatisch. Senden, Beenden, Abbrechen, freiwilliger Feedbackabruf, Feedback-Wiederholung und „Neue Übung“ bleiben in ihren jeweiligen Zuständen verfügbar.
+- Tests geplant / ausgeführt / bestanden: 153 / 153 / 153, 0 übersprungen (Streamlit AppTest und lokale Testadapter, ohne echte Anbieteraufrufe). Geprüft sind die vereinfachten Testgespräche, laufendes Feedback und der Übergang zum fertigen Bericht. Der Orchestrator-Vertrag bleibt v0.3.
+- Nächster Schritt für A und B: die kürzere Bedienfolge bei der Demo-Abnahme mitprüfen.
+
+## 02.12.2026 – API-Key und Antwortfeld in Streamlit
+
+- Auf `person-b/streamlit-sitzung` hält Streamlit den Modell-Key je Anbieter im Arbeitsspeicher der App-Sitzung und erlaubt den Wechsel über „API-Key ändern“. Nach erfolgreichem Senden leert sich das Antwortfeld. Bei einem wiederholbaren Sendefehler bleibt der Entwurf erhalten.
+- Tests geplant / ausgeführt / bestanden: 152 / 152 / 152, 0 übersprungen (Streamlit AppTest und lokale Testadapter, ohne echte Anbieteraufrufe). Geprüft sind Wiederverwendung des Keys, Anbietertrennung, Key-Wechsel sowie das Antwortfeld nach Erfolg und nach Timeout.
+- Die [Live-Rückmeldung](ABNAHME.md#nachtest-auf-dem-zusammengeführten-stand) zu Claudia und Heinrich ist dokumentiert. Für A und B bleiben die Rollenperspektive bei Claudia, Rückruffrist statt Auszahlungsfrist im Feedback und durchgehend deutsches Feedback zur fachlichen Nachprüfung offen.
 
 ## 02.12.2026 – Integrationsbranch mit main abgeglichen
 

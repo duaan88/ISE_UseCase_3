@@ -50,6 +50,13 @@ Auf `f47d8c5` wurden beide Fälle in Streamlit auf „Mittel“ mit Groq gespiel
 
 Zwei Beobachtungen für die fachliche Nachprüfung: Claudia sprach von „meiner Todesbescheinigung“, obwohl die ihres Mannes gemeint war. Das Feedback zu ihrer Übung berücksichtigte bei einer Rückfrage eine Information, die erst in der folgenden Kundenantwort offengelegt wurde.
 
+## Nachtest auf dem zusammengeführten Stand
+
+Im Nachtest zu `1fc27da` zeigen die übermittelten Screenshots für beide Fälle jeweils drei bestätigte Servicebeiträge mit Kundenantworten und ein Feedback mit Originalzitaten. Der gewählte Anbieter ist in den Screenshots nicht sichtbar.
+
+- Claudia: Die dritte Runde ist im Verlauf sichtbar. Die Bewertung dauerte 2,1 s. Die Kundin spricht weiterhin von „meiner Todesbescheinigung“. Das Feedback erkennt die interne Klärung und den konkreten **Rückruf** ohne Zahlungszusage, schreibt aber eine bereits erfolgte interne Klärung zu und empfiehlt als nächsten Übungsschritt eine konkrete **Auszahlungsfrist**. Die Nachricht kündigt nur eine Prüfung an. Fachlich passend wäre eine Frist für die Rückmeldung zum Stand.
+- Heinrich: Er gibt seinen nächsten Schritt wieder (Formular ausfüllen, Enkelin eintragen, unterschreiben und zurückschicken). Das Feedback bewertet die Anleitung und Verständniskontrolle nachvollziehbar. Begründungen und Empfehlungen sind teilweise auf Englisch.
+
 ## Noch abzunehmen
 
 - Lucas und Pauline prüfen Fallkarten, Bewertungsprofile und zulässige Zusagen anhand der Persona-Unterlage. Für die gemeinsame Abnahme zusätzlich Abschluss, Abbruch und freiwilliges Feedback je Preset durchspielen.
@@ -57,4 +64,4 @@ Zwei Beobachtungen für die fachliche Nachprüfung: Claudia sprach von „meiner
 - Für beide bestätigten Fälle im Streamlit-Modus „Live-Gespräch“ je einen regulären Dialog und einen mit frei formulierten Rückfragen durchspielen. Pro Lauf Commit, Modell, Fall, Preset, Hinweisfreigabe, Abschlussgrund, Wartezeit je Kundenantwort und Feedbackdauer festhalten. Erfolg: Rollen und Fallfakten bleiben stimmig, Hinweise erscheinen erst nach passender Rückfrage und die Bewertungen passen zu den zitierten Servicebeiträgen. „Keine Gelegenheit“ bei fehlender Antwortmöglichkeit gezielt prüfen.
 - Der aktuelle Streamlit-Stand hat einen Spinner für Feedback. Für Kundenantworten fehlen ein eigener Ladehinweis und eine ausdrücklich beschriftete Retry-Aktion. Der Entwurf bleibt bei einem Timeout erhalten und „Antwort senden“ wiederholt dieselbe Aktion. Die sichtbaren Zustände vor der Demo mit Figma abgleichen.
 
-Für die zusammengeführte Version stehen Live-Wiederholungen mit beiden Anbietern aus. Die [aufgezeichneten Referenzbewertungen](../ISE_Telefontraining_B/beispiele/referenz/VERGLEICH_03.md) liefern zusätzliche Hinweise zur Rubrik.
+Für die vollständige Live-Abnahme steht der dokumentierte Durchlauf je Fall und Anbieter aus. Die [aufgezeichneten Referenzbewertungen](../ISE_Telefontraining_B/beispiele/referenz/VERGLEICH_03.md) liefern zusätzliche Hinweise zur Rubrik.

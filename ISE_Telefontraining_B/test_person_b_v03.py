@@ -168,8 +168,8 @@ class StreamlitTests(unittest.TestCase):
         return app
 
     def round(self, app):
-        button(app, "Beispielantwort übernehmen").click().run()
-        button(app, "Antwort senden").click().run()
+        self.assertFalse(app.text_area)
+        button(app, "Beispielantwort senden").click().run()
         self.assertFalse(app.exception)
 
     def test_regular_feedback_is_voluntary_and_discard_removes_session(self):
@@ -238,12 +238,8 @@ class StreamlitTests(unittest.TestCase):
                 self.assertIsNone(app.session_state.view["snapshot_version"])
                 self.assertNotIn("Feedback ansehen", [widget.label for widget in app.button])
 
-    def test_invalid_draft_stays_and_failed_feedback_reuses_snapshot(self):
+    def test_failed_feedback_reuses_snapshot(self):
         app = self.start("unclear")
-        app.text_area[0].set_value("Anderer Text")
-        button(app, "Antwort senden").click().run()
-        self.assertEqual(app.text_area[0].value, "Anderer Text")
-        self.assertEqual(len(app.session_state.view["messages"]), 1)
         for _ in range(2):
             self.round(app)
         button(app, "Gespräch beenden").click().run()
@@ -267,6 +263,23 @@ class StreamlitTests(unittest.TestCase):
         report = app.session_state.view["feedback"]
         observation = next(item for item in report["criteria"] if item["criterion_id"] == "next_step")
         self.assertEqual((observation["level"], observation["evidence"]), ("Keine Gelegenheit", []))
+
+    def test_pending_feedback_shows_progress_and_refreshes_when_ready(self):
+        app = self.start()
+        for _ in range(3):
+            self.round(app)
+        button(app, "Feedback ansehen").click().run()
+        core = app.session_state.core
+        ready = app.session_state.view
+        running = {**ready, "feedback_status": "running", "feedback": None}
+        with patch.object(core, "get_session", return_value=running) as read:
+            app.run()
+            self.assertTrue(any(info.value == "Feedback wird erstellt." for info in app.info))
+            self.assertEqual([widget.label for widget in app.button], ["Neue Übung"])
+            read.side_effect = [running, ready, ready]
+            app.run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.session_state.view["feedback_status"], "ready")
 
 
 

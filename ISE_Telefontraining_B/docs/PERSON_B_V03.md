@@ -11,7 +11,7 @@ python -m streamlit run streamlit_app.py --browser.gatherUsageStats false
 
 Unter PowerShell dieselben Befehle verwenden. Bei einer bestehenden virtuellen Umgebung lässt sich `python` durch deren Python ersetzen, etwa `.\.venv\Scripts\python.exe`. Streamlit zeigt die lokale URL an (Standardport 8501).
 
-Für die reguläre Übung „Übung starten“ wählen, dreimal „Beispielantwort übernehmen“ und „Antwort senden“ anklicken. Petra nimmt den nächsten Schritt an. „Feedback ansehen“ zeigt danach Rubrik, Begründungen und Originalzitate. Die separate Szenarioschwierigkeit lässt sich ausklappen. Bei den emotionalen und unklaren Testgesprächen am Ende „Gespräch beenden“ wählen. Die Texte und Modellantworten im Testmodus sind synthetisch. Der Testmodus sendet keine Modellanfragen.
+Für die reguläre Übung „Übung starten“ wählen und in jeder der drei Runden die angezeigte „Beispielantwort senden“. Petra nimmt den nächsten Schritt an. „Feedback ansehen“ zeigt danach Rubrik, Begründungen und Originalzitate. Die separate Szenarioschwierigkeit lässt sich ausklappen. Bei den emotionalen und unklaren Testgesprächen am Ende „Gespräch beenden“ wählen. Die Texte und Modellantworten im Testmodus sind synthetisch. Der Testmodus sendet keine Modellanfragen.
 
 ## Umsetzung und Prüfung
 
