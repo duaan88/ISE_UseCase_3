@@ -17,11 +17,10 @@ export function SelectScreen({ t }: { t: Training }) {
         <p className="untertitel">Wähl ein Thema – jeder Start erzeugt darin ein neues, fiktives Gespräch.</p>
       </header>
 
-      {options && (
-        <div className="filterleiste">
-          <DifficultySelect value={t.selection.preset} labels={options.difficulty_presets} onChange={t.setPreset} />
-        </div>
-      )}
+      <div className="filterleiste filterleiste--aktionen">
+        <Button variant="secondary" onClick={t.openOverall}>Gesamtfeedback</Button>
+        {options && <DifficultySelect value={t.selection.preset} labels={options.difficulty_presets} onChange={t.setPreset} />}
+      </div>
 
       {!options && !t.error && <p className="hinweis" role="status">Fälle werden geladen …</p>}
       {!options && t.error && (

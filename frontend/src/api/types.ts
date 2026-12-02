@@ -58,6 +58,19 @@ export interface Feedback {
   coaching: Coaching | null
 }
 
+export interface RatedExercise {
+  training_mode: TrainingMode
+  criteria: Record<string, Level>
+}
+
+export interface OverallFeedback {
+  total: number
+  by_mode: Record<TrainingMode, number>
+  criteria: Record<string, Record<Exclude<Level, 'Keine Gelegenheit'>, number>>
+  strengths: string[]
+  focus: string | null
+}
+
 export interface Difficulty {
   preset: string
   emotional_intensity: number

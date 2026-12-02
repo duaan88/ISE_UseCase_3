@@ -69,6 +69,12 @@ describe('App', () => {
     ] })
     handler = (url) => {
       if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/sessions/s1')) return [204, undefined]
+      if (url.endsWith('/overall-feedback')) return [200, {
+        total: 1, by_mode: { training: 1, testing: 0 },
+        criteria: { empathy: { Gezeigt: 1, 'Teilweise gezeigt': 0, Übungsbedarf: 0 } },
+        strengths: [], focus: null,
+      }]
       if (url.endsWith('/turns')) return [200, turnView]
       if (url.endsWith('/end')) return [200, { ...turnView, version: 3, status: 'completed', end_reason: 'user_finished', snapshot_version: 3 }]
       if (url.endsWith('/feedback')) return [200, { ...turnView, version: 4, status: 'completed', end_reason: 'user_finished',
@@ -89,6 +95,16 @@ describe('App', () => {
     const ops = calls.map((c) => c.url.split('/').pop())
     expect(ops).toEqual(['options', 'sessions', 'turns', 'end', 'feedback'])
     expect(calls[3].body).toMatchObject({ action: 'finish', expected_version: 2 })
+
+    await user.click(screen.getByRole('button', { name: 'Gesamtfeedback' }))
+    expect(await screen.findByRole('heading', { name: '1 bewertete Übung' })).toBeTruthy()
+    expect(screen.getByRole('rowheader', { name: 'Empathie' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Zurück zur Auswertung' }))
+    await user.click(screen.getByRole('button', { name: 'Neue Übung' }))
+    await user.click(await screen.findByRole('button', { name: 'Gesamtfeedback' }))
+    expect(await screen.findByRole('heading', { name: '1 bewertete Übung' })).toBeTruthy()
+    expect(calls.filter(({ url }) => url.endsWith('/overall-feedback')).map(({ body }) => body))
+      .toEqual(Array(2).fill({ exercises: [{ training_mode: 'training', criteria: { empathy: 'Gezeigt' } }] }))
   })
 
   it('bricht ohne Feedback ab und zeigt „Übung abgebrochen“', async () => {
@@ -103,6 +119,10 @@ describe('App', () => {
     expect(await screen.findByText('Übung abgebrochen')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Feedback ansehen' })).toBeNull()
     expect(calls.at(-1)?.body).toMatchObject({ action: 'abort' })
+    await user.click(screen.getByRole('button', { name: 'Neue Übung' }))
+    await user.click(await screen.findByRole('button', { name: 'Gesamtfeedback' }))
+    expect(screen.getByText('Noch keine bewertete Übung in diesem Besuch.')).toBeTruthy()
+    expect(calls.some(({ url }) => url.endsWith('/overall-feedback'))).toBe(false)
   })
 
   it('wiederholt eine fehlgeschlagene Runde mit derselben request_id', async () => {

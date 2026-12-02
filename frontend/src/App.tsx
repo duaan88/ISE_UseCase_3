@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { ApiClient } from './api/client'
 import { Background, NavRail } from './components/ui'
 import { BriefingScreen } from './screens/BriefingScreen'
+import { OverallFeedbackScreen } from './screens/OverallFeedbackScreen'
 import { SelectScreen } from './screens/SelectScreen'
 import { SessionScreen } from './screens/SessionScreen'
 import { useTraining } from './state/useTraining'
@@ -16,10 +17,11 @@ export default function App() {
   return (
     <>
       <Background />
-      {t.screen !== 'session' && <NavRail onScenarios={t.backToSelect} />}
+      {(t.screen === 'select' || t.screen === 'briefing') && <NavRail onScenarios={t.backToSelect} />}
       {t.screen === 'select' && <SelectScreen t={t} />}
       {t.screen === 'briefing' && <BriefingScreen t={t} />}
       {t.screen === 'session' && <SessionScreen t={t} />}
+      {t.screen === 'overall' && <OverallFeedbackScreen api={api} t={t} />}
     </>
   )
 }

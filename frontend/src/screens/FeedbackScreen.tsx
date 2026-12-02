@@ -173,6 +173,7 @@ export function FeedbackScreen({ t, view, feedback }: { t: Training; view: Sessi
           Das Gespräch wird nicht gespeichert und spätestens 30 Minuten nach der letzten Aktion gelöscht. Mit „Neue Übung“ sofort.
         </p>
         <Button variant="secondary" onClick={() => void t.newExercise()}>Neue Übung</Button>
+        <Button variant="secondary" onClick={t.openOverall}>Gesamtfeedback</Button>
         <Button icon={iconRefreshWhite} onClick={() => void t.repeatExercise()}>Erneut üben</Button>
       </footer>
     </main>

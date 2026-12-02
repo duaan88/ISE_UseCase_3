@@ -47,6 +47,7 @@ Basis-Pfad: `/api/v03`. Alle Bodies und Antworten sind JSON (UTF-8).
 | Methode und Pfad | Orchestrator-Aufruf | Body | Erfolg |
 |---|---|---|---|
 | `GET /options` | – (Metadaten, siehe unten) | – | `200` Optionen |
+| `POST /overall-feedback` | – (verdichtet vorhandene Bewertungen) | `exercises` | `200` Gesamtfeedback |
 | `POST /sessions` | `start_session(...)` | Startdaten | `201` `SessionView` |
 | `GET /sessions/{session_id}` | `get_session(session_id)` | – | `200` `SessionView` |
 | `POST /sessions/{session_id}/turns` | `submit_turn(session_id, ...)` | `expected_version`, `request_id`, `text` | `200` `SessionView` |
@@ -86,6 +87,25 @@ Fall-IDs oder Bezeichnungen fest einbaut. Quellen: `scenarios_v03` und `evaluati
   }
 }
 ```
+
+### `POST /overall-feedback`
+
+Die Web-App merkt sich pro Besuch die Kriterienbewertungen abgeschlossener Übungen mit
+abrufbereitem Feedback. Die Liste bleibt bei „Neue Übung“ erhalten und verfällt beim Neuladen
+der Seite. Der Endpunkt hat keinen Modellaufruf und speichert nichts. Beispiel-Body:
+
+```json
+{"exercises": [{"training_mode": "training", "criteria": {"empathy": "Gezeigt"}}]}
+```
+
+Der Body enthält nur den Modus (`training` oder `testing`) und die Bewertungsstufen je
+Kriterium. Die Antwort liefert `total`, `by_mode`, Zählwerte nach Stufe und Kriterium in
+`criteria`, wiederkehrende Stärken in `strengths` und das bevorzugte Übungskriterium
+in `focus` (Kriteriums-ID oder `null`). „Keine Gelegenheit“ zählt bei der Übungsanzahl,
+wird aber beim Zählen der Kriterien ausgelassen. Eine Stärke muss mindestens zweimal
+gezeigt worden sein und öfter als „Teilweise gezeigt“ und „Übungsbedarf“ zusammen.
+Der Übungsfokus priorisiert die meisten Bewertungen mit „Übungsbedarf“, dann die
+meisten mit „Teilweise gezeigt“.
 
 ### `POST /sessions`
 

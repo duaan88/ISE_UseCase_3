@@ -23,6 +23,17 @@
 
 /* Filterleiste + Dropdown Schwierigkeit */
 .filterleiste { display: flex; justify-content: flex-end; }
+.filterleiste--aktionen { flex-wrap: wrap; gap: 12px; }
+.filterleiste--aktionen > .btn { margin-right: auto; }
+
+.gesamtfeedback { margin: 0 auto; padding: 40px clamp(16px, 4vw, 48px) 28px; }
+.gesamtfeedback__karte { display: grid; gap: 12px; padding: 22px; min-width: 0; }
+.gesamtfeedback__karte h2 { font-size: 19px; }
+.gesamtfeedback__karte ul { padding-inline-start: 20px; }
+.gesamtfeedback__raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.gesamtfeedback__tabelle { overflow-x: auto; }
+.gesamtfeedback table { width: 100%; border-collapse: collapse; text-align: left; }
+.gesamtfeedback th, .gesamtfeedback td { padding: 10px 12px; border-bottom: 1px solid var(--linie); }
 .dropdown { position: relative; }
 .dropdown__knopf {
   display: flex; align-items: center; gap: 8px; padding: 9px 12px 9px 14px; border-radius: 999px;

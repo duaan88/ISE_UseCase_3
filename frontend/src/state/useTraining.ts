@@ -5,10 +5,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiClient, ApiError } from '../api/client'
-import type { ErrorCode, Options, SessionView, TrainingMode } from '../api/types'
+import type { ErrorCode, Options, RatedExercise, SessionView, TrainingMode } from '../api/types'
 import { keepPendingAfter, newRequestId, requestIdFor, signatureOf, type PendingAction } from './requests'
 
-export type Screen = 'select' | 'briefing' | 'session'
+export type Screen = 'select' | 'briefing' | 'session' | 'overall'
 export type Operation = 'start' | 'turn' | 'end' | 'feedback'
 
 export interface Selection {
@@ -32,6 +32,8 @@ export function useTraining(api: ApiClient) {
   const [screen, setScreen] = useState<Screen>('select')
   const [selection, setSelection] = useState<Selection>({ scenarioId: '', preset: 'medium', mode: 'training' })
   const [view, setViewState] = useState<SessionView | null>(null)
+  // Nur Kriterien und Stufen dieses Besuchs behalten. Die Sitzungs-ID verhindert Doppelzählung.
+  const [ratedExercises, setRatedExercises] = useState<ReadonlyMap<string, RatedExercise>>(new Map())
   const [busy, setBusy] = useState<Operation | null>(null)
   const [error, setError] = useState<UiError | null>(null)
   const [startedAt, setStartedAt] = useState<number | null>(null)
@@ -45,6 +47,15 @@ export function useTraining(api: ApiClient) {
   const setView = useCallback((next: SessionView | null) => {
     viewRef.current = next
     setViewState(next)
+    if (next?.status === 'completed' && next.feedback_status === 'ready'
+      && next.feedback && next.feedback.snapshot_version === next.snapshot_version && next.feedback.criteria.length) {
+      const exercise = {
+        training_mode: next.training_mode,
+        criteria: Object.fromEntries(next.feedback.criteria.map(({ criterion_id, level }) => [criterion_id, level])),
+      }
+      setRatedExercises((previous) => previous.has(next.session_id)
+        ? previous : new Map(previous).set(next.session_id, exercise))
+    }
     // Gesprächsdauer nur für die Anzeige: Ende merken, sobald der Orchestrator das Gespräch schließt.
     if (next && next.status !== 'active') setEndedAt((prev) => prev ?? Date.now())
   }, [])
@@ -205,10 +216,13 @@ export function useTraining(api: ApiClient) {
     setScreen('select')
   }, [])
 
+  const openOverall = () => setScreen('overall')
+  const closeOverall = () => setScreen(viewRef.current?.feedback_status === 'ready' ? 'session' : 'select')
+
   return {
-    options, screen, selection, view, busy, error, startedAt, endedAt,
+    options, screen, selection, view, busy, error, startedAt, endedAt, ratedExercises,
     chooseScenario, setPreset, setMode, start, sendTurn, finish, abort, requestFeedback,
-    retry, newExercise, repeatExercise, backToSelect, dismissError: () => setError(null),
+    retry, newExercise, repeatExercise, backToSelect, openOverall, closeOverall, dismissError: () => setError(null),
   }
 }
 

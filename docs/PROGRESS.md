@@ -1,5 +1,12 @@
 # Arbeitsstand
 
+## 02.12.2026 – Pauline (B): Gesamtfeedback im Web-Frontend
+
+- Branch `person-b/webapp-gesamtfeedback` auf Basis von `main` (`c42dc76`). In der Fallauswahl und der Einzelauswertung führt „Gesamtfeedback“ zur Übersicht für den aktuellen Besuch.
+- `frontend/src/state/useTraining.ts` sammelt nur Kriterienbewertungen abgeschlossener Übungen mit freiwillig abgerufenem Feedback, einmal je Sitzung. „Neue Übung“ behält die Bewertungen bis zum Neuladen der Seite.
+- `POST /api/v03/overall-feedback` fasst Training und Simulation in `evaluation_v03.py` deterministisch zusammen. Gesprächsbeiträge und Belegzitate bleiben außerhalb der Übersicht. Der Endpunkt braucht keinen weiteren Modellaufruf. Für Person A gibt es keine Änderung am Orchestrator- oder Sitzungsvertrag.
+- Tests ausgeführt und bestanden: 215 Python-Tests mit Testadaptern, 11 Frontend-Tests mit simuliertem Backend, TypeScript-/Vite-Build. Offen: Live-Abnahme der Web-App mit Modellanbieter. Ein dauerhaftes, freiwilliges Lernprofil ist ein eigener Folgeschritt.
+
 ## 02.12.2026 spät – Lucas (A): Web-Frontend `frontend/` (React + Vite + TS) nach Figma v6
 
 - Branch `person-a/api-v03`, **nicht committet**. Neu: `frontend/` mit API-Client (`src/api`), Regeln für

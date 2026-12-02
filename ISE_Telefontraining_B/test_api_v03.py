@@ -120,6 +120,48 @@ class OptionsTests(ApiTestCase):
         self.assertEqual(self.harness.built, [])
 
 
+class OverallFeedbackTests(ApiTestCase):
+    def test_summarizes_both_modes_and_ignores_missing_opportunities(self):
+        response = self.client.post(f"{BASE}/overall-feedback", json={"exercises": [
+            {"training_mode": "training", "criteria": {"empathy": "Gezeigt", "clarification": "Übungsbedarf"}},
+            {"training_mode": "testing", "criteria": {"empathy": "Gezeigt", "next_step": "Teilweise gezeigt"}},
+            {"training_mode": "testing", "criteria": {"empathy": "Keine Gelegenheit", "next_step": "Keine Gelegenheit"}},
+        ]})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json(), {
+            "total": 3, "by_mode": {"training": 1, "testing": 2},
+            "criteria": {
+                "empathy": {"Gezeigt": 2, "Teilweise gezeigt": 0, "Übungsbedarf": 0},
+                "clarification": {"Gezeigt": 0, "Teilweise gezeigt": 0, "Übungsbedarf": 1},
+                "next_step": {"Gezeigt": 0, "Teilweise gezeigt": 1, "Übungsbedarf": 0},
+            },
+            "strengths": ["empathy"], "focus": "clarification",
+        })
+
+    def test_no_observations_produce_no_focus(self):
+        for exercises, total in (([], 0), ([
+            {"training_mode": "training", "criteria": {"next_step": "Keine Gelegenheit"}},
+        ], 1)):
+            with self.subTest(total=total):
+                response = self.client.post(f"{BASE}/overall-feedback", json={"exercises": exercises})
+                self.assertEqual(response.status_code, 200, response.text)
+                data = response.json()
+                self.assertEqual(data["total"], total)
+                self.assertEqual(data["criteria"], {})
+                self.assertEqual(data["strengths"], [])
+                self.assertIsNone(data["focus"])
+
+    def test_rejects_unknown_ratings_and_transcripts(self):
+        for exercise in (
+            {"training_mode": "training", "criteria": {"empathy": "Unbekannt"}},
+            {"training_mode": "training", "criteria": {"unbekannt": "Gezeigt"}},
+            {"training_mode": "training", "criteria": {"empathy": "Gezeigt"}, "messages": ["Test"]},
+        ):
+            with self.subTest(exercise=exercise):
+                response = self.client.post(f"{BASE}/overall-feedback", json={"exercises": [exercise]})
+                self.assert_error(response, 422, "VALIDATION_ERROR")
+
+
 class FlowTests(ApiTestCase):
     def test_vollstaendiger_ablauf_start_runde_beenden_feedback_verwerfen(self):
         view = self.start()
