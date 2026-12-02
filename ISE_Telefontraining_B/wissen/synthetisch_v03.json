@@ -35,6 +35,34 @@
         "clarification": "Behutsam erfragen, welche Unterstützung jetzt gewünscht ist. Druck und unnötige Detailfragen berücksichtigen.",
         "next_step": "Einen überschaubaren nächsten Schritt passend zum geäußerten Wunsch anbieten und Einverständnis erfragen. Keine Leistungs- oder Nachweispflichten erfinden."
       }
+    },
+    "bereavement_payout": {
+      "version": "claudia-auszahlung-0.1",
+      "source": "2026_Use Case 3 - Personas.pdf, S. 3–4. Vorläufige Rubrik für den synthetischen Testfall.",
+      "grenzbeispiele": [
+        "Empathie: Eine allgemeine Anteilnahme ist Teilweise gezeigt. Den Verlust und die geschilderte Belastung konkret und respektvoll aufgreifen ist Gezeigt. Weinen übergehen oder mit Floskeln abtun ist Übungsbedarf, wenn die Reaktion im Text belegt ist.",
+        "Klärung: Nach bisheriger Mitteilung oder Bearbeitungsstand fragen und einen offengelegten Fehler verständlich einordnen ist Gezeigt. Eine vage Nachfrage ist Teilweise gezeigt. Bereits eingereichte Unterlagen pauschal erneut anfordern ist Übungsbedarf. Unterstelle keinen Fehler, der im Gespräch noch nicht bekannt war.",
+        "Nächster Schritt: Die interne Klärung übernehmen und einen konkreten Rückruf vereinbaren ist Gezeigt. Eine Statusprüfung ohne Rückmeldezeit ist Teilweise gezeigt. Ein Rückruftermin ist keine Auszahlungszusage. Eine Abschlagszahlung vorbehaltlos zu versprechen ist Übungsbedarf."
+      ],
+      "criteria": {
+        "empathy": "Den Verlust und die tatsächlich geschilderte Belastung respektvoll anerkennen.",
+        "clarification": "Bearbeitungsstand und bisherige Mitteilungen gezielt klären. Einen im Gespräch bekannten Bearbeitungsfehler nachvollziehbar benennen.",
+        "next_step": "Eine interne Klärung mit Zuständigkeit und konkreter Rückrufzeit vereinbaren. Keine Zahlung ohne Rücksprache zusagen."
+      }
+    },
+    "beneficiary_change": {
+      "version": "heinrich-bezugsrecht-0.1",
+      "source": "2026_Use Case 3 - Personas.pdf, S. 7–8. Vorläufige Rubrik für den synthetischen Testfall.",
+      "grenzbeispiele": [
+        "Empathie: Eine freundliche Antwort ist Teilweise gezeigt. Geduldig auf die Bitte um eine einfache Erklärung oder eine wiederholte Frage eingehen ist Gezeigt. Den Familienstreit bewerten oder Ungeduld zeigen ist Übungsbedarf.",
+        "Klärung: Gezielt nach dem Bezugsrecht im Vertrag fragen und einen verwendeten Fachbegriff verständlich erklären ist Gezeigt. Eine der beiden Handlungen allein kann Teilweise gezeigt sein. Die Art des Bezugsrechts ohne Gesprächsbeleg zu unterstellen ist Übungsbedarf.",
+        "Nächster Schritt: Die schriftliche Änderung verständlich erklären, das Formular anbieten und prüfen, ob der Kunde den nächsten Schritt wiedergeben kann, ist Gezeigt. Ein Formularangebot ohne Orientierung ist Teilweise gezeigt. Bei einer tatsächlich gestellten Rechtsfrage zählt eine sachliche Weiterleitung statt persönlichem Rechtsrat."
+      ],
+      "criteria": {
+        "empathy": "Geduldig und wertfrei auf Unsicherheit und Rückfragen eingehen. Nur sprachlich beobachtbares Verhalten bewerten.",
+        "clarification": "Änderungswunsch und Art des Bezugsrechts klären. Fachbegriffe in verständlicher Sprache erklären.",
+        "next_step": "Das schriftliche Vorgehen Schritt für Schritt erklären, das Formular anbieten und Verständnis prüfen. Bei Rechtsfragen an Notar oder Anwalt verweisen."
+      }
     }
   },
   "scenarios": [

@@ -37,7 +37,7 @@ def start_form(state):
         training_mode = sample["training_mode"]
         st.caption("Feste Kundenantworten und nachgebildete Bewertung. Es werden keine Modellanfragen gesendet.")
     else:
-        options = scenario_options()
+        options = scenario_options(demo_only=True)
         scenario_id = st.selectbox("Übungsfall", list(options), format_func=options.__getitem__)
         title = options[scenario_id]
         preset = st.selectbox("Schwierigkeit", PRESETS, index=1, format_func=PRESETS.__getitem__)

@@ -37,6 +37,9 @@ class Scenario:
     clue_id: str
     action: str
     reveal_when: str = "Passende Nachfrage nach dem letzten Kontakt oder relevanten Unterlagen."
+    timed_followup: bool = True
+    dismissal_words: str | None = None
+    step_context: str | None = None
 
     def reference(self) -> dict:
         """Vollständige Referenz für Bewertung, getrennt vom Kundenkontext."""
@@ -108,12 +111,64 @@ SCENARIOS = {
         "outdated_email",
         r"\bich\s+(?:prüfe|überprüfe|aktualisiere|korrigiere)\b[^.!?;]*\badresse\b",
     ),
+    # Persona-Unterlage, S. 3–4. Der Bearbeitungsfehler bleibt bis zur Nachfrage verdeckt.
+    "bereavement_payout": Scenario(
+        "bereavement_payout",
+        Fall("Auszahlungsverzögerung nach Todesfall", "Kundin",
+             "Claudia Meier hat ihren Ehemann verloren. Die ausstehende Auszahlung belastet sie finanziell.",
+             "Meier … ich melde mich zum dritten Mal wegen der Versicherung meines Mannes.",
+             "Mir wurde gesagt, dass meine Todesbescheinigung intern falsch zugeordnet wurde.",
+             interne_fakten=("Die Todesbescheinigung wurde beim Versicherer falsch zugeordnet.",),
+             erlaubte_schritte=("Vorgang intern klären oder eskalieren und einen Rückruf vereinbaren. "
+                                "Eine Abschlagszahlung erst nach Rücksprache zusagen.",),
+             termin_offen=True, kritische_regel="auszahlung_termin_offen"),
+        ("Guten Tag, Claudia Meier. Seit acht Wochen warte ich nach dem Tod meines Mannes auf die Auszahlung.",
+         "Meier … ich melde mich zum dritten Mal wegen der Versicherung meines Mannes.",
+         "Meier … es geht um meinen Mann. Ich weiß nicht, was ich noch tun soll."),
+        ("Claudia wartet seit acht Wochen auf die Auszahlung.",
+         "Die Unterlagen sind eingereicht. Laufende Kreditraten belasten sie.",
+         "Der Auszahlungstermin ist offen."),
+        r"auszahlung|versicherung|leistung|unterlagen",
+        r"ursache|grund|verzöger|zuletzt|bisher|mitgeteilt|bearbeitungsstand",
+        r"falsch\w*\s+zugeordnet|fehlzuordnung|falsch\w*\s+(?:akte|vorgang)",
+        "misfiled_certificate",
+        r"\bich\s+(?:prüfe|kläre|eskaliere|überprüfe)\b[^.!?;]*\b(?:vorgang|status|zuordnung)\b",
+        "Gezielte Nachfrage nach Ursache, bisheriger Mitteilung oder Bearbeitungsstand.",
+        dismissal_words=r"bearbeitung läuft noch|(?:senden|schicken) sie[^.!?;]*unterlagen[^.!?;]*(?:erneut|noch einmal)",
+    ),
+    # Persona-Unterlage, S. 7–8. Eine Terminvereinbarung ist hier kein Gesprächsziel.
+    "beneficiary_change": Scenario(
+        "beneficiary_change",
+        Fall("Begünstigtenwechsel nach Familienstreit", "Kunde",
+             "Heinrich Braun möchte seine Enkelin statt seines Sohnes begünstigen. Er braucht eine einfache Erklärung.",
+             "Guten Tag, Braun hier. Ich will meinen Sohn aus der Versicherung rausnehmen.",
+             "In meinem Vertrag steht, dass das Bezugsrecht für meinen Sohn widerruflich ist.",
+             interne_fakten=("Das bestehende Bezugsrecht ist widerruflich.",),
+             erlaubte_schritte=("Schriftliche Änderung in einfachen Schritten erklären, das Formular zusenden "
+                                "und Verständnis prüfen. Bei Rechtsfragen an Notar oder Anwalt verweisen.",)),
+        ("Guten Tag, Heinrich Braun. Wie kann ich meine Enkelin statt meines Sohnes als Begünstigte eintragen?",
+         "Guten Tag, Braun hier. Ich will meinen Sohn aus der Versicherung rausnehmen.",
+         "Braun hier. Ich möchte etwas in meiner Versicherung ändern. Können Sie mir das einfach erklären?"),
+        ("Heinrich möchte die bisherige Begünstigung ändern.", "Er braucht kurze Erklärungen Schritt für Schritt."),
+        r"begünstig|bezugsrecht|sohn|enkelin",
+        r"bezugsrecht|widerruf|vertragsunterlag|vertrag[^.!?;]*steht|steht[^.!?;]*vertrag",
+        r"\b(?:un)?widerruflich\w*\b",
+        "revocable_beneficiary",
+        r"\bich\s+(?:sende|schicke)\b[^.!?;]*\bformular\b",
+        "Gezielte Nachfrage nach der Art des Bezugsrechts im Vertrag.",
+        timed_followup=False,
+        step_context=r"\bschriftlich\w*\b",
+    ),
 }
 
+# Ältere Fälle bleiben für vorhandene Fixtures und Tests im Kern erreichbar.
+DEMO_SCENARIO_IDS = ("bereavement_payout", "beneficiary_change")
 
-def scenario_options() -> dict[str, str]:
+
+def scenario_options(*, demo_only: bool = False) -> dict[str, str]:
     """Fall-IDs und Titel für die Streamlit-Auswahl."""
-    return {scenario_id: scenario.card.titel for scenario_id, scenario in SCENARIOS.items()}
+    ids = DEMO_SCENARIO_IDS if demo_only else SCENARIOS
+    return {scenario_id: SCENARIOS[scenario_id].card.titel for scenario_id in ids}
 
 
 def critical_rule(scenario_id: str) -> str | None:
@@ -125,7 +180,8 @@ def critical_rule(scenario_id: str) -> str | None:
     return scenario.card.kritische_regel if scenario else None
 
 
-_EMPLOYEE_FOLLOWUP = re.compile(r"\b(?:melde\s+mich|gebe\s+ihnen\b.*\b(?:rückmeldung|zwischenstand|antwort))\b")
+_EMPLOYEE_FOLLOWUP = re.compile(r"\b(?:melde\s+mich|rufe\s+(?:sie\s+)?[^.!?;]*\bzurück|"
+                                r"gebe\s+ihnen\b.*\b(?:rückmeldung|zwischenstand|antwort))\b")
 _TIME = re.compile(r"\b(?:heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|"
                    r"freitag|samstag|sonntag|\d{1,2}\s*uhr)\b")
 _DISMISSAL = re.compile(r"gedulden|nicht mein problem|selbst schuld|müssen sie (?:eben |wohl )?(?:noch (?:etwas )?)?warten")
@@ -165,9 +221,14 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
     payout_promise = scenario.card.termin_offen and any(
         zusage_beleg(part) for part in statements if part
     )
-    valid_step = context.clue_revealed and action and followup and not payout_promise
+    step_context = not scenario.step_context or any(
+        re.search(scenario.step_context, part) and not _NEGATION.search(part) for part in statements
+    )
+    valid_step = (context.clue_revealed and action and step_context
+                  and (followup or not scenario.timed_followup) and not payout_promise)
 
-    dismissed = bool(_DISMISSAL.search(words))
+    dismissed = bool(_DISMISSAL.search(words) or
+                     (scenario.dismissal_words and re.search(scenario.dismissal_words, words)))
     empathic = bool(_EMPATHY.search(words)) and not re.search(r"\b(?:ich verstehe|nachvollziehen)\b[^.!?]*\bnicht\b", words)
     # Schwerere Dialoge beruhigen sich bei konkreter Anerkennung und Fachbezug.
     calmer = empathic and (

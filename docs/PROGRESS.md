@@ -1,9 +1,15 @@
 # Arbeitsstand
 
+## 02.12.2026 – Fallkarten und Rubriken für Claudia und Heinrich
+
+- In PR #5: neue Fallkarten und Freigabe- und Abschlussregeln in `scenarios_v03.py`, Bewertungsprofile mit Quellenangabe in `wissen/synthetisch_v03.json`. Streamlit bietet die beiden Fälle im Gesprächskern und im Live-Gespräch an. Der alte Fixture-Pfad bleibt für den Test ohne API-Key erhalten.
+- Geplant / ausgeführt / bestanden: 106 / 106 / 106, 0 übersprungen. Python 3.12.14, Streamlit 1.67.0, lokale Testadapter, ohne Blablador. Nachweise im [Abnahmeprotokoll](ABNAHME.md).
+- Nächster Schritt für A und B: Fallregeln und Rubriken anhand der Unterlage abgleichen und beide Fälle live abnehmen. Individuell wählbare Schwierigkeitsdimensionen bleiben ein Folgeschritt.
+
 ## 02.12.2026 – Fallgrundlage für Demo und MUST-Abnahme
 
 - PR #4 ist auf `main` gemergt (`1c9ec3b`). Das [Abnahmeprotokoll](ABNAHME.md) in PR #5 nutzt die neue Fallgrundlage und hält bisherige Testergebnisse getrennt fest.
-- A und B wählen zwei Fälle aus der Persona-Unterlage. Claudia und Heinrich sind der Vorschlag. A übernimmt die Szenario-Engine, B Rubrik und Integrationstests. Live-Abnahme und Abgleich mit Figma folgen nach der Umsetzung.
+- Bestätigt: Claudia Meier und Heinrich Braun. Auf `person-b/fallkonzept` (Basis PR #5) sind Auswahl und variable Dialogverläufe dokumentiert. A setzt die Fallkarten und Regeln um, B leitet Rubrik und Integrationstests ab. Danach folgen gemeinsame Live-Abnahme und Figma-Abgleich. Individuell wählbare Schwierigkeitsdimensionen bleiben ein Folgeschritt.
 - Anwendungstests für diese Dokumentationsänderung: 0 geplant / 0 ausgeführt / 0 bestanden.
 
 ## 01.12.2026 – Person B: MUST-Abnahme mit Testadaptern

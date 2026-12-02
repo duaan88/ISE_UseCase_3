@@ -1,10 +1,10 @@
 # MUST-Abnahme · Anonymer Textdialog v0.3
 
-Stand: 02.12.2026. Technische Tests des bisherigen Textdialogs sind dokumentiert. Auswahl, Umsetzung und Abnahme der Fälle aus den neuen Unterlagen stehen aus.
+Stand: 02.12.2026. Fallkarten und Bewertungsprofile für Claudia Meier und Heinrich Braun sind in PR #5 enthalten. Die Live-Abnahme steht aus.
 
 ## Fälle für die Abnahme
 
-Für die Demo und die fachliche Abnahme werden zwei Kundenfälle aus den [2026_Use Case 3 – Personas](https://github.com/duaan88/ISE_UseCase_3/blob/1c9ec3b1cc9f12955329b24515f7e7c96d0b9fac/docs/lecture/2026_Use%20Case%203%20-%20Personas.pdf) ausgewählt. Die vier Fälle aus der Unterlage sind:
+Für die Demo und die fachliche Abnahme sind Claudia Meier (S. 3–4) und Heinrich Braun (S. 7–8) aus [2026_Use Case 3 – Personas](https://github.com/duaan88/ISE_UseCase_3/blob/1c9ec3b1cc9f12955329b24515f7e7c96d0b9fac/docs/lecture/2026_Use%20Case%203%20-%20Personas.pdf) festgelegt. Die vier Fälle aus der Unterlage im Überblick:
 
 | Kundenfall | Quelle | Beobachtbares Abnahmekriterium |
 | --- | --- | --- |
@@ -13,7 +13,17 @@ Für die Demo und die fachliche Abnahme werden zwei Kundenfälle aus den [2026_U
 | Heinrich Braun: Begünstigtenwechsel | S. 7–8 | Die Servicekraft erklärt den Ablauf in kurzen, nachvollziehbaren Schritten, prüft das Verständnis und verweist bei Rechtsfragen an die zuständige Stelle. |
 | Markus Engel: unvollständige Unterlagen | S. 9–10 | Die Servicekraft erklärt die nötigen Prüfschritte sachlich, nennt fehlende Unterlagen und macht keine voreilige Zusage. |
 
-Vorschlag für die Auswahl durch Lucas und Pauline: **Claudia Meier und Heinrich Braun**. Damit deckt die Demo einen emotionalen Leistungsfall und einen erklärungsbedürftigen Serviceprozess ab. Die bisherigen Teamfälle Petra, Nora und Samir sind kein Bestandteil der neuen Fallauswahl. Ihre Testergebnisse bleiben als technischer Nachweis für frühere Code-Stände dokumentiert.
+Die Demo deckt damit einen emotionalen Leistungsfall und einen erklärungsbedürftigen Serviceprozess ab. Die bisherigen Teamfälle Petra, Nora und Samir sind kein Bestandteil der neuen Fallauswahl. Ihre Testergebnisse bleiben als technischer Nachweis für frühere Code-Stände dokumentiert.
+
+## Varianten je Übung
+
+- Für den MUST-Umfang werden Claudia und Heinrich als Fallkarten in der Struktur von `faelle.py` und `scenarios_v03.py` umgesetzt. Fallfakten, Freigaberegeln und zulässige Zusagen bleiben je Fall fest. Das Modell formuliert die Kundenantwort passend zum bestätigten Dialog und zum aktuellen Gesprächszustand.
+- Die Presets `easy`, `medium` und `hard` setzen die bestehenden Schwierigkeitsdimensionen. Perspektivisch sollen die Dimensionen pro Übung einzeln wählbar sein, etwa Unklarheit und emotionale Intensität unabhängig voneinander. Die Auswahl gilt für die aktuelle Übung. Fallfakten und Bewertungsmaßstab bleiben davon getrennt.
+- Die individuelle Auswahl folgt nach dem stabilen MUST-Ablauf. Ein Zusatzfeld im Vertrag und dessen Tests werden von A und B gemeinsam abgestimmt.
+
+## Technischer Nachweis für Claudia und Heinrich
+
+Geplant / ausgeführt / bestanden: 106 / 106 / 106, 0 übersprungen (Python 3.12.14, Streamlit 1.67.0, lokale Testadapter, ohne Blablador). Die Falltests prüfen die gezielte Hinweisfreigabe in allen drei Presets und die unterschiedlichen Abschlussregeln. Der Streamlit-Test durchläuft beide neuen Fälle mit Abschluss, freiwilligem Feedback und Originalbelegen aus Servicebeiträgen. Siehe [`test_demo_cases_v03.py`](../ISE_Telefontraining_B/test_demo_cases_v03.py) und [`test_streamlit_core_v03.py`](../ISE_Telefontraining_B/test_streamlit_core_v03.py).
 
 ## Technischer Nachweis für die bisherigen Testfälle
 
@@ -36,8 +46,8 @@ Jeder Durchlauf startete anonym, endete mit `agreement` und lieferte erst nach d
 
 ## Noch abzunehmen
 
-- Lucas und Pauline wählen zwei Fälle aus der Unterlage. Lucas überträgt für beide Fälle Fallakte, Hinweisfreigabe, Gesprächsdynamik und Abschlussregeln in die Szenario-Engine. Pauline leitet daraus die Rubrik, Belegkriterien und Testfälle ab. Fachliche Aussagen und zulässige Zusagen vor dem Einsatz abstimmen.
-- Die Demo-Auswahl zeigt die bestätigten Fälle aus der Unterlage. Für jeden Fall die drei Presets, Hinweisfreigabe, Abschluss, Abbruch und freiwilliges Feedback mit Testadaptern prüfen.
+- Lucas und Pauline prüfen Fallkarten, Bewertungsprofile und zulässige Zusagen anhand der Persona-Unterlage. Für die gemeinsame Abnahme zusätzlich Abschluss, Abbruch und freiwilliges Feedback je Preset durchspielen.
+- Je Fall zwei unterschiedliche, fachlich passende Serviceverläufe prüfen: Andere Gesprächsbeiträge dürfen zu anderen Reaktionen führen, während Fakten, Hinweisfreigabe und Grenzen für Zusagen gleich bleiben. Nach Einführung der individuellen Auswahl zusätzlich zwei unabhängig gewählte Schwierigkeitsdimensionen prüfen.
 - Für beide bestätigten Fälle im Streamlit-Modus „Live-Gespräch“ je einen regulären Dialog und einen mit frei formulierten Rückfragen durchspielen. Pro Lauf Commit, Modell, Fall, Preset, Hinweisfreigabe, Abschlussgrund, Wartezeit je Kundenantwort und Feedbackdauer festhalten. Erfolg: Rollen und Fallfakten bleiben stimmig, Hinweise erscheinen erst nach passender Rückfrage und die Bewertungen passen zu den zitierten Servicebeiträgen. „Keine Gelegenheit“ bei fehlender Antwortmöglichkeit gezielt prüfen.
 - Der aktuelle Streamlit-Stand hat einen Spinner für Feedback. Für Kundenantworten fehlen ein eigener Ladehinweis und eine ausdrücklich beschriftete Retry-Aktion. Der Entwurf bleibt bei einem Timeout erhalten und „Antwort senden“ wiederholt dieselbe Aktion. Die sichtbaren Zustände vor der Demo mit Figma abgleichen.
 

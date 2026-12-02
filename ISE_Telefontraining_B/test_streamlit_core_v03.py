@@ -8,14 +8,18 @@ from unittest.mock import patch
 from contract_v03 import SessionError
 from customer_v03 import ExampleCustomerModel
 from demo_v03 import TURNS
+from scenarios_v03 import DEMO_SCENARIO_IDS
 from test_person_b_v03 import AppTest, button
 
 
 @unittest.skipIf(AppTest is None, "requirements-streamlit.txt installieren")
 class CoreIntegrationTests(unittest.TestCase):
     def test_both_live_flows_with_simulated_models(self):
-        for scenario, turns in TURNS.items():
+        profiles = {"bereavement_payout": "claudia-auszahlung-0.1",
+                    "beneficiary_change": "heinrich-bezugsrecht-0.1"}
+        for scenario in DEMO_SCENARIO_IDS:
             with self.subTest(scenario=scenario):
+                turns = TURNS[scenario]
                 calls = []
                 def answer(role, prompt, data):
                     calls.append(role)
@@ -24,8 +28,6 @@ class CoreIntegrationTests(unittest.TestCase):
                             raise TimeoutError()
                         return ExampleCustomerModel().antwort(role, prompt, data)
                     self.assertNotIn("scenario_reference", data)
-                    profiles = {"payout_missing": "auszahlung-0.2", "bereavement": "trauerfall-0.2",
-                                "missing_followup": "provisional-0.1"}
                     self.assertEqual(data["rubric"]["version"], profiles[scenario])
                     messages = data["snapshot"]["messages"]
                     criteria = [
@@ -38,6 +40,7 @@ class CoreIntegrationTests(unittest.TestCase):
                 with patch.dict("os.environ", BLABLADOR_API_KEY="test"), patch("llm_client.Blablador.antwort", side_effect=answer):
                     app = AppTest.from_file(str(Path(__file__).with_name("streamlit_app.py"))).run()
                     app.radio[0].set_value("Live-Gespräch").run()
+                    self.assertEqual(len(app.selectbox[0].options), 2)
                     app.selectbox[0].set_value(scenario).run()
                     button(app, "Übung starten").click().run()
                     core = app.session_state.core

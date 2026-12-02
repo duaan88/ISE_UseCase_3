@@ -120,20 +120,22 @@ class ExampleCustomerModel:
         if daten["eskalation"]:
             text = "Das hilft mir nicht weiter. Ich beende das Gespräch."
         elif daten["angebot_zulaessig"]:
-            text = "Ja, das passt. Dann warte ich auf Ihre Rückmeldung."
+            text = "Ja, das passt. Dann weiß ich, wie es weitergeht."
             accepts = True
         elif daten["rundenlimit"]:
             text = "Danke für das Gespräch. Ich muss jetzt auflegen."
         elif not daten["anliegen_offengelegt"]:
-            text = "Ich warte immer noch. Welche Information brauchen Sie von mir?"
+            text = "Welche Information brauchen Sie von mir, damit Sie mir weiterhelfen können?"
         elif not daten["fallhinweis"]:
             facts = " ".join(daten["sichtbare_fakten"])
             if "verstorben" in facts:
                 return json.dumps({"text": "Mein Vater ist verstorben. Ich weiß nicht, womit ich anfangen soll.",
                                    "accepts_step": False}, ensure_ascii=False)
-            prefix = "Die Auszahlung wurde angekündigt. Einen genauen Termin kenne ich nicht." if (
-                "Auszahlung" in facts
-            ) else "Ich warte immer noch auf die Antwort zu meiner Serviceanfrage."
+            prefix = "Ich weiß nicht, was ich als Nächstes tun soll."
+            if "Auszahlung" in facts:
+                prefix = "Einen genauen Auszahlungstermin kenne ich nicht."
+            elif "Serviceanfrage" in facts:
+                prefix = "Ich warte immer noch auf die Antwort zu meiner Serviceanfrage."
             text = prefix if daten["aerger"] <= 3 else prefix + " Ich brauche endlich Klarheit!"
         elif daten["aerger"] >= 4:
             text = "Ich möchte wissen, was ich jetzt konkret tun soll."
