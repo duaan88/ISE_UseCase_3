@@ -265,6 +265,34 @@ class StreamlitTests(unittest.TestCase):
         self.assertFalse(app.exception)
         self.assertTrue(any("Unbelegte Auszahlungszusage" in item.value for item in app.markdown))
 
+    def test_coach_abschnitt_nur_mit_coaching(self):
+        # Coach-Agent (Autor: Lucas (A), Review: Pauline (B)): Abschnitt nur, wenn Coaching vorliegt.
+        app = self.start()
+        for _ in range(3):
+            self.round(app)
+        button(app, "Feedback ansehen").click().run()
+        self.assertFalse(any("Coach" in item.value for item in app.subheader))
+
+        app = self.start()
+        core = app.session_state.core
+        original = core.evaluate
+
+        def with_coaching(evaluation_input):
+            report = original(evaluation_input)
+            report["coaching"] = {"criterion_id": "empathy", "tip": "Benennen Sie die Belastung konkret.",
+                                  "example": "Ich höre, wie sehr Sie das belastet."}
+            return report
+
+        core.evaluate = with_coaching
+        for _ in range(3):
+            self.round(app)
+        button(app, "Feedback ansehen").click().run()
+        self.assertFalse(app.exception)
+        self.assertTrue(any(item.value == "Coach: Übungstipp" for item in app.subheader))
+        texts = [item.value for item in app.text]
+        self.assertIn("Benennen Sie die Belastung konkret.", texts)
+        self.assertIn("Ich höre, wie sehr Sie das belastet.", texts)
+
     def test_empty_finish_and_abort_do_not_offer_feedback(self):
         for label in ("Gespräch beenden", "Übung abbrechen"):
             with self.subTest(action=label):

@@ -41,7 +41,7 @@ class CoreFactoryTests(unittest.TestCase):
         self.assertIsInstance(customer, FallbackModel)
         self.assertEqual((customer.primary.timeout, customer.fallback.timeout), (8, 30))
         self.assertEqual((CUSTOMER_TIMEOUT_S, CUSTOMER_FALLBACK_TIMEOUT_S), (8, 30))
-        evaluation_model = core._evaluator.keywords["model"]
+        evaluation_model = core._evaluator.keywords["evaluation_model"]
         self.assertIsInstance(evaluation_model, FallbackModel)
         self.assertEqual((evaluation_model.primary.timeout, evaluation_model.fallback.timeout), (40, 90))
         self.assertEqual((EVALUATION_TIMEOUT_S, EVALUATION_FALLBACK_TIMEOUT_S), (40, 90))
@@ -49,7 +49,7 @@ class CoreFactoryTests(unittest.TestCase):
     def test_gespraechskern_nutzt_lokales_kundenmodell(self):
         core = build_blablador_core("test", scenario_id="payout_missing", live_customer=False)
         self.assertIsInstance(core._customer.model, ExampleCustomerModel)
-        self.assertIsInstance(core._evaluator.keywords["model"], FallbackModel)
+        self.assertIsInstance(core._evaluator.keywords["evaluation_model"], FallbackModel)
 
 
 if __name__ == "__main__":

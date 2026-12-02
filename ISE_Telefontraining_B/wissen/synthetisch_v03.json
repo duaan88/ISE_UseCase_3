@@ -63,6 +63,34 @@
         "clarification": "Änderungswunsch und Art des Bezugsrechts klären. Fachbegriffe in verständlicher Sprache erklären.",
         "next_step": "Das schriftliche Vorgehen Schritt für Schritt erklären, das Formular anbieten und Verständnis prüfen. Bei Rechtsfragen an Notar oder Anwalt verweisen."
       }
+    },
+    "bu_rejection": {
+      "version": "richter-bu-0.1",
+      "source": "2026_Use Case 3 - Personas.pdf, S. 5–6. Vorläufige Rubrik für den synthetischen Testfall (Entwurf A, Review B).",
+      "grenzbeispiele": [
+        "Empathie: Den Ärger ernst nehmen und ausreden lassen ist Gezeigt. Eine pauschale Beruhigungsformel ist Teilweise gezeigt. Sich rechtfertigen, die Drohung mit Anwalt oder Medien übergehen oder belächeln ist Übungsbedarf.",
+        "Klärung: Nach dem Inhalt des Ablehnungsschreibens fragen und den Grund in einfachen Worten erklären ist Gezeigt. Den Grund nur mit Fachbegriffen wie Anzeigepflichtverletzung nennen ist Teilweise gezeigt. Den Grund ohne Gesprächsbeleg unterstellen ist Übungsbedarf.",
+        "Nächster Schritt: Widerspruch und unabhängigen Ombudsmann nennen ist Gezeigt; nur eine der beiden Möglichkeiten ist Teilweise gezeigt. Eine Fristfrage bei Unsicherheit an die Leistungsabteilung verweisen ist angemessen. Die Leistung zusagen oder die Entscheidung kritisieren ist Übungsbedarf."
+      ],
+      "criteria": {
+        "empathy": "Ärger und Gefühl der Ungerechtigkeit ernst nehmen, ausreden lassen, auf Drohungen sachlich eingehen.",
+        "clarification": "Inhalt des Ablehnungsschreibens erfragen und den Ablehnungsgrund in einfachen Worten erklären.",
+        "next_step": "Widerspruch und Ombudsmann als Handlungsoptionen nennen. Keine Leistung zusagen, die Entscheidung nicht kritisieren, bei Unsicherheit an die Leistungsabteilung verweisen."
+      }
+    },
+    "suspected_fraud": {
+      "version": "engel-pruefung-0.1",
+      "source": "2026_Use Case 3 - Personas.pdf, S. 9–10. Vorläufige Rubrik für den synthetischen Testfall (Entwurf A, Review B).",
+      "grenzbeispiele": [
+        "Empathie: Freundlich-sachlich bleiben und die Prüfung als Standard für jeden Fall erklären ist Gezeigt. Allgemeine Freundlichkeit ohne Erklärung ist Teilweise gezeigt. Nach Details des Todesfalls drängen oder einen Verdacht andeuten ist Übungsbedarf.",
+        "Klärung: Gezielt nach den eingereichten Unterlagen fragen ist Gezeigt. Eine allgemeine Statusfrage ist Teilweise gezeigt. Umstände des Todes erfragen statt Unterlagen zu klären ist Übungsbedarf.",
+        "Nächster Schritt: Die fehlenden Unterlagen konkret anfordern, ohne Frist-, Termin- oder Auszahlungszusage, ist Gezeigt. Eine unbestimmte Anforderung von Unterlagen ist Teilweise gezeigt. Eine Auszahlung zusagen oder den Verdacht offen aussprechen ist Übungsbedarf."
+      ],
+      "criteria": {
+        "empathy": "Professionelle Distanz wahren, freundlich-sachlich bleiben, Prüfung als Standard erklären.",
+        "clarification": "Nach den eingereichten Unterlagen fragen, ohne Details zum Todesfall zu erfragen.",
+        "next_step": "Fehlende Unterlagen konkret anfordern. Keine Frist-, Termin- oder Auszahlungszusage und keinen Verdacht äußern."
+      }
     }
   },
   "scenarios": [

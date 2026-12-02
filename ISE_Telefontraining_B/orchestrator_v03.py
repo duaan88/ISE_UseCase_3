@@ -162,6 +162,10 @@ class Orchestrator:
                 customer_text = state.scenario.card.hinweis
                 if escalation or turn >= RUNDENLIMIT:
                     customer_text += " Ich beende das Gespräch jetzt."
+                elif state.scenario.expert_question:
+                    # Fachfrage aus dem Bot-Steckbrief genau einmal mit dem Hinweis stellen,
+                    # damit jede Übung sie enthält (Autor: Lucas (A)).
+                    customer_text += " " + state.scenario.expert_question
             state.messages += (
                 Message(f"{state.id}-m{2 * turn:03d}", "trainee", turn, text.strip()),
                 Message(f"{state.id}-m{2 * turn + 1:03d}", "customer", turn, customer_text),

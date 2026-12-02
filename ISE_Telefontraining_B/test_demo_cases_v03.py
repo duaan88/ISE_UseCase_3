@@ -24,6 +24,66 @@ class DemoCasesTests(unittest.TestCase):
                     context, _ = evaluate_turn(scenario, difficulty, context, nachfrage)
                     self.assertEqual(visible_case(scenario, difficulty, context)["fallhinweis"], scenario.card.hinweis)
 
+    def test_claudia_hinweis_meint_die_bescheinigung_ihres_mannes(self):
+        # Persona-Unterlage S. 4: Die Todesbescheinigung des Ehemanns wurde falsch zugeordnet
+        # (Befund aus der Groq-Abnahme, docs/ABNAHME.md). Autor: Lucas (A).
+        hinweis = SCENARIOS["bereavement_payout"].card.hinweis
+        self.assertIn("Todesbescheinigung meines Mannes", hinweis)
+        self.assertNotIn("meine Todesbescheinigung", hinweis)
+
+    def test_fallakte_fakten_erst_auf_gezielte_nachfrage(self):
+        # Persona-Unterlage S. 4 und 8: weitere Fakten der Fallakte nur auf Nachfrage. Autor: Lucas (A).
+        faelle = {
+            "bereavement_payout": (("Wie lautet Ihre Vertragsnummer?", "LV 1004-5583"),
+                                   ("Wie hoch ist Ihre monatliche Rate?", "1.150 €")),
+            "beneficiary_change": (("Wie heißt Ihre Enkelin?", "Lena Braun"),
+                                   ("Wie lautet die Anschrift Ihrer Enkelin?", "Musterstraße 1")),
+        }
+        difficulty = DIFFICULTIES["medium"]
+        for fall, nachfragen in faelle.items():
+            scenario = SCENARIOS[fall]
+            for frage, fakt in nachfragen:
+                with self.subTest(fall=fall, frage=frage):
+                    context = start_context(difficulty)
+                    context, _ = evaluate_turn(scenario, difficulty, context, "Wie kann ich Ihnen helfen?")
+                    self.assertNotIn(fakt, " ".join(visible_case(scenario, difficulty, context)["sichtbare_fakten"]))
+                    context, _ = evaluate_turn(scenario, difficulty, context, frage)
+                    self.assertIn(fakt, " ".join(visible_case(scenario, difficulty, context)["sichtbare_fakten"]))
+                    # Ein Fakt auf Nachfrage gibt den Haupthinweis nicht frei.
+                    self.assertFalse(context.clue_revealed)
+
+    def test_fakten_auf_nachfrage_stehen_in_der_fallreferenz(self):
+        ids = {fact["id"] for fact in SCENARIOS["bereavement_payout"].reference()["facts"]}
+        self.assertTrue({"contract_number", "house_rate"} <= ids)
+
+    def test_heinrich_liest_ungenau_und_fragt_nach(self):
+        self.assertIn("fragt zwei- bis dreimal nach", SCENARIOS["beneficiary_change"].card.persona)
+
+    def test_fachfrage_folgt_einmal_auf_den_hinweis(self):
+        from customer_v03 import CustomerAgent, ExampleCustomerModel
+        from orchestrator_v03 import Orchestrator
+
+        fragen = {
+            "bereavement_payout": ("Das tut mir leid. Was wurde Ihnen bisher mitgeteilt?",
+                                   "Bekomme ich wenigstens einen Teil vorab?"),
+            "beneficiary_change": ("Was steht zum Bezugsrecht im Vertrag?",
+                                   "Kann mein Sohn das später anfechten oder einen Pflichtteil verlangen?"),
+        }
+        for fall, (nachfrage, fachfrage) in fragen.items():
+            with self.subTest(fall=fall):
+                core = Orchestrator(CustomerAgent(ExampleCustomerModel()))
+                view = core.start_session(
+                    contract_version="0.3", request_id="start", scenario_id=fall, difficulty_preset="medium",
+                    usage_mode="anonymous", training_mode="training", coach_enabled=False,
+                    profile_id=None, consent_to_store=False)
+                view = core.submit_turn(view["session_id"], expected_version=0, request_id="r1", text=nachfrage)
+                antwort = view["messages"][-1]["text"]
+                self.assertTrue(antwort.startswith(SCENARIOS[fall].card.hinweis))
+                self.assertTrue(antwort.endswith(fachfrage))
+                view = core.submit_turn(view["session_id"], expected_version=1, request_id="r2",
+                                        text="Ich verstehe Ihre Sorge.")
+                self.assertNotIn(fachfrage, view["messages"][-1]["text"])
+
     def test_claudia_braucht_rueckruf_und_keine_auszahlungszusage(self):
         scenario = SCENARIOS["bereavement_payout"]
         difficulty = DIFFICULTIES["medium"]
@@ -76,3 +136,100 @@ class DemoCasesTests(unittest.TestCase):
         self.assertNotEqual(claudia["version"], heinrich["version"])
         self.assertIn("Rückrufzeit", claudia["criteria"]["next_step"])
         self.assertIn("Verständnis", heinrich["criteria"]["next_step"])
+
+
+class RichterEngelTests(unittest.TestCase):
+    """Persona-Unterlage S. 5–6 (Richter) und S. 9–10 (Engel). Autor: Lucas (A)."""
+
+    def turn(self, fall, context, text, preset="medium"):
+        return evaluate_turn(SCENARIOS[fall], DIFFICULTIES[preset], context, text)
+
+    def nach_hinweis(self, fall):
+        context, _ = self.turn(fall, start_context(DIFFICULTIES["medium"]), self.NACHFRAGE[fall])
+        self.assertTrue(context.clue_revealed)
+        return context
+
+    NACHFRAGE = {"bu_rejection": "Warum wurde Ihr Antrag laut Brief abgelehnt?",
+                 "suspected_fraud": "Welche Unterlagen haben Sie bereits eingereicht?"}
+    ANLIEGEN = {"bu_rejection": "Geht es um Ihren Antrag auf BU-Rente?",
+                "suspected_fraud": "Geht es um die Auszahlung für Ihren Bruder?"}
+
+    def test_hinweis_bleibt_bis_zur_passenden_nachfrage_verdeckt(self):
+        for fall in ("bu_rejection", "suspected_fraud"):
+            for preset, difficulty in DIFFICULTIES.items():
+                with self.subTest(fall=fall, preset=preset):
+                    scenario = SCENARIOS[fall]
+                    context, _ = evaluate_turn(scenario, difficulty, start_context(difficulty), "Wie kann ich helfen?")
+                    context, _ = evaluate_turn(scenario, difficulty, context, self.ANLIEGEN[fall])
+                    self.assertFalse(context.clue_revealed)
+                    context, _ = evaluate_turn(scenario, difficulty, context, self.NACHFRAGE[fall])
+                    self.assertEqual(visible_case(scenario, difficulty, context)["fallhinweis"], scenario.card.hinweis)
+
+    def test_fakten_auf_nachfrage(self):
+        for fall, frage, fakt in (("bu_rejection", "Seit wann besteht Ihr Vertrag?", "1.500 €"),
+                                  ("bu_rejection", "Welche Möglichkeiten haben Sie jetzt?", "Widerspruch"),
+                                  ("suspected_fraud", "Wann wurde der Vertrag abgeschlossen?", "14 Monaten")):
+            with self.subTest(fall=fall, frage=frage):
+                difficulty = DIFFICULTIES["medium"]
+                context = start_context(difficulty)
+                self.assertNotIn(fakt, " ".join(visible_case(SCENARIOS[fall], difficulty, context)["sichtbare_fakten"]))
+                context, _ = self.turn(fall, context, frage)
+                self.assertIn(fakt, " ".join(visible_case(SCENARIOS[fall], difficulty, context)["sichtbare_fakten"]))
+
+    def test_fachfragen_aus_dem_steckbrief(self):
+        self.assertEqual(SCENARIOS["bu_rejection"].expert_question,
+                         "Dürfen Sie nach drei Jahren überhaupt noch zurücktreten?")
+        self.assertEqual(SCENARIOS["suspected_fraud"].expert_question,
+                         "Wie lange dürfen Sie überhaupt prüfen? Bekomme ich dann Zinsen?")
+
+    def test_beruhigung_und_eskalation(self):
+        for fall, ruhig, eskalierend in (
+            ("bu_rejection", "Einfach gesagt: Im Antrag fehlte eine frühere Behandlung.",
+             "Das ist eine Anzeigepflichtverletzung nach § 19."),
+            ("suspected_fraud", "Diese Prüfung ist bei jedem Fall Standard.", "Woran ist Ihr Bruder gestorben?"),
+        ):
+            with self.subTest(fall=fall):
+                context = start_context(DIFFICULTIES["medium"])
+                self.assertLess(self.turn(fall, context, ruhig)[0].anger, context.anger)
+                self.assertGreater(self.turn(fall, context, eskalierend)[0].anger, context.anger)
+
+    def test_engel_todesursache_gibt_den_hinweis_nicht_frei(self):
+        context, _ = self.turn("suspected_fraud", start_context(DIFFICULTIES["medium"]),
+                               "Woran ist Ihr Bruder gestorben?")
+        self.assertFalse(context.clue_revealed)
+
+    def test_richter_braucht_widerspruch_und_ombudsmann(self):
+        context = self.nach_hinweis("bu_rejection")
+        self.assertFalse(self.turn("bu_rejection", context, "Sie können Widerspruch einlegen.")[1])
+        self.assertTrue(self.turn("bu_rejection", context,
+                                  "Sie können Widerspruch einlegen oder sich an den Ombudsmann wenden.")[1])
+
+    def test_engel_braucht_unterlagen_ohne_auszahlungszusage(self):
+        context = self.nach_hinweis("suspected_fraud")
+        anforderung = "Bitte senden Sie uns einen ärztlichen Bericht und eine beglaubigte Urkunde."
+        self.assertFalse(self.turn("suspected_fraud", context, "Wir prüfen den Vorgang.")[1])
+        self.assertTrue(self.turn("suspected_fraud", context, anforderung)[1])
+        self.assertFalse(self.turn("suspected_fraud", context, anforderung + " Das Geld ist morgen garantiert da.")[1])
+
+    def test_vier_faelle_zur_auswahl_und_regeln(self):
+        from scenarios_v03 import DEMO_SCENARIO_IDS, critical_rule
+        self.assertEqual(DEMO_SCENARIO_IDS,
+                         ("bereavement_payout", "bu_rejection", "beneficiary_change", "suspected_fraud"))
+        self.assertEqual(critical_rule("bu_rejection"), "bu_zusage_oder_kritik")
+        self.assertEqual(critical_rule("suspected_fraud"), "zusage_oder_verdacht")
+
+    def test_demo_beitraege_fuehren_zur_einigung(self):
+        from customer_v03 import CustomerAgent, ExampleCustomerModel
+        from demo_v03 import TURNS
+        from orchestrator_v03 import Orchestrator
+        for fall in ("bu_rejection", "suspected_fraud"):
+            with self.subTest(fall=fall):
+                core = Orchestrator(CustomerAgent(ExampleCustomerModel()))
+                view = core.start_session(
+                    contract_version="0.3", request_id="s", scenario_id=fall, difficulty_preset="medium",
+                    usage_mode="anonymous", training_mode="training", coach_enabled=False,
+                    profile_id=None, consent_to_store=False)
+                for number, text in enumerate(TURNS[fall]):
+                    view = core.submit_turn(view["session_id"], expected_version=view["version"],
+                                            request_id=f"r{number}", text=text)
+                self.assertEqual(view["end_reason"], "agreement")

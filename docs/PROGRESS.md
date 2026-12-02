@@ -1,11 +1,58 @@
 # Arbeitsstand
 
+## 02.12.2026 – Feedback-Fix mit dem Coach-Agenten abgeglichen
+
+- Auf `person-b/feedback-absichern` sind die Konflikte mit `main` (`a6cb251`, Coach-Agent aus PR #12) aufgelöst. Bewertungs-Agent und Coach verlangen deutsche Texte und teilen für Claudia die Vorgabe zur Rückrufzeit bei offener Auszahlung. Eine erkennbare Empfehlung zur Auszahlungsfrist in einem Coach-Tipp oder Beispiel wird verworfen. Die Bewertung bleibt in diesem Fall abrufbar.
+- Tests geplant / ausgeführt / bestanden: 191 / 191 / 191 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieter). Geprüft sind die deutsche Sprachvorgabe, das zulässige Rückrufbeispiel, die abgelehnte Zahlungsfrist im Tipp und im Beispiel sowie der flüchtige Verlauf.
+- Offen für A und B: die Sprache und fachliche Qualität von Bewertung und Coach bei der Live-Abnahme prüfen. PR #11 bleibt eine separate Änderung für Richter und Engel.
+
 ## 02.12.2026 – Feedback und flüchtigen Gesprächsverlauf geprüft
 
 - Auf `person-b/feedback-absichern` fordert der Bewertungs-Agent alle Freitextfelder auf Deutsch an. Für Claudia gelten getrennte Vorgaben zur Rückrufzeit, offenen Auszahlung und zeitlichen Reihenfolge. Der Validator fängt die im Live-Test beobachtete Empfehlung einer Auszahlungsfrist in Verbesserungen und Übungsschritt ab.
 - Tests geplant / ausgeführt / bestanden: 155 / 155 / 155 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieteraufrufe). Die Integration prüft für beide Fälle und Anbieter, dass der Agent frühere Beiträge erhält und die nächste Übung ohne alten Verlauf oder alten Hinweis beginnt.
 - Review PR #9 auf `bd91373`: 10 / 10 / 10 gezielte Falltests bestanden. Zwei zusätzliche Gegenproben geben zu viele Fakten frei: Claudias Hausrate bei einer Frage nach der Auszahlungshöhe, Heinrichs Angaben zur Enkelin bei einer Frage zur Widerruflichkeit. Für A sind engere Fragemuster und Negativtests offen.
 - Als Nächstes das Feedback mit echten Anbietern erneut prüfen. Vorschlag für das spätere freiwillige Lernprofil: nach Einwilligung nur Kriterien-ID und Bewertungsstufe speichern, daraus einen Übungsfokus ableiten und das Profil löschbar machen. Die Umsetzung folgt nach Textabnahme und HTTP-Schicht. Der Vertrag v0.3 bleibt unverändert.
+
+## 02.12.2026 – Lucas (A): Coach-Agent
+
+- Branch `person-a/coach-agent` (auf `main` 7cccb19): neu `coach_v03.py`
+  (Fokus, Coach-Aufruf, harte Prüfung, `evaluate_and_coach`), `contract_v03.Coaching` und
+  `Feedback.coaching` (additiv), `validate_feedback` setzt `coaching: None`, `core_factory` nutzt die
+  Coach-Pipeline, Streamlit-Abschnitt „Coach: Übungstipp“ (B-Datei, Review Pauline).
+- Tests (Testadapter, ohne Netz): geplant gesamte Suite; vorher 175/175; nachher 188/188
+  (12 in `test_coach_v03.py`, 1 Streamlit-Test; `test_core_factory` auf `evaluation_model` angepasst).
+- Offen: Live-Test der Coach-Tipps; Coach während des Gesprächs nicht umgesetzt.
+
+## 02.12.2026 – Lucas (A): Szenarien Thomas Richter und Markus Engel
+
+- Branch `person-a/fallakten` (PR #9, Commit 3b2f115):
+  - `scenarios_v03.py`: `bu_rejection` (Richter) und `suspected_fraud` (Engel) nach Persona-Unterlage
+    S. 5–6 und 9–10, neu `calming_words`; `DEMO_SCENARIO_IDS` mit vier Fällen.
+  - `demo_v03.py`: Demo-Beiträge für beide Fälle (Einigung mit lokalem Modell).
+  - `wissen/synthetisch_v03.json`: Profile `richter-bu-0.1`, `engel-pruefung-0.1` (Entwurf, Review B).
+  - `evaluation_v03.py`: Modellregeln in `CRITICAL_RULES` (`source`, `description`), Auftrag an den
+    Agenten, harte Validierung der Modellbefunde.
+  - Angepasst (B-Tests): `test_streamlit_core_v03.py` (vier Fälle, Profile), `test_modulgrenzen.py`.
+- Tests (Testadapter, ohne Netz): geplant gesamte Suite; vorher 156/156; nachher 173/173
+  (9 neu in `test_demo_cases_v03.RichterEngelTests`, 8 in `test_kritische_modellbefunde.py`).
+- Offen: Live-Test (erkennt das Modell die Regeln?), Review Pauline für Rubrik und Bewertung.
+
+## 02.12.2026 – Lucas (A): Fallakten von Claudia und Heinrich vervollständigt
+
+- Branch `person-a/fallakten` (PR #9, Commit bd91373):
+  - Claudias Hinweis: „Todesbescheinigung meines Mannes“ (Befund aus `docs/ABNAHME.md`).
+  - Neu `RequestFact`/`facts_on_request` in `scenarios_v03.py`: weitere Fakten der Fallakte erst
+    nach gezielter Nachfrage (Claudia: Vertrag LV 1004-5583, Hausrate 1.150 € fällig am 1.;
+    Heinrich: Enkelin Lena Braun, 19; Geburtsdatum/Anschrift erkennbar fiktiv).
+  - Neu `expert_question`: Orchestrator hängt die Fachfrage aus dem Bot-Steckbrief einmal an den
+    Haupthinweis an (Claudia: Teil vorab; Heinrich: Anfechtung/Pflichtteil). Nicht bei Eskalation
+    oder Rundenlimit.
+  - Heinrichs Persona: „liest ungenau und fragt zwei- bis dreimal nach“.
+- Tests (Testadapter, ohne Netz): geplant gesamte Suite; vorher 151/151; nachher 156/156
+  (5 neue in `test_demo_cases_v03.py`).
+- Auswirkungen auf B: neue Tests in `test_demo_cases_v03.py` (Review Pauline); Rubrik unverändert.
+  Offen: Heinrichs fallspezifische Eskalation, Prüfregel für Rechtsrat, Szenarien Richter/Engel,
+  „100 Nachrichten“ statt 6 Runden.
 
 ## 02.12.2026 – Aktionen in Streamlit vereinfacht
 

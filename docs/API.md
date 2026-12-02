@@ -111,7 +111,8 @@ Genau die Felder aus `contract_v03.SessionView`: `contract_version`, `session_id
 `usage_mode`, `training_mode`, `scenario_id`, `scenario_version`, `knowledge_version`,
 `difficulty`, `coach_enabled`, `profile_id`, `consent_to_store`, `status`, `end_reason`,
 `snapshot_version`, `messages`, `feedback_status`, `feedback`. `feedback` folgt
-`contract_v03.Feedback` inklusive `critical_findings`; jeder Beleg hat `message_id`, das
+`contract_v03.Feedback` inklusive `critical_findings` und `coaching` (Coach-Agent: `criterion_id`, `tip`,
+`example`; `null`, wenn kein Coaching vorliegt); jeder Beleg hat `message_id`, das
 Originalzitat `quote` und `assisted`.
 
 ## Versionen und `request_id`
