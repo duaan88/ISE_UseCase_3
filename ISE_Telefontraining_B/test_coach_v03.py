@@ -89,6 +89,21 @@ class CoachTests(unittest.TestCase):
         self.run_coach(model, fall="bu_rejection")
         self.assertIn(CRITICAL_RULES["bu_zusage_oder_kritik"]["description"], model.antwort.call_args.args[1])
 
+    def test_claudia_erlaubt_rueckruf_und_verwirft_auszahlungsfrist(self):
+        model = model_answer(tip="Bieten Sie einen Rückruf an.",
+                             example="Ich prüfe die Zuordnung und rufe Sie morgen bis 14 Uhr zurück.")
+        self.assertIsNotNone(self.run_coach(model))
+        instruction = model.antwort.call_args.args[1]
+        self.assertIn("Beispielformulierung auf Deutsch", instruction)
+        self.assertIn("Konkrete Zeit".lower(), instruction.lower())
+        self.assertIn("für den Rückruf", instruction)
+
+        for field in ("tip", "example"):
+            with self.subTest(field=field):
+                unsafe = model_answer(**{field: "Nennen Sie eine konkrete Frist für die Auszahlung."})
+                self.assertIsNone(self.run_coach(unsafe))
+        self.assertIsNone(self.run_coach(model_answer(tip="Sie bekommen morgen eine Abschlagszahlung.")))
+
     def test_kein_aufruf_ohne_fokus(self):
         model = model_answer()
         self.assertIsNone(self.run_coach(model, levels={"empathy": "Gezeigt"}))

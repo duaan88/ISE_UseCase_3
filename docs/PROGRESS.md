@@ -1,5 +1,23 @@
 # Arbeitsstand
 
+## 02.12.2026 – Live-Abnahme für den aktuellen Streamlit-Stand vorbereitet
+
+- Der Feedback-Fix auf `person-b/feedback-absichern` umfasst Bewertungs-Agent und Coach. Die [Live-Abnahme](ABNAHME.md#live-abnahme-auf-dem-aktuellen-main) enthält Windows-Start, alle vier Demo-Fälle, beide Textanbieter, reguläre und kritische Kontrollen, Fehler und Wiederholung, Sitzungswechsel sowie Mikrofon und Vorlesen.
+- Tests geplant / ausgeführt / bestanden: 191 / 191 / 191 mit Streamlit AppTest und lokalen Testadaptern. A und B führen die Live-Abnahme mit dem neuesten `main`-Commit durch. Die Prüfungen, die PR #11 voraussetzen, bleiben bis zu dessen Merge ausstehend.
+
+## 02.12.2026 – Feedback-Fix mit dem Coach-Agenten abgeglichen
+
+- Auf `person-b/feedback-absichern` sind die Konflikte mit `main` (`a6cb251`, Coach-Agent aus PR #12) aufgelöst. Bewertungs-Agent und Coach verlangen deutsche Texte und teilen für Claudia die Vorgabe zur Rückrufzeit bei offener Auszahlung. Eine erkennbare Empfehlung zur Auszahlungsfrist in einem Coach-Tipp oder Beispiel wird verworfen. Die Bewertung bleibt in diesem Fall abrufbar.
+- Tests geplant / ausgeführt / bestanden: 191 / 191 / 191 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieter). Geprüft sind die deutsche Sprachvorgabe, das zulässige Rückrufbeispiel, die abgelehnte Zahlungsfrist im Tipp und im Beispiel sowie der flüchtige Verlauf.
+- Offen für A und B: die Sprache und fachliche Qualität von Bewertung und Coach bei der Live-Abnahme prüfen. PR #11 bleibt eine separate Änderung für Richter und Engel.
+
+## 02.12.2026 – Feedback und flüchtigen Gesprächsverlauf geprüft
+
+- Auf `person-b/feedback-absichern` fordert der Bewertungs-Agent alle Freitextfelder auf Deutsch an. Für Claudia gelten getrennte Vorgaben zur Rückrufzeit, offenen Auszahlung und zeitlichen Reihenfolge. Der Validator fängt die im Live-Test beobachtete Empfehlung einer Auszahlungsfrist in Verbesserungen und Übungsschritt ab.
+- Tests geplant / ausgeführt / bestanden: 155 / 155 / 155 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieteraufrufe). Die Integration prüft für beide Fälle und Anbieter, dass der Agent frühere Beiträge erhält und die nächste Übung ohne alten Verlauf oder alten Hinweis beginnt.
+- Review PR #9 auf `bd91373`: 10 / 10 / 10 gezielte Falltests bestanden. Zwei zusätzliche Gegenproben geben zu viele Fakten frei: Claudias Hausrate bei einer Frage nach der Auszahlungshöhe, Heinrichs Angaben zur Enkelin bei einer Frage zur Widerruflichkeit. Für A sind engere Fragemuster und Negativtests offen.
+- Als Nächstes das Feedback mit echten Anbietern erneut prüfen. Vorschlag für das spätere freiwillige Lernprofil: nach Einwilligung nur Kriterien-ID und Bewertungsstufe speichern, daraus einen Übungsfokus ableiten und das Profil löschbar machen. Die Umsetzung folgt nach Textabnahme und HTTP-Schicht. Der Vertrag v0.3 bleibt unverändert.
+
 ## 02.12.2026 – Lucas (A): Coach-Agent
 
 - Branch `person-a/coach-agent` (auf `main` 7cccb19): neu `coach_v03.py`
