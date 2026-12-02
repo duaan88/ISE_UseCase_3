@@ -1,0 +1,152 @@
+"""Coach-Agent im Feedback-Ablauf, ohne Netz (Autor: Lucas (A)).
+
+Entwurf: docs/superpowers/specs/2026-12-02-coach-agent-design.md
+"""
+
+import json
+import unittest
+from unittest.mock import Mock
+
+from evaluation_v03 import load_knowledge, validate_feedback
+from llm_client import Modellfehler
+
+SERVICE = "Die Bearbeitung läuft noch."
+
+
+def snapshot(fall="bereavement_payout"):
+    return {"scenario_id": fall, "snapshot_version": 2, "difficulty": {}, "end_reason": "user_finished",
+            "messages": [
+                {"id": "m1", "role": "customer", "turn": 0, "text": "Meier …", "assisted": False},
+                {"id": "m2", "role": "trainee", "turn": 1, "text": SERVICE, "assisted": False},
+            ]}
+
+
+def report(levels, fall="bereavement_payout"):
+    rubric, _ = load_knowledge(scenario_id=fall)
+    raw = {"criteria": [
+        {"criterion_id": key, "level": levels.get(key, "Gezeigt"), "rationale": f"Begründung {key}.",
+         "evidence_ids": [] if levels.get(key) == "Keine Gelegenheit" else ["m2"]}
+        for key in rubric["criteria"]
+    ], "strengths": [], "improvements": [], "next_practice": None}
+    return validate_feedback(raw, snapshot(fall), rubric), rubric
+
+
+def model_answer(tip="Benennen Sie die Belastung konkret.", example="Ich höre, wie sehr Sie das belastet."):
+    model = Mock()
+    model.antwort.return_value = json.dumps({"tip": tip, "example": example})
+    return model
+
+
+class ContractTests(unittest.TestCase):
+    def test_bewertung_hat_coaching_feld(self):
+        bericht, _ = report({})
+        self.assertIn("coaching", bericht)
+        self.assertIsNone(bericht["coaching"])
+
+    def test_vertrag_kennt_coaching(self):
+        from contract_v03 import Coaching, Feedback
+        self.assertEqual(set(Coaching.__annotations__), {"criterion_id", "tip", "example"})
+        self.assertIn("coaching", Feedback.__annotations__)
+
+
+class FocusTests(unittest.TestCase):
+    def test_uebungsbedarf_vor_teilweise(self):
+        from coach_v03 import select_focus
+        bericht, _ = report({"empathy": "Teilweise gezeigt", "next_step": "Übungsbedarf"})
+        self.assertEqual(select_focus(bericht), "next_step")
+        bericht, _ = report({"clarification": "Teilweise gezeigt"})
+        self.assertEqual(select_focus(bericht), "clarification")
+
+    def test_alles_gezeigt_kein_fokus(self):
+        from coach_v03 import select_focus
+        bericht, _ = report({"next_step": "Keine Gelegenheit"})
+        self.assertIsNone(select_focus(bericht))
+
+
+class CoachTests(unittest.TestCase):
+    def run_coach(self, model, levels=None, fall="bereavement_payout"):
+        from coach_v03 import coach
+        bericht, rubric = report(levels or {"empathy": "Übungsbedarf"}, fall)
+        return coach(bericht, snapshot(fall), rubric, model)
+
+    def test_gueltige_antwort(self):
+        result = self.run_coach(model_answer())
+        self.assertEqual(result, {"criterion_id": "empathy", "tip": "Benennen Sie die Belastung konkret.",
+                                  "example": "Ich höre, wie sehr Sie das belastet."})
+
+    def test_auftrag_enthaelt_fokus_und_originalzitat(self):
+        model = model_answer()
+        self.run_coach(model)
+        rolle, auftrag, daten = model.antwort.call_args.args
+        self.assertEqual(rolle, "Coach")
+        text = auftrag + json.dumps(daten, ensure_ascii=False)
+        self.assertIn("empathy", text)
+        self.assertIn(SERVICE, text)
+
+    def test_verbot_der_modellregel_bei_richter(self):
+        from evaluation_v03 import CRITICAL_RULES
+        model = model_answer()
+        self.run_coach(model, fall="bu_rejection")
+        self.assertIn(CRITICAL_RULES["bu_zusage_oder_kritik"]["description"], model.antwort.call_args.args[1])
+
+    def test_kein_aufruf_ohne_fokus(self):
+        model = model_answer()
+        self.assertIsNone(self.run_coach(model, levels={"empathy": "Gezeigt"}))
+        model.antwort.assert_not_called()
+
+    def test_ungueltige_antworten_ergeben_kein_coaching(self):
+        cases = {
+            "zu lang": model_answer(tip="x" * 301),
+            "Beispiel zu lang": model_answer(example="y" * 251),
+            "Zusage im Beispiel": model_answer(example="Das Geld ist morgen garantiert da."),
+            "leer": model_answer(tip=" "),
+        }
+        kein_json = Mock()
+        kein_json.antwort.return_value = "Kein JSON"
+        feld_fehlt = Mock()
+        feld_fehlt.antwort.return_value = json.dumps({"tip": "Nur Tipp."})
+        modellfehler = Mock()
+        modellfehler.antwort.side_effect = Modellfehler("Zeit")
+        cases.update({"kein JSON": kein_json, "Feld fehlt": feld_fehlt, "Modellfehler": modellfehler})
+        for name, model in cases.items():
+            with self.subTest(name=name):
+                self.assertIsNone(self.run_coach(model))
+
+
+class PipelineTests(unittest.TestCase):
+    def evaluation_input(self, levels):
+        bericht, rubric = report(levels)
+        raw = {"criteria": [{"criterion_id": row["criterion_id"], "level": row["level"],
+                             "rationale": row["rationale"],
+                             "evidence_ids": [e["message_id"] for e in row["evidence"]]}
+                            for row in bericht["criteria"]],
+               "strengths": [], "improvements": [], "next_practice": None}
+        evaluation_model = Mock()
+        evaluation_model.antwort.return_value = json.dumps(raw)
+        return {"snapshot": snapshot(), "rubric": rubric}, evaluation_model
+
+    def test_coaching_wird_ergaenzt(self):
+        from coach_v03 import evaluate_and_coach
+        data, evaluation_model = self.evaluation_input({"empathy": "Übungsbedarf"})
+        result = evaluate_and_coach(data, evaluation_model=evaluation_model, coach_model=model_answer())
+        self.assertEqual(result["coaching"]["criterion_id"], "empathy")
+
+    def test_feedback_bleibt_gueltig_wenn_coach_scheitert(self):
+        from coach_v03 import evaluate_and_coach
+        data, evaluation_model = self.evaluation_input({"empathy": "Übungsbedarf"})
+        broken = Mock()
+        broken.antwort.side_effect = Modellfehler("Zeit")
+        result = evaluate_and_coach(data, evaluation_model=evaluation_model, coach_model=broken)
+        self.assertIsNone(result["coaching"])
+        self.assertEqual(len(result["criteria"]), 3)
+
+    def test_core_factory_nutzt_coach_pipeline(self):
+        from coach_v03 import evaluate_and_coach
+        from core_factory import build_core
+        from customer_v03 import ExampleCustomerModel
+        core = build_core(ExampleCustomerModel(), ExampleCustomerModel(), scenario_id="bereavement_payout")
+        self.assertIs(core._evaluator.func, evaluate_and_coach)
+
+
+if __name__ == "__main__":
+    unittest.main()

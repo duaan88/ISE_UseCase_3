@@ -18,6 +18,7 @@ nur Texte bzw. strukturierte Bewertungen; alle Zustandsentscheidungen trifft Pyt
 | Fallkarten | `faelle.py` | Daten | A |
 | **Kunden-Agent** | `customer_v03.py` (`CustomerAgent`) | LLM, einmal pro Runde | A |
 | **Bewertungs-Agent** inkl. Belegprüfung | `evaluation_v03.py` (`evaluate`, `validate_feedback`) | LLM auf Abruf + Python-Prüfung | B |
+| **Coach-Agent** (Übungstipp, Beispielformulierung) | `coach_v03.py` (`select_focus`, `coach`, `evaluate_and_coach`) | LLM nach der Bewertung + Python-Prüfung | A |
 | Rubrik und Fallreferenzen | `wissen/synthetisch_v03.json` | Daten | B |
 | Zusammenbau des Kerns (Agenten, Rubrik je Fall, Zeitlimits) | `core_factory.py` (`build_core`, `build_blablador_core`) | Verdrahtung, für Streamlit und API | A + B |
 | Oberfläche | `streamlit_app.py` | dünner Client | B |
@@ -105,8 +106,8 @@ Begriffe). Die Optionsnamen folgen der Zuordnung in `ISE_EINORDNUNG.md`, angepas
 |---|---|---|---|
 | Teilprozess (Dialogrunde, Feedback) | Process specification | Imperative process modelling | Feste Schritte in `Orchestrator.submit_turn` / `request_feedback`. |
 | Teilprozess | Execution constraints | Strict (Zustand) · Strict & Soft (Modelltexte) | Typen, Versionen, Abschluss hart in Python; Ton und Formulierung frei, Format geprüft. |
-| Teilprozess | Participating agents | Dedicated | Dialogrunde: Kunden-Agent; Feedback: Bewertungs-Agent. Keine Laufzeitauswahl. |
-| Agent (Kunde, Bewertung) | Role | Specialist | Kunde formuliert Reaktion; Bewertung ordnet Kriterien Stufen und Belege zu. |
+| Teilprozess | Participating agents | Dedicated | Dialogrunde: Kunden-Agent; Feedback: Bewertungs-Agent, danach Coach-Agent. Keine Laufzeitauswahl. |
+| Agent (Kunde, Bewertung, Coach) | Role | Specialist | Kunde formuliert Reaktion; Bewertung ordnet Kriterien Stufen und Belege zu; Coach gibt Tipp und Beispielformulierung zum Fokuskriterium. |
 | Agent | Tools | keine selbst aufrufbaren Tools | Agenten liefern nur JSON; Python entscheidet und speichert. |
 | Agent | Additional knowledge base | Examples | Kunde: sichtbare Fallinfos (`visible_case`); Bewertung: Rubrik aus `wissen/`. |
 | Agent | Memory | Short-term | Flüchtiger Verlauf je Sitzung im Orchestrator; kein Lernprofil im anonymen Modus. |
@@ -116,7 +117,7 @@ Begriffe). Die Optionsnamen folgen der Zuordnung in `ISE_EINORDNUNG.md`, angepas
 | Agentengruppe | Interaction structure | Deterministic | Reihenfolge fest programmiert; kein Manager-Agent. |
 
 Die frühere **Regie-Rolle** ist in v0.3 kein LLM-Agent mehr, sondern die Python-Funktion
-`scenarios_v03.evaluate_turn`. Der **Coach** ist SHOULD und in v0.3 noch nicht angebunden.
+`scenarios_v03.evaluate_turn`. Der **Coach-Agent** läuft seit 02.12.2026 im Feedback-Teilprozess nach dem Bewertungs-Agenten: Python wählt das Fokuskriterium (erst „Übungsbedarf“, dann „Teilweise gezeigt“), prüft Länge und verbotene Zusagen; scheitert der Coach, bleibt das Feedback ohne `coaching` gültig. Ein Coach während des Gesprächs ist weiter nicht umgesetzt.
 
 ## Bekannte Schwachstellen (Stand Architekturreview 01.12.2026)
 

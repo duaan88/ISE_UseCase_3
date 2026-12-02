@@ -1,5 +1,15 @@
 # Arbeitsstand
 
+## 02.12.2026 – Lucas (A): Coach-Agent
+
+- Branch `person-a/coach-agent` (auf `main` 7cccb19): neu `coach_v03.py`
+  (Fokus, Coach-Aufruf, harte Prüfung, `evaluate_and_coach`), `contract_v03.Coaching` und
+  `Feedback.coaching` (additiv), `validate_feedback` setzt `coaching: None`, `core_factory` nutzt die
+  Coach-Pipeline, Streamlit-Abschnitt „Coach: Übungstipp“ (B-Datei, Review Pauline).
+- Tests (Testadapter, ohne Netz): geplant gesamte Suite; vorher 175/175; nachher 188/188
+  (12 in `test_coach_v03.py`, 1 Streamlit-Test; `test_core_factory` auf `evaluation_model` angepasst).
+- Offen: Live-Test der Coach-Tipps; Coach während des Gesprächs nicht umgesetzt.
+
 ## 02.12.2026 – Lucas (A): Szenarien Thomas Richter und Markus Engel
 
 - Branch `person-a/fallakten` (PR #9, Commit 3b2f115):

@@ -2,6 +2,16 @@
 
 Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
 
+## 02.12.2026 – Coach-Agent im Feedback-Ablauf, Vertrag additiv um `coaching` erweitert
+**Entscheidung:** Nach der Bewertung ruft das Backend den Coach-Agenten (`coach_v03.py`) auf. Python
+wählt das Fokuskriterium, prüft Länge und verbotene Zusagen; das Ergebnis steht im neuen optionalen
+Feld `Feedback.coaching` (`criterion_id`, `tip`, `example`). Vertragsänderung additiv, mit Pauline
+abgestimmt (Freigabe Lucas, 02.12.).
+**Begründung:** Team-Diagramme sehen einen Coach vor; Jury bewertet die Komplexität des
+Multiagentensystems. Weg 1 bringt den Coach mit dem kleinsten Eingriff (kein neuer Aufruf, kein Status).
+**Folgen:** Feedback dauert einen Modellaufruf länger; scheitert der Coach, bleibt das Feedback gültig.
+Entwurf: `docs/superpowers/specs/2026-12-02-coach-agent-design.md`.
+
 ## 02.12.2026 – Kritische Befunde für Richter und Engel vom Bewertungs-Agenten (Ansatz B)
 **Entscheidung:** Für die Szenarien Thomas Richter und Markus Engel meldet der Bewertungs-Agent
 kritische Befunde (`bu_zusage_oder_kritik`, `zusage_oder_verdacht`) mit Beleg-IDs. Python prüft
