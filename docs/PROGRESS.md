@@ -1,5 +1,11 @@
 # Arbeitsstand
 
+## 01.12.2026 – Person B: MUST-Abnahme mit Testadaptern
+
+- Auf `person-b/must-abnahme` (lokal, Basis PR #4, `11aa98f`) ist das [Abnahmeprotokoll](ABNAHME.md) vorbereitet.
+- Geplant / ausgeführt / bestanden: `main` 89 / 89 / 89, PR #4 101 / 101 / 101, zusätzliche Streamlit-Durchläufe auf `main` 9 / 9 / 9. Lokale Testadapter, Streamlit 1.67.0, kein Blablador-Aufruf.
+- Nächster Schritt für A und B: Petra und Nora als verbindliche Fälle bestätigen, Samirs Rolle in der Demo-Auswahl klären und beide bestätigten Fälle live mit synthetischen Eingaben abnehmen. Modellqualität und Antwortzeiten sind noch offen. Lade- und Retry-Darstellung für Kundenantworten mit Figma abgleichen.
+
 ## 01.12.2026 – PR #4: Zwei Klarstellungen zum API-Entwurf
 
 - Lokal auf `fix/pr4-api-klarstellungen` (Basis `11aa98f`): [API.md](API.md) beschreibt den
