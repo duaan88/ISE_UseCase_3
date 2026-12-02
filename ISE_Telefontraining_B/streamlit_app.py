@@ -244,6 +244,13 @@ def render_feedback(report, messages):
     if report["next_practice"]:
         st.subheader("Nächster Übungsschritt")
         st.text(report["next_practice"])
+    # Coach-Agent (Autor: Lucas (A), Review: Pauline (B)): nur, wenn ein geprüftes Coaching vorliegt.
+    if coaching := report.get("coaching"):
+        st.subheader("Coach: Übungstipp")
+        st.caption(CRITERIA.get(coaching["criterion_id"], coaching["criterion_id"]))
+        st.text(coaching["tip"])
+        st.caption("Beispielformulierung")
+        st.text(coaching["example"])
 
 
 @st.fragment(run_every=1.0)

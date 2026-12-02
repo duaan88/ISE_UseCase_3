@@ -179,6 +179,8 @@ def validate_feedback(raw, snapshot, rubric):
         **suggestions,
         "critical_findings": critical_findings,
         "next_practice": None if practice is None else _required_text(practice),
+        # Der Coach-Agent (coach_v03) ergänzt das Feld im Feedback-Ablauf.
+        "coaching": None,
     }
 
 

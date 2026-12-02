@@ -73,6 +73,14 @@ class CriticalFinding(TypedDict):
     evidence: list[Evidence]
 
 
+class Coaching(TypedDict):
+    """Übungstipp des Coach-Agenten zu einem Kriterium mit Verbesserungsbedarf (additiv, 02.12.2026)."""
+
+    criterion_id: str
+    tip: str
+    example: str
+
+
 class Feedback(TypedDict):
     rubric_version: str
     snapshot_version: int
@@ -81,6 +89,8 @@ class Feedback(TypedDict):
     improvements: list[Finding]
     critical_findings: list[CriticalFinding]
     next_practice: str | None
+    # None, wenn alles gezeigt wurde, im Testgespräch oder wenn der Coach scheitert.
+    coaching: Coaching | None
 
 
 class EvaluationInput(TypedDict):

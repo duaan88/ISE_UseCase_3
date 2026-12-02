@@ -8,7 +8,8 @@ Fall und Modus und rufen danach ausschließlich die Vertragsfunktionen des Orche
 from functools import partial
 
 from customer_v03 import CustomerAgent, ExampleCustomerModel
-from evaluation_v03 import evaluate, load_knowledge
+from coach_v03 import evaluate_and_coach
+from evaluation_v03 import load_knowledge
 from llm_client import Blablador, Modell, OpenAIChat, blablador_model
 from orchestrator_v03 import Orchestrator
 
@@ -33,7 +34,9 @@ def build_core(customer_model: Modell, evaluation_model: Modell, *,
     """
     rubric, _ = load_knowledge(scenario_id=scenario_id)
     return Orchestrator(CustomerAgent(customer_model),
-                        evaluator=partial(evaluate, model=evaluation_model), rubric=rubric)
+                        # Feedback-Teilprozess: Bewertungs-Agent, danach Coach-Agent (gleiches Modell).
+                        evaluator=partial(evaluate_and_coach, evaluation_model=evaluation_model,
+                                          coach_model=evaluation_model), rubric=rubric)
 
 
 def build_provider_core(provider: type[OpenAIChat], api_key: str, *, scenario_id: str | None = None,
