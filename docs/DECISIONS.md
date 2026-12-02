@@ -2,6 +2,10 @@
 
 Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
 
+## 02.12.2026 – Eigenen Modell-Key in Streamlit eingeben
+
+Für „Gesprächskern“ und „Live-Gespräch“ wählen Teilnehmende den Anbieter auf der Startseite und geben ihren eigenen Schlüssel verdeckt ein. Damit entfällt die Einrichtung in PowerShell für Streamlit. Der Server verwendet den Schlüssel im Arbeitsspeicher der jeweiligen Übung. Die Konsolenskripte lesen weiterhin ihre Umgebungsvariablen.
+
 ## 02.12.2026 – Textmodell beim Start wählen
 **Entscheidung:** Blablador bleibt Standard. Groq kann als zweiter Anbieter mit `ISE_LLM_PROVIDER` gewählt werden. Beide nutzen denselben Chat-Transport und dieselbe Orchestrierung.
 **Begründung:** Der Hackathon verlangt einen schnell wechselbaren Modellanbieter. Groq bietet einen Free-Tarif und eine OpenAI-kompatible Schnittstelle.

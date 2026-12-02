@@ -14,7 +14,7 @@ import voice
 # Web-Frontend dieselben Namen zeigen und hier keine Fall-IDs fest eingebaut sind.
 from evaluation_v03 import CRITERION_LABELS as CRITERIA, CRITICAL_RULES
 from fixture_v03 import LABELS, SCENARIO_ID as FIXTURE_SCENARIO_ID, FixtureOrchestrator, load_fixture
-from llm_client import Modellfehler, selected_provider
+from llm_client import Blablador, Groq
 from scenarios_v03 import (
     DIFFICULTY_LABELS as PRESETS, DIMENSION_LABELS as DIMENSIONS, critical_rule, scenario_options,
 )
@@ -79,17 +79,11 @@ def apply_recording(state, audio):
 
 def start_form(state):
     has_core = all(importlib.util.find_spec(name) for name in CORE_MODULES)
-    provider, key = None, ""
-    try:
-        provider = selected_provider()
-        key = provider.key_from_environment()
-    except Modellfehler as exc:
-        st.warning(str(exc))
     modes = ["Testgespräch"]
-    if has_core and key:
+    if has_core:
         modes.extend(["Gesprächskern", "Live-Gespräch"])
-    mode = st.radio("Ablauf", modes,
-                    horizontal=True)
+    mode = st.radio("Ablauf", modes, horizontal=True)
+    can_start = True
     if mode == "Testgespräch":
         title = scenario_options()[FIXTURE_SCENARIO_ID]
         fixture = st.selectbox(f"Testgespräch für „{title}“", LABELS,
@@ -100,6 +94,13 @@ def start_form(state):
         training_mode = sample["training_mode"]
         st.caption("Feste Kundenantworten und nachgebildete Bewertung. Es werden keine Modellanfragen gesendet.")
     else:
+        providers = {provider.provider_name: provider for provider in (Blablador, Groq)}
+        provider = providers[st.selectbox("Modellanbieter", providers, key="model_provider")]
+        # Eigener Widget-Schlüssel pro Anbieter, damit ein Wechsel keinen fremden Key übernimmt.
+        key = st.text_input("API-Key", type="password", key=f"input_{provider.key_env}").strip()
+        can_start = bool(key)
+        if not can_start:
+            st.caption("Gib deinen API-Key ein und bestätige mit Enter.")
         options = scenario_options(demo_only=True)
         scenario_id = st.selectbox("Übungsfall", list(options), format_func=options.__getitem__)
         title = options[scenario_id]
@@ -115,7 +116,7 @@ def start_form(state):
         sample = None
     voice_mode = voice_offer(mode, sample)
 
-    if not st.button("Übung starten", type="primary"):
+    if not st.button("Übung starten", type="primary", disabled=not can_start):
         return
     if mode == "Testgespräch":
         core = FixtureOrchestrator(fixture)

@@ -2,7 +2,9 @@
 
 ## Textmodell wählen
 
-Streamlit, `demo_v03.py --live` und `referenzvergleich.py` lesen dieselbe Einstellung beim Start.
+In Streamlit „Live-Gespräch“ oder „Gesprächskern“ wählen, den Modellanbieter auswählen, den eigenen API-Key in das verdeckte Feld eingeben und mit Enter bestätigen. Der Streamlit-Server nutzt den Key im Arbeitsspeicher für diese Übung. Für eine neue Übung gibst du ihn erneut ein.
+
+`demo_v03.py --live` und `referenzvergleich.py` konfigurieren Anbieter und Schlüssel weiterhin über die Umgebung. Ein optionaler Modellname per Umgebungsvariable gilt auch für Streamlit.
 
 | `ISE_LLM_PROVIDER` | Eigener Schlüssel | Optionales Modell | Standardmodell |
 | --- | --- | --- | --- |
@@ -11,18 +13,21 @@ Streamlit, `demo_v03.py --live` und `referenzvergleich.py` lesen dieselbe Einste
 
 Im „Live-Gespräch“ gehen Kundenantworten und ausdrücklich angefordertes Feedback an den ausgewählten Anbieter. Im „Gesprächskern“ antwortet das Kundenmodell lokal. Bei einem Fehler bleibt die Anbieterwahl bestehen. „Testgespräch“ funktioniert ohne API-Aufruf.
 
-### Groq in PowerShell starten
+### Streamlit unter Windows starten
 
 Einen eigenen Key in der [Groq Console](https://console.groq.com/keys) erstellen. Im Ordner `ISE_Telefontraining_B` ausführen:
 
 ```powershell
-$env:ISE_LLM_PROVIDER = "groq"
-$key = Read-Host "Groq-Key" -AsSecureString
-$env:GROQ_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
 py -m streamlit run streamlit_app.py --browser.gatherUsageStats false
 ```
 
-Nach einem Wechsel Streamlit neu starten und eine neue Übung beginnen. Zurück zu Blablador mit `$env:ISE_LLM_PROVIDER = "blablador"` und eigenem `BLABLADOR_API_KEY`. Wenn Python auf Windows den System-Zertifikatsspeicher benötigt, kann Streamlit wie bei der bisherigen Live-Abnahme über `truststore` gestartet werden. Für den Prototyp nur synthetische Eingaben verwenden und Unternehmensinhalte vor einer Übermittlung freigeben lassen.
+Wenn Python unter Windows den System-Zertifikatsspeicher benötigt, starte Streamlit mit installiertem `truststore`:
+
+```powershell
+py -c "import truststore; truststore.inject_into_ssl(); from streamlit.web import cli; cli.main()" run streamlit_app.py --browser.gatherUsageStats false
+```
+
+Für den Prototyp nur synthetische Eingaben verwenden und Unternehmensinhalte vor einer Übermittlung freigeben lassen.
 
 ## Kostenlose Optionen
 

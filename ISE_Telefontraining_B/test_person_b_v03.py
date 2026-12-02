@@ -276,7 +276,7 @@ class VoiceUiTests(unittest.TestCase):
 
     def setUp(self):
         # Keine echten Keys aus der Umgebung verwenden; jeder Test setzt, was er braucht.
-        env = patch.dict("os.environ", {"ELEVENLABS_API_KEY": "", "BLABLADOR_API_KEY": ""})
+        env = patch.dict("os.environ", {"ELEVENLABS_API_KEY": ""})
         env.start()
         self.addCleanup(env.stop)
 
@@ -303,10 +303,11 @@ class VoiceUiTests(unittest.TestCase):
         self.assertEqual(app.session_state.spoken_message_id, "regular-m001")
 
     def test_eroeffnung_wird_einmal_gesprochen(self):
-        os.environ.update(BLABLADOR_API_KEY="test", ELEVENLABS_API_KEY="test")
+        os.environ.update(ELEVENLABS_API_KEY="test")
         with patch("voice.speak", return_value=b"ID3") as speak:
             app = self.app()
             app.radio[0].set_value("Gesprächskern").run()
+            app.text_input[0].set_value("test-key").run()
             app.toggle[0].set_value(True).run()
             button(app, "Übung starten").click().run()
             self.assertTrue(any(c.value == "spricht" for c in app.caption))
@@ -316,10 +317,11 @@ class VoiceUiTests(unittest.TestCase):
         self.assertTrue(speak.call_args.args[0])  # Eröffnungstext der Kundin
 
     def test_stimme_ausgefallen_text_laeuft_weiter(self):
-        os.environ.update(BLABLADOR_API_KEY="test", ELEVENLABS_API_KEY="test")
+        os.environ.update(ELEVENLABS_API_KEY="test")
         with patch("voice.speak", return_value=None):
             app = self.app()
             app.radio[0].set_value("Gesprächskern").run()
+            app.text_input[0].set_value("test-key").run()
             app.toggle[0].set_value(True).run()
             button(app, "Übung starten").click().run()
         self.assertFalse(app.exception)

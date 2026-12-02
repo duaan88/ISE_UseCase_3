@@ -16,13 +16,28 @@ from test_person_b_v03 import AppTest, button
 
 @unittest.skipIf(AppTest is None, "requirements-streamlit.txt installieren")
 class CoreIntegrationTests(unittest.TestCase):
+    def test_api_key_is_required_and_only_applies_to_the_selected_provider(self):
+        app = AppTest.from_file(str(Path(__file__).with_name("streamlit_app.py"))).run()
+        self.assertFalse(app.text_input)
+        self.assertFalse(button(app, "Übung starten").disabled)
+
+        app.radio[0].set_value("Live-Gespräch").run()
+        app.text_input[0].set_value("   ").run()
+        self.assertTrue(button(app, "Übung starten").disabled)
+        app.text_input[0].set_value("blablador-test-key").run()
+        self.assertFalse(button(app, "Übung starten").disabled)
+
+        app.selectbox(key="model_provider").set_value("Groq").run()
+        self.assertEqual(app.text_input[0].value, "")
+        self.assertTrue(button(app, "Übung starten").disabled)
+        app.radio[0].set_value("Gesprächskern").run()
+        self.assertTrue(button(app, "Übung starten").disabled)
+
     def test_both_live_flows_with_simulated_models(self):
         profiles = {"bereavement_payout": "claudia-auszahlung-0.1",
                     "beneficiary_change": "heinrich-bezugsrecht-0.1"}
-        providers = {"blablador": Blablador, "groq": Groq}
-        for scenario, name in product(DEMO_SCENARIO_IDS, providers):
-            provider = providers[name]
-            with self.subTest(scenario=scenario, provider=name):
+        for scenario, provider in product(DEMO_SCENARIO_IDS, (Blablador, Groq)):
+            with self.subTest(scenario=scenario, provider=provider.provider_name):
                 turns = TURNS[scenario]
                 calls = []
                 def answer(role, prompt, data):
@@ -41,15 +56,19 @@ class CoreIntegrationTests(unittest.TestCase):
                     ]
                     return json.dumps(dict(criteria=criteria, strengths=[], improvements=[], next_practice=None))
 
-                config = {"ISE_LLM_PROVIDER": name, provider.key_env: "test"}
-                with patch.dict("os.environ", config), patch.object(provider, "antwort", side_effect=answer):
+                with patch.object(provider, "antwort", side_effect=answer):
                     app = AppTest.from_file(str(Path(__file__).with_name("streamlit_app.py"))).run()
                     app.radio[0].set_value("Live-Gespräch").run()
-                    self.assertEqual(len(app.selectbox[0].options), 2)
-                    app.selectbox[0].set_value(scenario).run()
+                    app.selectbox(key="model_provider").set_value(provider.provider_name).run()
+                    self.assertEqual(len(app.selectbox[1].options), 2)
+                    app.selectbox[1].set_value(scenario).run()
+                    app.text_input[0].set_value(" test-key ").run()
                     button(app, "Übung starten").click().run()
                     core = app.session_state.core
                     self.assertIsInstance(core._customer.model, provider)
+                    self.assertEqual(core._customer.model.api_key, "test-key")
+                    self.assertFalse(app.text_input)
+                    self.assertNotIn(f"input_{provider.key_env}", app.session_state)
                     with patch.object(core, "submit_turn", wraps=core.submit_turn) as submit:
                         for index, turn in enumerate(turns):
                             app.text_area[0].set_value(turn)
@@ -72,3 +91,7 @@ class CoreIntegrationTests(unittest.TestCase):
                     button(app, "Neue Übung").click().run()
                     with self.assertRaises(SessionError):
                         core.get_session(view["session_id"])
+                    self.assertNotIn("core", app.session_state)
+                    app.radio[0].set_value("Live-Gespräch").run()
+                    app.selectbox(key="model_provider").set_value(provider.provider_name).run()
+                    self.assertEqual(app.text_input[0].value, "")

@@ -1,5 +1,11 @@
 # Arbeitsstand
 
+## 02.12.2026 – Modell-Key direkt in Streamlit
+
+- Auf `person-b/integration-text-sprache` fragen „Gesprächskern“ und „Live-Gespräch“ Anbieter und eigenen API-Key direkt in `streamlit_app.py` ab. Das Testgespräch bleibt ohne Key verfügbar. Eine neue Übung erfordert eine neue Eingabe.
+- Tests geplant / ausgeführt / bestanden: 137 / 137 / 137, 0 übersprungen (Streamlit AppTest, nachgebildete Modell- und Sprachadapter). Geprüft sind Pflichtfeld, Anbieterwechsel, Schlüsselnutzung und Rückkehr zur Startseite.
+- Nächster Schritt für A und B: Live-Dialog und freiwilliges Feedback mit Groq unter Windows abnehmen. Der Orchestrator-Vertrag und die Konsolenaufrufe brauchen keine Anpassung.
+
 ## 02.12.2026 – Anfragekennung für den Modellclient
 
 - Auf `person-b/integration-text-sprache` sendet der gemeinsame Modellclient (`llm_client.py`) den Header `User-Agent: ISE-Telefontraining/1.0` für Groq und Blablador. Beim Windows-Diagnosetest gegen die Groq-Modellliste antwortete dieselbe Anfrage mit der Python-Standardkennung mit HTTP 403 und mit der Trainingsapp-Kennung mit HTTP 200.
