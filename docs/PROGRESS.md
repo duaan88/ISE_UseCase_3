@@ -1,5 +1,36 @@
 # Arbeitsstand
 
+## 02.12.2026 – Lucas (A): Szenarien Thomas Richter und Markus Engel
+
+- Branch `person-a/fallakten` (PR #9, Commit 3b2f115):
+  - `scenarios_v03.py`: `bu_rejection` (Richter) und `suspected_fraud` (Engel) nach Persona-Unterlage
+    S. 5–6 und 9–10, neu `calming_words`; `DEMO_SCENARIO_IDS` mit vier Fällen.
+  - `demo_v03.py`: Demo-Beiträge für beide Fälle (Einigung mit lokalem Modell).
+  - `wissen/synthetisch_v03.json`: Profile `richter-bu-0.1`, `engel-pruefung-0.1` (Entwurf, Review B).
+  - `evaluation_v03.py`: Modellregeln in `CRITICAL_RULES` (`source`, `description`), Auftrag an den
+    Agenten, harte Validierung der Modellbefunde.
+  - Angepasst (B-Tests): `test_streamlit_core_v03.py` (vier Fälle, Profile), `test_modulgrenzen.py`.
+- Tests (Testadapter, ohne Netz): geplant gesamte Suite; vorher 156/156; nachher 173/173
+  (9 neu in `test_demo_cases_v03.RichterEngelTests`, 8 in `test_kritische_modellbefunde.py`).
+- Offen: Live-Test (erkennt das Modell die Regeln?), Review Pauline für Rubrik und Bewertung.
+
+## 02.12.2026 – Lucas (A): Fallakten von Claudia und Heinrich vervollständigt
+
+- Branch `person-a/fallakten` (PR #9, Commit bd91373):
+  - Claudias Hinweis: „Todesbescheinigung meines Mannes“ (Befund aus `docs/ABNAHME.md`).
+  - Neu `RequestFact`/`facts_on_request` in `scenarios_v03.py`: weitere Fakten der Fallakte erst
+    nach gezielter Nachfrage (Claudia: Vertrag LV 1004-5583, Hausrate 1.150 € fällig am 1.;
+    Heinrich: Enkelin Lena Braun, 19; Geburtsdatum/Anschrift erkennbar fiktiv).
+  - Neu `expert_question`: Orchestrator hängt die Fachfrage aus dem Bot-Steckbrief einmal an den
+    Haupthinweis an (Claudia: Teil vorab; Heinrich: Anfechtung/Pflichtteil). Nicht bei Eskalation
+    oder Rundenlimit.
+  - Heinrichs Persona: „liest ungenau und fragt zwei- bis dreimal nach“.
+- Tests (Testadapter, ohne Netz): geplant gesamte Suite; vorher 151/151; nachher 156/156
+  (5 neue in `test_demo_cases_v03.py`).
+- Auswirkungen auf B: neue Tests in `test_demo_cases_v03.py` (Review Pauline); Rubrik unverändert.
+  Offen: Heinrichs fallspezifische Eskalation, Prüfregel für Rechtsrat, Szenarien Richter/Engel,
+  „100 Nachrichten“ statt 6 Runden.
+
 ## 02.12.2026 – Aktionen in Streamlit vereinfacht
 
 - Auf `person-b/streamlit-sitzung` sendet „Beispielantwort senden“ im festen Testgespräch die angezeigte Nachricht direkt. Bei einem laufenden Feedbackabruf aktualisiert Streamlit dessen Status automatisch. Senden, Beenden, Abbrechen, freiwilliger Feedbackabruf, Feedback-Wiederholung und „Neue Übung“ bleiben in ihren jeweiligen Zuständen verfügbar.

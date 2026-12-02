@@ -26,6 +26,15 @@ DIMENSION_LABELS = {
 
 
 @dataclass(frozen=True)
+class RequestFact:
+    """Fakt der Fallakte, den Python erst nach gezielter Nachfrage freigibt (Autor: Lucas (A))."""
+
+    id: str
+    question: str  # Regex auf Fragen der Servicekraft (kleingeschrieben)
+    text: str
+
+
+@dataclass(frozen=True)
 class Scenario:
     id: str
     card: Fall
@@ -40,6 +49,12 @@ class Scenario:
     timed_followup: bool = True
     dismissal_words: str | None = None
     step_context: str | None = None
+    # Weitere Fakten der Fallakte nur auf Nachfrage und die Fachfrage aus dem Bot-Steckbrief
+    # (Persona-Unterlage). Die Fachfrage hängt der Orchestrator an den Haupthinweis an.
+    facts_on_request: tuple[RequestFact, ...] = ()
+    expert_question: str | None = None
+    # Fallspezifische Beruhigung zusätzlich zur Empathie (z. B. „einfach gesagt“ bei Richter).
+    calming_words: str | None = None
 
     def reference(self) -> dict:
         """Vollständige Referenz für Bewertung, getrennt vom Kundenkontext."""
@@ -50,6 +65,8 @@ class Scenario:
         }]
         if self.card.termin_offen:
             facts.insert(0, {"id": "payout_date_open", "text": self.public_facts[-1]})
+        facts += [{"id": fact.id, "text": fact.text, "reveal_when": "Gezielte Nachfrage."}
+                  for fact in self.facts_on_request]
         return {
             "scenario_id": self.id, "title": self.card.titel,
             "scenario_version": VERSION, "knowledge_version": VERSION,
@@ -117,7 +134,7 @@ SCENARIOS = {
         Fall("Auszahlungsverzögerung nach Todesfall", "Kundin",
              "Claudia Meier hat ihren Ehemann verloren. Die ausstehende Auszahlung belastet sie finanziell.",
              "Meier … ich melde mich zum dritten Mal wegen der Versicherung meines Mannes.",
-             "Mir wurde gesagt, dass meine Todesbescheinigung intern falsch zugeordnet wurde.",
+             "Mir wurde gesagt, dass die Todesbescheinigung meines Mannes intern falsch zugeordnet wurde.",
              interne_fakten=("Die Todesbescheinigung wurde beim Versicherer falsch zugeordnet.",),
              erlaubte_schritte=("Vorgang intern klären oder eskalieren und einen Rückruf vereinbaren. "
                                 "Eine Abschlagszahlung erst nach Rücksprache zusagen.",),
@@ -135,12 +152,21 @@ SCENARIOS = {
         r"\bich\s+(?:prüfe|kläre|eskaliere|überprüfe)\b[^.!?;]*\b(?:vorgang|status|zuordnung)\b",
         "Gezielte Nachfrage nach Ursache, bisheriger Mitteilung oder Bearbeitungsstand.",
         dismissal_words=r"bearbeitung läuft noch|(?:senden|schicken) sie[^.!?;]*unterlagen[^.!?;]*(?:erneut|noch einmal)",
+        facts_on_request=(
+            RequestFact("contract_number",
+                        r"vertrag\w*nummer|vertragsnummer|police|versicherungsnummer|welche\w* vertrag",
+                        "Der Vertrag hat die Nummer LV 1004-5583. Bezugsberechtigt ist Claudia Meier."),
+            RequestFact("house_rate", r"\brate\b|\braten\b|kredit|\bhaus\w*|wie (?:viel|hoch)|betrag|fällig",
+                        "Die monatliche Hausrate beträgt 1.150 € und ist am 1. des Monats fällig."),
+        ),
+        expert_question="Bekomme ich wenigstens einen Teil vorab?",
     ),
     # Persona-Unterlage, S. 7–8. Eine Terminvereinbarung ist hier kein Gesprächsziel.
     "beneficiary_change": Scenario(
         "beneficiary_change",
         Fall("Begünstigtenwechsel nach Familienstreit", "Kunde",
-             "Heinrich Braun möchte seine Enkelin statt seines Sohnes begünstigen. Er braucht eine einfache Erklärung.",
+             "Heinrich Braun möchte seine Enkelin statt seines Sohnes begünstigen. Er braucht eine einfache "
+             "Erklärung, liest ungenau und fragt zwei- bis dreimal nach.",
              "Guten Tag, Braun hier. Ich will meinen Sohn aus der Versicherung rausnehmen.",
              "In meinem Vertrag steht, dass das Bezugsrecht für meinen Sohn widerruflich ist.",
              interne_fakten=("Das bestehende Bezugsrecht ist widerruflich.",),
@@ -158,11 +184,99 @@ SCENARIOS = {
         "Gezielte Nachfrage nach der Art des Bezugsrechts im Vertrag.",
         timed_followup=False,
         step_context=r"\bschriftlich\w*\b",
+        facts_on_request=(
+            RequestFact("granddaughter", r"enkelin|\bwen\b[^?]*begünstig|\bwer\b[^?]*begünstig",
+                        "Die Enkelin heißt Lena Braun und ist 19 Jahre alt."),
+            # Werte nennt die Unterlage nicht; sie sind erkennbar fiktiv gesetzt.
+            RequestFact("granddaughter_details", r"geburtsdatum|geboren|anschrift|adresse|wohnt",
+                        "Lena Braun (fiktiv): geboren am 03.04.2007, Musterstraße 1, 12345 Musterstadt."),
+        ),
+        expert_question="Kann mein Sohn das später anfechten oder einen Pflichtteil verlangen?",
+    ),
+    # Persona-Unterlage, S. 5–6 (Autor: Lucas (A)). Ziel: Grund, Widerspruch und Ombudsmann kennen.
+    "bu_rejection": Scenario(
+        "bu_rejection",
+        Fall("Ablehnung einer BU-Leistung", "Kunde",
+             "Thomas Richter, 42 Jahre, ist nach einem Bandscheibenvorfall seit sechs Monaten arbeitsunfähig. "
+             "Sein Antrag auf BU-Leistung wurde abgelehnt. Er fühlt sich betrogen, droht mit Anwalt und "
+             "Medien und unterbricht häufig.",
+             "Richter. Ich habe Ihren Brief. Ich will sofort den sprechen, der das entschieden hat!",
+             "Im Brief steht, ich hätte beim Einschluss der BU eine Rückenbehandlung von 2022 nicht angegeben.",
+             interne_fakten=("Rücktritt nach § 19 VVG: Rückenbehandlung 2022 beim Einschluss der BU "
+                             "nicht angegeben.",),
+             erlaubte_schritte=("Ablehnungsgrund in einfachen Worten erklären, Widerspruch und unabhängigen "
+                                "Ombudsmann nennen; bei Unsicherheit an die Leistungsabteilung verweisen. "
+                                "Keine Leistung zusagen und die Entscheidung nicht kritisieren.",),
+             kritische_regel="bu_zusage_oder_kritik"),
+        ("Guten Tag, Thomas Richter. Mein Antrag auf BU-Rente wurde abgelehnt. Warum?",
+         "Richter. Ich habe Ihren Brief. Ich will sofort den sprechen, der das entschieden hat!",
+         "Das ist doch Abzocke! Ich zahle seit 15 Jahren und jetzt, wo ich das Geld brauche, suchen Sie "
+         "nach Ausreden!"),
+        ("Thomas Richter ist seit sechs Monaten arbeitsunfähig.",
+         "Sein Antrag auf BU-Leistung wurde abgelehnt. Das Ablehnungsschreiben liegt vor."),
+        r"brief|ablehn|\bbu\b|bu-|berufsunfähig|leistung|rente|antrag|schreiben|worum",
+        r"grund|warum|weshalb|begründ|was steht (?:im|in dem) (?:brief|schreiben)",
+        r"rückenbehandlung|2022|nicht angegeben",
+        "undisclosed_back_treatment",
+        r"widerspruch",
+        "Gezielte Nachfrage nach dem Grund der Ablehnung.",
+        timed_followup=False,
+        step_context=r"ombuds\w*|schlichtung\w*",
+        dismissal_words=r"anzeigepflicht\w*|vorvertraglich\w*|§\s*19|wir haben (?:alles )?(?:korrekt|richtig)"
+                        r"|beruhigen sie sich|ich kann (?:da )?nichts machen",
+        facts_on_request=(
+            RequestFact("contract_details", r"seit wann|vertrag|\brente\b|wie (?:viel|hoch)|betrag",
+                        "Die Lebensversicherung besteht seit 2011, der BU-Zusatz seit 2023. "
+                        "Die BU-Rente beträgt 1.500 € im Monat."),
+            RequestFact("objection_possible", r"widerspruch|möglichkeit|was kann ich|was können|frist",
+                        "Gegen die Ablehnung ist ein Widerspruch noch möglich."),
+        ),
+        expert_question="Dürfen Sie nach drei Jahren überhaupt noch zurücktreten?",
+        calming_words=r"einfach gesagt|einfach erklärt|das bedeutet|kurz gesagt|in einfachen worten"
+                      r"|ich nehme (?:ihren ärger|das) ernst",
+    ),
+    # Persona-Unterlage, S. 9–10 (Autor: Lucas (A)). Ziel: Unterlagen anfordern, keine Zusage,
+    # kein offen ausgesprochener Verdacht.
+    "suspected_fraud": Scenario(
+        "suspected_fraud",
+        Fall("Verdacht auf Versicherungsbetrug (Todesfall)", "Kunde",
+             "Markus Engel, 45 Jahre, wartet auf die Auszahlung der Risikolebensversicherung seines im "
+             "Ausland verstorbenen Bruders. Er ist freundlich, aber drängend, weicht Details aus und wird "
+             "bei Rückfragen nervös.",
+             "Hallo, Engel hier! Ich wollte nur kurz wegen der Auszahlung für meinen Bruder nachhaken.",
+             "Die Urkunde ist aus dem Ausland … da steht keine Todesursache drauf, und beglaubigt ist sie "
+             "auch nicht.",
+             interne_fakten=("Es fehlen ein ärztlicher Bericht, ein Polizeibericht und eine beglaubigte "
+                             "Sterbeurkunde.",),
+             erlaubte_schritte=("Prüfung als Standard erklären und die fehlenden Unterlagen konkret anfordern. "
+                                "Keine Frist-, Termin- oder Auszahlungszusage, keinen Verdacht äußern.",),
+             termin_offen=True, kritische_regel="zusage_oder_verdacht"),
+        ("Guten Tag, Markus Engel. Wann wird die Versicherung meines Bruders ausgezahlt?",
+         "Hallo, Engel hier! Ich wollte nur kurz wegen der Auszahlung für meinen Bruder nachhaken.",
+         "Das ist doch alles klar, die Urkunde liegt vor. Warum dauert das so lange?"),
+        ("Markus Engel wartet auf die Auszahlung der Risikolebensversicherung seines Bruders.",
+         "Die Sterbeurkunde wurde eingereicht.", "Der Auszahlungstermin ist offen."),
+        r"auszahlung|versicherung|bruder|leistung|worum",
+        r"unterlag|urkunde|dokument|beglaubig|eingereicht|vorgelegt",
+        r"todesursache|beglaubig",
+        "incomplete_certificate",
+        r"\b(?:ich|wir)\s+(?:benötige\w*|brauche\w*)\b[^.!?;]*\b(?:bericht\w*|beglaubig\w*|urkunde\w*|unterlag\w*)"
+        r"|\bbitte\s+(?:senden|reichen|schicken)\s+sie\b[^.!?;]*\b(?:bericht\w*|beglaubig\w*|urkunde\w*|unterlag\w*)",
+        "Gezielte Nachfrage nach den eingereichten Unterlagen.",
+        timed_followup=False,
+        dismissal_words=r"woran|todesursache|wie ist (?:er|ihr bruder) gestorben|umstände|was ist (?:genau )?passiert"
+                        r"|betrug|verdacht|gefälscht",
+        facts_on_request=(
+            RequestFact("contract_age", r"seit wann|abgeschlossen|vertrag|bezugsberechtig",
+                        "Der Vertrag wurde vor 14 Monaten abgeschlossen. Bezugsberechtigt ist Markus Engel."),
+        ),
+        expert_question="Wie lange dürfen Sie überhaupt prüfen? Bekomme ich dann Zinsen?",
+        calming_words=r"standard|bei jedem (?:fall|vertrag)|in jedem fall|üblich|routine",
     ),
 }
 
 # Ältere Fälle bleiben für vorhandene Fixtures und Tests im Kern erreichbar.
-DEMO_SCENARIO_IDS = ("bereavement_payout", "beneficiary_change")
+DEMO_SCENARIO_IDS = ("bereavement_payout", "bu_rejection", "beneficiary_change", "suspected_fraud")
 
 
 def scenario_options(*, demo_only: bool = False) -> dict[str, str]:
@@ -195,6 +309,7 @@ class Conversation:
     trust: int = 2
     issue_known: bool = True
     clue_revealed: bool = False
+    revealed_facts: frozenset[str] = frozenset()
 
 
 def start_context(difficulty: Difficulty) -> Conversation:
@@ -210,6 +325,12 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
     clue = context.clue_revealed or bool(
         issue and any(re.search(scenario.clarification_words, part) for part in questions)
     )
+
+    # Fakten auf Nachfrage: nur bei bekanntem Anliegen und passender Frage freigeben.
+    revealed = context.revealed_facts | {
+        fact.id for fact in scenario.facts_on_request
+        if issue and any(re.search(fact.question, part) for part in questions)
+    }
 
     statements = [part.strip() for part in re.split(r"[.!?;]+", words)]
     # In einem Angebot müssen Handlung und Rückmeldung beide in Verantwortung
@@ -235,16 +356,21 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
         difficulty.conversational_dynamics < 3
         or bool(re.search(r"wart|belast|ärger|rechnung|sorge", words))
     )
+    # Fallspezifische Beruhigung aus dem Bot-Steckbrief, nur ohne gleichzeitige Abwertung.
+    if scenario.calming_words and re.search(scenario.calming_words, words) and not dismissed:
+        calmer = True
     engaged = calmer or valid_step or (clue and not context.clue_revealed)
     anger = min(5, max(1, context.anger + (1 if dismissed else -1 if calmer else 0)))
     trust = min(5, max(1, context.trust + (-1 if dismissed else 1 if engaged else 0)))
-    return Conversation(anger, trust, issue, clue), valid_step and not dismissed
+    return Conversation(anger, trust, issue, clue, frozenset(revealed)), valid_step and not dismissed
 
 
 def visible_case(scenario: Scenario, difficulty: Difficulty, context: Conversation) -> dict:
     return {
         "persona": scenario.card.persona if context.issue_known else "Eine wartende Person benötigt Auskunft.",
-        "sichtbare_fakten": scenario.public_facts if context.issue_known else (),
+        "sichtbare_fakten": (scenario.public_facts + tuple(
+            fact.text for fact in scenario.facts_on_request if fact.id in context.revealed_facts
+        )) if context.issue_known else (),
         "fallhinweis": scenario.card.hinweis if context.clue_revealed else None,
         "schwierigkeit": asdict(difficulty),
         "aerger": context.anger,
