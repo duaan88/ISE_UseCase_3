@@ -1,2 +1,35 @@
 # ISE_UseCase_3
 Trainingssystem für Allianz-Kundenservice: Ein KI-Bot spielt Kunden in schwierigen Situationen (Beschwerden, Krankheits- und Todesfälle), Mitarbeitende üben empathische Gespräche und erhalten optional KI-Feedback. Case 3 im Kurs ISE, Uni Hohenheim
+
+## So starten (Web-Frontend)
+
+**Voraussetzungen:** Python 3.10+ und Node.js (mit npm).
+
+**Per Doppelklick:** `start_webapp.bat` im Hauptordner öffnen. Die Datei installiert beim ersten Start
+fehlende Pakete, startet Backend (`api_v03`, Port 8000) und Frontend (Port 5173) in zwei eigenen Fenstern
+und öffnet danach http://localhost:5173 im Browser. Beenden: die Fenster „Backend“ und „Frontend“ schließen.
+
+**Modus:**
+- Ohne Modell-Key antwortet der Kunde lokal mit Beispieltexten; Feedback ist dann nicht verfügbar.
+- Mit `BLABLADOR_API_KEY` (oder `GROQ_API_KEY`) als Umgebungsvariable laufen Kunde und Feedback über das
+  Sprachmodell. Der Key bleibt im Backend und wird nie ins Repo geschrieben:
+
+```powershell
+[Environment]::SetEnvironmentVariable("BLABLADOR_API_KEY", "DEIN_KEY", "User")
+```
+
+**Manuell** (zwei PowerShell-Fenster):
+
+```powershell
+cd ISE_Telefontraining_B; $env:API_LOCAL_CUSTOMER = "1"; python -m uvicorn api_v03:app --port 8000
+```
+
+```powershell
+cd frontend; npm install; npm run dev
+```
+
+`$env:API_LOCAL_CUSTOMER = "1"` weglassen, wenn ein Modell-Key gesetzt ist.
+
+**Tests:** `npm test` in `frontend/` und `python -m unittest discover -q` in `ISE_Telefontraining_B/`.
+
+**Ausweich-Demo:** Die Streamlit-Oberfläche bleibt lauffähig, siehe `CLAUDE.md` („Code & Befehle“).
