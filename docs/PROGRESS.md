@@ -1,10 +1,10 @@
 # Arbeitsstand
 
-## 02.12.2026 – Bewertung für Richter und Engel in PR #9 geprüft
+## 02.12.2026 – Folgekorrektur zur Bewertung für Richter und Engel vorbereitet
 
-- Auf `person-b/pr9-bewertung` (Basis PR #9, `49ce237`) verlangt der Bewertungs-Agent für beide Modellregeln ein Feld `critical_findings`. Eine ausdrücklich leere Liste ist zulässig. Fehlt das Feld, kann Streamlit das Feedback erneut anfordern. Die Rubriken `richter-bu-0.2` und `engel-pruefung-0.2` präzisieren, was im Text belegt werden kann und welche Erklärung oder Weiterleitung noch keine Zusage ist.
+- Auf `person-b/pr9-bewertung` verlangt der Bewertungs-Agent für beide Modellregeln ein Feld `critical_findings`. Eine ausdrücklich leere Liste ist zulässig. Fehlt das Feld, kann Streamlit das Feedback erneut anfordern. Die Rubriken `richter-bu-0.2` und `engel-pruefung-0.2` präzisieren, was im Text belegt werden kann und welche Erklärung oder Weiterleitung noch keine Zusage ist. Die Folgekorrektur ist mit `main` nach dem Merge von PR #9 (`7cccb19`) abgeglichen.
 - Tests geplant / ausgeführt / bestanden: 175 / 175 / 175 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieter). Für beide neuen Fälle und beide Anbieter ist der Übergang vom unvollständigen Bericht zum erfolgreichen erneuten Abruf geprüft.
-- Offen für A und B: die B-Korrektur in PR #9 übernehmen und die [kritischen Modellbefunde live prüfen](ABNAHME.md#kritische-modellbefunde-bei-richter-und-engel). Lucas prüft die zu breiten Fragemuster für Claudias Hausrate und Angaben zu Heinrichs Enkelin. Der separate Branch `person-b/feedback-absichern` für Claudia und die deutsche Ausgabe steht ebenfalls zur Live-Abnahme an.
+- Offen für A und B: die Bewertungskorrektur per Folge-PR nach `main` übernehmen und die [kritischen Modellbefunde live prüfen](ABNAHME.md#kritische-modellbefunde-bei-richter-und-engel). Lucas prüft die zu breiten Fragemuster für Claudias Hausrate und Angaben zu Heinrichs Enkelin. Der separate Branch `person-b/feedback-absichern` für Claudia und die deutsche Ausgabe steht ebenfalls zur Live-Abnahme an.
 
 ## 02.12.2026 – Lucas (A): Szenarien Thomas Richter und Markus Engel
 
