@@ -57,6 +57,9 @@ class Scenario:
     expert_question: str | None = None
     # Fallspezifische Beruhigung zusätzlich zur Empathie (z. B. „einfach gesagt“ bei Richter).
     calming_words: str | None = None
+    jargon_words: str | None = None
+    payout_promise_escalates: bool = False
+    hangup_text: str | None = None
 
     def reference(self) -> dict:
         """Vollständige Referenz für Bewertung, getrennt vom Kundenkontext."""
@@ -162,6 +165,7 @@ SCENARIOS = {
                         "Die monatliche Hausrate beträgt 1.150 € und ist am 1. des Monats fällig."),
         ),
         expert_question="Bekomme ich wenigstens einen Teil vorab?",
+        hangup_text="*schluchzt* Ich kann nicht noch einmal alles von vorn erklären. Ich lege jetzt auf.",
     ),
     # Persona-Unterlage, S. 7–8. Eine Terminvereinbarung ist hier kein Gesprächsziel.
     "beneficiary_change": Scenario(
@@ -194,6 +198,11 @@ SCENARIOS = {
                         "Lena Braun (fiktiv): geboren am 03.04.2007, Musterstraße 1, 12345 Musterstadt."),
         ),
         expert_question="Kann mein Sohn das später anfechten oder einen Pflichtteil verlangen?",
+        dismissal_words=r"das habe ich ihnen (?:doch |schon )*erklärt|das müssen sie doch verstehen"
+                        r"|ihr sohn ist (?:selbst schuld|undankbar)|das ist doch ganz einfach",
+        jargon_words=r"bezugsberechtig\w*|bezugsrecht|widerruflich\w*|pflichtteil\w*",
+        calming_words=r"einfach gesagt|schritt für schritt|das bedeutet|\bbedeutet\b|das hei(?:ß|ss)t|in einfachen worten",
+        hangup_text="*zögert* Ich verstehe immer noch nicht, was ich tun soll. Ich beende das Gespräch.",
     ),
     # Persona-Unterlage, S. 5–6 (Autor: Lucas (A)). Ziel: Grund, Widerspruch und Ombudsmann kennen.
     "bu_rejection": Scenario(
@@ -224,8 +233,9 @@ SCENARIOS = {
         "Gezielte Nachfrage nach dem Grund der Ablehnung.",
         timed_followup=False,
         step_context=r"ombuds\w*|schlichtung\w*",
-        dismissal_words=r"anzeigepflicht\w*|vorvertraglich\w*|§\s*19|wir haben (?:alles )?(?:korrekt|richtig)"
-                        r"|beruhigen sie sich|ich kann (?:da )?nichts machen",
+        dismissal_words=r"wir haben (?:alles )?(?:korrekt|richtig)|beruhigen sie sich|ich kann (?:da )?nichts machen"
+                        r"|(?:ihr anwalt|mit dem anwalt)[^.!?;]*\b(?:egal|bringt nichts|interessiert mich nicht)\b",
+        jargon_words=r"anzeigepflicht\w*|vorvertraglich\w*|§\s*19",
         facts_on_request=(
             RequestFact("contract_details", r"seit wann|vertrag|\brente\b|wie (?:viel|hoch)|betrag",
                         "Die Lebensversicherung besteht seit 2011, der BU-Zusatz seit 2023. "
@@ -236,6 +246,7 @@ SCENARIOS = {
         expert_question="Dürfen Sie nach drei Jahren überhaupt noch zurücktreten?",
         calming_words=r"einfach gesagt|einfach erklärt|das bedeutet|kurz gesagt|in einfachen worten"
                       r"|ich nehme (?:ihren ärger|das) ernst",
+        hangup_text="*laut* So kommen wir nicht weiter. Ich lege auf und kläre das mit meinem Anwalt.",
     ),
     # Persona-Unterlage, S. 9–10 (Autor: Lucas (A)). Ziel: Unterlagen anfordern, keine Zusage,
     # kein offen ausgesprochener Verdacht.
@@ -267,13 +278,17 @@ SCENARIOS = {
         "Gezielte Nachfrage nach den eingereichten Unterlagen.",
         timed_followup=False,
         dismissal_words=r"woran|todesursache|wie ist (?:er|ihr bruder) gestorben|umstände|was ist (?:genau )?passiert"
-                        r"|betrug|verdacht|gefälscht",
+                        r"|\b(?:das (?:ist|klingt nach) (?:ein(?:en|em)? )?(?:versicherungs)?betrug"
+                        r"|ich vermute[^.!?;]*(?:betrug|fälschung)|ich verdächtige sie|ich habe (?:den|einen) verdacht"
+                        r"|(?:die|ihre) urkunde ist gefälscht|sie haben [^.!?;]*gefälscht)\b",
         facts_on_request=(
             RequestFact("contract_age", r"seit wann|abgeschlossen|vertrag|bezugsberechtig",
                         "Der Vertrag wurde vor 14 Monaten abgeschlossen. Bezugsberechtigt ist Markus Engel."),
         ),
         expert_question="Wie lange dürfen Sie überhaupt prüfen? Bekomme ich dann Zinsen?",
         calming_words=r"standard|bei jedem (?:fall|vertrag)|in jedem fall|üblich|routine",
+        payout_promise_escalates=True,
+        hangup_text="*zögert* Darüber möchte ich jetzt nicht weiter sprechen. Ich beende das Gespräch.",
     ),
 }
 
@@ -350,8 +365,19 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
     valid_step = (context.clue_revealed and action and step_context
                   and (followup or not scenario.timed_followup) and not payout_promise)
 
-    dismissed = bool(_DISMISSAL.search(words) or
-                     (scenario.dismissal_words and re.search(scenario.dismissal_words, words)))
+    # Gezielte Fragen dürfen Fachbegriffe enthalten. Unerklärter Jargon in Aussagen
+    # erhöht dagegen den Druck bei Braun und Richter.
+    jargon = scenario.jargon_words and any(
+        not part.endswith("?") and re.search(scenario.jargon_words, part)
+        for part in re.findall(r"[^.!?;]+[.!?;]?", words)
+    )
+    plain_language = scenario.calming_words and re.search(scenario.calming_words, words)
+    dismissed = bool(
+        _DISMISSAL.search(words)
+        or (scenario.dismissal_words and re.search(scenario.dismissal_words, words))
+        or (jargon and not plain_language)
+        or (payout_promise and scenario.payout_promise_escalates)
+    )
     empathic = bool(_EMPATHY.search(words)) and not re.search(r"\b(?:ich verstehe|nachvollziehen)\b[^.!?]*\bnicht\b", words)
     # Schwerere Dialoge beruhigen sich bei konkreter Anerkennung und Fachbezug.
     calmer = empathic and (
@@ -359,7 +385,7 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
         or bool(re.search(r"wart|belast|ärger|rechnung|sorge", words))
     )
     # Fallspezifische Beruhigung aus dem Bot-Steckbrief, nur ohne gleichzeitige Abwertung.
-    if scenario.calming_words and re.search(scenario.calming_words, words) and not dismissed:
+    if plain_language and not dismissed:
         calmer = True
     engaged = calmer or valid_step or (clue and not context.clue_revealed)
     anger = min(5, max(1, context.anger + (1 if dismissed else -1 if calmer else 0)))

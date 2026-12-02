@@ -252,12 +252,13 @@ function ModelErrorDialog({ retryable, autoRetry, message, elapsed, busy, onRetr
 /** Abschlusskarte je end_reason, mit freiwilligem Feedback, Ladezustand und Fehlerfall. */
 function ClosingCard({ t, view, elapsed }: { t: Training; view: SessionView; elapsed: number }) {
   const reason = view.end_reason ? END_REASON_TEXT[view.end_reason] : { title: 'Gespräch beendet', text: '' }
+  const persona = view.end_reason === 'escalation' ? personaFor(view.scenario_id) : null
   const feedbackPossible = view.snapshot_version !== null
   const feedbackError = t.error?.operation === 'feedback' ? t.error : null
   return (
     <section className="abschluss" aria-live="polite">
       <div className="abschluss__text">
-        <h2>{reason.title}</h2>
+        <h2>{persona ? `${persona.name} hat aufgelegt` : reason.title}</h2>
         <p>{reason.text} Dauer {formatDuration(elapsed)}.</p>
         {(view.feedback_status === 'failed' || feedbackError) && (
           <p className="abschluss__fehler" role="alert">

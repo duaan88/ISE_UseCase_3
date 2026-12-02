@@ -1,5 +1,25 @@
 # Arbeitsstand
 
+## 02.12.2026 – Gesprächsende nach den vier Persona-Steckbriefen
+
+- Auf `person-b/webapp-figma-abgleich` beendet der Orchestrator die vier Demo-Fälle bei
+  Stufe 5 mit dem jeweiligen Abschlusssatz, ohne weiteren Kunden-Modellaufruf. Die Auslöser
+  richten sich nach den Steckbriefen (S. 4, 6, 8, 10): Abwiegeln oder erneute Anforderung
+  bei Claudia, Rechtfertigung oder unerklärter Jargon bei Richter, Überforderung durch
+  Jargon oder Ungeduld bei Braun, aufdringliche Nachfragen oder eine Auszahlungszusage
+  bei Engel. Mustererkennung ist vorläufig. Der bestehende Endgrund `escalation` und der
+  freiwillige Feedbackabruf bleiben erhalten. Die Web-App zeigt beim Auflegen die Persona.
+- Geplant und ausgeführt: Python-Suite und Frontend-Suite mit Testadaptern, Produktionsbuild.
+  Bestanden: 220 Python-Tests und 18 Frontend-Tests sowie TypeScript-/Vite-Build.
+  Die Tests prüfen alle vier personaabhängigen Eskalationen und den freiwilligen Feedbackabruf.
+  Live-Abnahme offen. Für A ist keine Vertragsänderung nötig.
+- Vorschlag für die Arbeit an Varianten: Pro Fallakte ein primäres Übungsziel (Empathie,
+  Anliegen klären oder nächster Schritt), stimmige Fakten und Hinweisregeln, einen
+  überprüfbaren guten Abschluss, Eskalationssignale und je einen positiven und negativen
+  Testdialog festhalten. Ein späterer Vorschlag im freiwilligen Lernprofil kann an den
+  bereits ermittelten Übungsfokus anknüpfen. „Keine Gelegenheit“ bleibt bei der Ermittlung
+  des Übungsfokus unberücksichtigt. Auswahlmechanik und neue Fallakten sind noch offen.
+
 ## 02.12.2026 – Pauline (B): Vier Szenarien mit auswählbaren Kundenpersonas
 
 - Auf `person-b/webapp-figma-abgleich` zeigen die vier Szenariokarten und das Briefing die

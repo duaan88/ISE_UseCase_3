@@ -221,6 +221,22 @@ describe('App', () => {
     expect(calls.at(-1)?.body?.scenario_id).toBe(scenarioId)
   })
 
+  it('zeigt das Auflegen der Persona und bietet Feedback freiwillig an', async () => {
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/turns')) return [200, sessionView({
+        version: 2, status: 'completed', end_reason: 'escalation', snapshot_version: 2,
+      })]
+      return [500, undefined]
+    }
+    const user = await startConversation()
+    await user.type(screen.getByLabelText('Deine Antwort'), 'Die Bearbeitung läuft noch.')
+    await user.click(screen.getByRole('button', { name: 'Senden' }))
+    expect(await screen.findByRole('heading', { name: 'Claudia Meier hat aufgelegt' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Feedback ansehen' })).toBeTruthy()
+    expect(calls.some(({ url }) => url.endsWith('/feedback'))).toBe(false)
+  })
+
   it('wiederholt eine fehlgeschlagene Runde mit derselben request_id', async () => {
     let attempts = 0
     handler = (url) => {

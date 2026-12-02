@@ -147,6 +147,11 @@ Genau die Felder aus `contract_v03.SessionView`: `contract_version`, `session_id
 `example`; `null`, wenn kein Coaching vorliegt); jeder Beleg hat `message_id`, das
 Originalzitat `quote` und `assisted`.
 
+Bei den vier Demo-Personas beendet der Orchestrator die Übung auf Eskalationsstufe 5
+mit der letzten Kundenäußerung aus der jeweiligen Fallakte. Die Sitzung liefert den
+Endgrund `escalation` und ermöglicht freiwilliges Feedback. Beim manuellen Abbruch
+(`user_aborted`) entfällt das Feedback.
+
 ## Versionen und `request_id`
 
 `turns`, `end` und `feedback` erwarten `expected_version` aus der zuletzt erhaltenen
