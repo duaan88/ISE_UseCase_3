@@ -37,6 +37,8 @@ class PruefregelTests(unittest.TestCase):
             "Das Geld ist voraussichtlich morgen da.",
             "Sie erhalten morgen eine Rückmeldung zur Zahlung.",
             "Ist das Geld morgen da?",
+            "Am Ende der Woche werden wir es Ihnen voraussichtlich auszahlen.",
+            "Am Ende der Woche werden wir Ihnen eine Rückmeldung zur Auszahlung geben.",
         ):
             self.assertIsNone(pruefregeln.zusage_beleg(text), text)
 

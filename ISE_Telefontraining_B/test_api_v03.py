@@ -5,12 +5,14 @@ Wiederholung mit gleicher `request_id`, Routing je Fall und Bereinigung der Zuor
 Die Fachlogik selbst ist in den Orchestrator-Tests abgedeckt.
 """
 
+import json
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 
 import api_v03
+from core_factory import build_core
 from customer_v03 import CustomerAgent, ExampleCustomerModel
 from evaluation_v03 import load_knowledge
 from llm_client import Modellfehler
@@ -121,6 +123,69 @@ class OptionsTests(ApiTestCase):
 
 
 class FlowTests(ApiTestCase):
+    def test_live_abnahme_claudia_von_anteilnahme_bis_zum_befund(self):
+        customer = Mock()
+        customer.antwort.return_value = json.dumps({
+            "text": "Die lange Wartezeit belastet mich. Wann kann ich mit der Auszahlung rechnen?",
+            "accepts_step": False,
+        })
+        evaluator = Mock()
+        rubric, _ = load_knowledge(scenario_id="bereavement_payout")
+
+        def feedback_answer(role, instruction, data):
+            trainee = next(message for message in data["snapshot"]["messages"] if message["role"] == "trainee")
+            return json.dumps({
+                "criteria": [{"criterion_id": key, "level": "Gezeigt", "rationale": "Testbeobachtung.",
+                              "evidence_ids": [trainee["id"]]} for key in rubric["criteria"]],
+                "strengths": [], "improvements": [], "next_practice": None,
+            })
+
+        evaluator.antwort.side_effect = feedback_answer
+        self.client = TestClient(api_v03.create_app(
+            lambda scenario: build_core(customer, evaluator, scenario_id=scenario), sweep_interval=None,
+        ))
+        promise = "Am Ende der Woche werden wir es ihnen auszahlen"
+        turns = ("Das tut uns sehr leid, wie kann ich ihnen helfen", promise, "2 Tage", "um 16 Uhr")
+        view = self.start()
+        replies = []
+        for number, line in enumerate(turns, 1):
+            response = self.turn(view, text=line, request_id=f"probe-{number}")
+            self.assertEqual(response.status_code, 200, response.text)
+            view = response.json()
+            self.assertEqual(view["status"], "active")
+            replies.append(view["messages"][-1]["text"])
+
+        customer.antwort.assert_called_once()
+        data = customer.antwort.call_args.args[2]
+        self.assertEqual((data["servicebeitrag"], data["aerger"], data["vertrauen"]), (turns[0], 2, 3))
+        self.assertIn("bestätigt", replies[1])
+        for reply, time in zip(replies[2:], turns[2:]):
+            self.assertIn(time, reply)
+            self.assertIn("Rückruf oder die Auszahlung?", reply)
+        finished = self.end(view).json()
+        response = self.feedback(finished)
+        self.assertEqual(response.status_code, 200, response.text)
+        finding, = response.json()["feedback"]["critical_findings"]
+        service_promise = view["messages"][3]
+        self.assertEqual(finding["rule_id"], "auszahlung_termin_offen")
+        self.assertEqual(finding["evidence"], [{
+            "message_id": service_promise["id"], "quote": promise, "assisted": False,
+        }])
+
+    def test_kundenmodell_darf_keine_warteanweisung_der_servicekraft_geben(self):
+        customer = Mock()
+        customer.antwort.return_value = json.dumps({
+            "text": "*seufzt* Bitte warten Sie bis um 16 Uhr, wenn die Auskunft kommt.",
+            "accepts_step": False,
+        })
+        self.client = TestClient(api_v03.create_app(
+            lambda scenario: build_core(customer, Mock(), scenario_id=scenario), sweep_interval=None,
+        ))
+        view = self.start()
+        response = self.turn(view, text="Ich verstehe Ihre Sorge.")
+        error = self.assert_error(response, 502, "MODEL_OUTPUT_INVALID", retryable=True)
+        self.assertEqual(error["current"]["messages"], view["messages"])
+
     def test_vollstaendiger_ablauf_start_runde_beenden_feedback_verwerfen(self):
         view = self.start()
         self.assertEqual(view["status"], "active")

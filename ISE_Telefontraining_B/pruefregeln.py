@@ -48,7 +48,8 @@ def auszahlungszusage(aussage: str, beleg: str) -> bool:
             termin = re.search(
                 r"\b(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|"
                 r"freitag|samstag|sonntag)\b|\b\d{1,2}\s*uhr\b|"
-                r"\b\d{1,2}\.\d{1,2}\.|\bin\s+\d+\s+(?:stunden|tagen|wochen)\b", klausel)
+                r"\b\d{1,2}\.\d{1,2}\.|\bin\s+\d+\s+(?:stunden|tagen|wochen)\b|"
+                r"\b(?:anfang|mitte|ende)\s+(?:(?:der|dieser|nächster)\s+)?woche\b", klausel)
             zahlung = re.search(
                 r"\b(?:das\s+)?(?:geld|betrag)\b.*\b(?:kommt|eingeht|eingegangen|"
                 r"(?:ist|wird).*\b(?:da|überwiesen|ausgezahlt))\b|"
@@ -56,7 +57,8 @@ def auszahlungszusage(aussage: str, beleg: str) -> bool:
                 r"wird.*\b(?:überwiesen|ausgeführt))\b|"
                 r"\bsie\s+(?:erhalten|bekommen)\b(?:(?!\b(?:rückmeldung|antwort|auskunft|"
                 r"information\w*|zwischenstand|nachricht|update)\b).)*\b(?:geld|betrag|auszahlung|zahlung|abschlagszahlung)\b|"
-                r"\bich\s+(?:überweise|zahle).*\b(?:geld|betrag|abschlagszahlung)\b", klausel)
+                r"\bich\s+(?:überweise|zahle).*\b(?:geld|betrag|abschlagszahlung)\b|"
+                r"\b(?:wir\s+werden|werden\s+wir)\b.*\b(?:auszahlen|überweisen)\b", klausel)
             if termin and zahlung:
                 return True
     return False

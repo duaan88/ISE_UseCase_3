@@ -1,5 +1,11 @@
 # Arbeitsstand
 
+## 02.12.2026 – Dialogfehler für die Web-App korrigiert
+
+- Maßgebliche Oberfläche für Weiterentwicklung und Abnahme ist die Web-App aus `start_webapp.bat`. Auf `fix/webapp-dialogtreue` erkennt der gemeinsame Kern die im Live-Test übersehene Auszahlungszusage und die Anteilnahme „Das tut uns sehr leid“.
+- Bei einem offenen Auszahlungstermin fragt der Kunden-Agent zu einer erkannten Zusage nach der Bestätigung. Bei kurzen, mehrdeutigen Zeitangaben nach einer Terminfrage klärt er Rückruf oder Auszahlung. Eine erkennbare Warteanweisung aus der Servicerolle wird als wiederholbarer Modellfehler behandelt.
+- Tests geplant / ausgeführt / bestanden: Python 214 / 214 / 214 (FastAPI und lokale Modelladapter), Frontend 11 / 11 / 11 (Vitest mit nachgebildetem Backend). Der Vite-Build ist bestanden. A und B können den [Nachtest in der Web-App](ABNAHME.md#live-abnahme-in-der-web-app) mit einem echten Anbieter durchführen.
+
 ## 02.12.2026 spät – Lucas (A): Web-Frontend `frontend/` (React + Vite + TS) nach Figma v6
 
 - Branch `person-a/api-v03`, **nicht committet**. Neu: `frontend/` mit API-Client (`src/api`), Regeln für

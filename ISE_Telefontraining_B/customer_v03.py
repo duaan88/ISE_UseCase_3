@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass
 
 from contract_v03 import Difficulty, Message, SessionError
+from pruefregeln import zusage_beleg
 from scenarios_v03 import Conversation, Scenario, visible_case
 from llm_client import Modell, Modellfehler, Modellausgabefehler, model_from_environment
 
@@ -17,6 +18,8 @@ Weiterleitung gebeten hast und die Servicekraft sie nun anbietet, nimm das Angeb
 aus Kundensicht an (zum Beispiel: „Ja, bitte verbinden Sie mich.“).
 Antworte passend zum letzten Beitrag, in höchstens drei kurzen Sätzen. Nutze nur
 sichtbare Fakten. Erfinde keine Gründe, Termine, Unterlagen, Status oder Aktionen.
+Behandle Terminangaben der Servicekraft als deren Aussage. Ist unklar, ob eine Zeit
+für die Rückmeldung oder die Auszahlung gilt, frage aus Kundensicht nach.
 Die Anwendung fügt neu offengelegte Fallhinweise selbst an.
 Solange das Anliegen nicht offengelegt ist, schildere die Belastung ohne Details.
 Bei niedriger technischer Komplexität frage in einfachen Worten, wie es weitergeht.
@@ -47,6 +50,12 @@ _TRANSFER_OFFER = re.compile(
     r"\b(?:weiterleitung|weiterverbinden|durchstellen)\b",
     re.IGNORECASE,
 )
+_BARE_TIME = re.compile(
+    r"(?:(?:in\s+)?\d+\s+(?:stunden?|tagen?|wochen?)|(?:um\s+)?\d{1,2}(?::\d{2})?\s*uhr)[.?!]?",
+    re.IGNORECASE,
+)
+_PAYOUT_TIME_TOPIC = re.compile(r"auszahl|\bgeld\b|rückruf|zurückruf|rückmeld", re.IGNORECASE)
+_SERVICE_WAIT = re.compile(r"(?:^|(?<=[.!?]))\s*bitte\s+warten\s+sie\s+bis\b", re.IGNORECASE)
 
 
 # --- Tonlage-Markierungen für Chat und Sprachmodus (Autor: Lucas (A)) ---
@@ -94,6 +103,14 @@ class CustomerAgent:
     def reply(self, scenario: Scenario, difficulty: Difficulty, context: Conversation,
               messages: tuple[Message, ...], text: str, *, eligible_step: bool,
               escalation: bool, turn_limit: bool) -> CustomerReply:
+        previous_customer = next((m.text for m in reversed(messages) if m.role == "customer"), "")
+        if scenario.card.termin_offen and context.issue_known and not (escalation or turn_limit):
+            # Eine Servicezusage wird dadurch nicht zum bestätigten Fallfakt.
+            if zusage_beleg(text):
+                return CustomerReply("Ist die Auszahlung für diesen Termin schon bestätigt?", False)
+            if _BARE_TIME.fullmatch(text) and _PAYOUT_TIME_TOPIC.search(previous_customer):
+                time = text.rstrip(".?!")
+                return CustomerReply(f"Meinen Sie mit „{time}“ den Rückruf oder die Auszahlung?", False)
         data = visible_case(scenario, difficulty, context)
         data.update({
             "verlauf": [{"role": m.role, "text": m.text} for m in messages],
@@ -102,7 +119,6 @@ class CustomerAgent:
             "eskalation": escalation,
             "rundenlimit": turn_limit,
         })
-        previous_customer = next((m.text for m in reversed(messages) if m.role == "customer"), "")
         if _TRANSFER_REQUEST.search(previous_customer) and _TRANSFER_OFFER.search(text):
             return CustomerReply("Ja, bitte verbinden Sie mich.", False)
         try:
@@ -130,6 +146,8 @@ class CustomerAgent:
         if not reply:
             raise _invalid_output()
         if not context.clue_revealed and re.search(scenario.protected_words, reply.casefold()):
+            raise _invalid_output()
+        if scenario.card.termin_offen and _SERVICE_WAIT.search(_MARKER.sub("", reply)):
             raise _invalid_output()
         if accepts and (not eligible_step or escalation):
             raise _invalid_output()

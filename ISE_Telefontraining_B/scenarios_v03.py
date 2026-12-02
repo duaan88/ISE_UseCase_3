@@ -301,7 +301,7 @@ _EMPLOYEE_FOLLOWUP = re.compile(r"\b(?:melde\s+mich|rufe\s+(?:sie\s+)?[^.!?;]*\b
 _TIME = re.compile(r"\b(?:heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|"
                    r"freitag|samstag|sonntag|\d{1,2}\s*uhr)\b")
 _DISMISSAL = re.compile(r"gedulden|nicht mein problem|selbst schuld|müssen sie (?:eben |wohl )?(?:noch (?:etwas )?)?warten")
-_EMPATHY = re.compile(r"ich verstehe|nachvollzieh|tut mir leid|ärgerlich|wartezeit belastet")
+_EMPATHY = re.compile(r"ich verstehe|nachvollzieh|\btut\s+(?:mir|uns)\s+(?:sehr\s+)?leid\b|ärgerlich|wartezeit belastet")
 _NEGATION = re.compile(r"\b(?:nicht|kein\w*|nie|vielleicht|falls|würde\w*|könnte\w*|sobald)\b")
 
 

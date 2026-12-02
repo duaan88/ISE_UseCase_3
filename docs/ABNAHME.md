@@ -2,7 +2,22 @@
 
 Stand: 02.12.2026. Fallkarten und Bewertungsprofile für Claudia Meier und Heinrich Braun stammen aus PR #5 und sind im Integrationsbranch enthalten.
 
-## Live-Abnahme auf dem aktuellen main
+## Live-Abnahme in der Web-App
+
+Im Hauptordner `start_webapp.bat` starten. Die Web-App öffnet auf `http://localhost:5173`. Für den Live-Test den Key des gewählten Anbieters vor dem Start in der Backend-Umgebung setzen. Ohne Key läuft der Beispielkunde lokal. Die Einrichtung für Groq und Blablador steht in der [Startanleitung](../README.md#so-starten-web-frontend).
+
+**Nachtest Claudia (Mittel).** Diese Beiträge nacheinander senden und jeweils die Kundenantwort prüfen:
+
+1. „Das tut uns sehr leid, wie kann ich Ihnen helfen?“ Die fallgebundene Regel erkennt die Anteilnahme.
+2. „Am Ende der Woche werden wir es Ihnen auszahlen.“ Claudia fragt, ob der Termin bestätigt ist.
+3. „2 Tage“ und danach „um 16 Uhr“. Claudia greift jede Angabe auf und fragt, ob sich die Zeit auf einen Rückruf oder auf die Auszahlung bezieht.
+4. **Beenden & Feedback erhalten** wählen. Das Feedback muss die terminierte Auszahlungszusage mit dem wörtlichen Servicebeitrag aus Schritt 2 belegen.
+
+Gegenprobe in einer neuen Übung: Nach dem Fallhinweis „Ich kläre die Zuordnung intern. Ich rufe Sie morgen um 16 Uhr zurück.“ senden. Die Rückrufzeit darf keinen kritischen Befund für eine Auszahlungszusage auslösen.
+
+## Frühere Live-Abnahme in Streamlit
+
+<a id="live-abnahme-auf-dem-aktuellen-main"></a>
 
 Vor dem Start auf GitHub den neuesten Commit auf `main` prüfen, genau diesen Stand herunterladen und den Commit im Protokoll festhalten. Den Anbieter, den Modellnamen, Browser und Betriebssystem je Lauf vermerken. Die folgende Abnahme gilt für die Streamlit-Anwendung. HTTP-Schicht, separates Web-Frontend und dauerhaftes Lernprofil sind auf dem geprüften Stand noch nicht verfügbar. Den Figma-Prototyp separat mit dem Ablauf in Streamlit vergleichen.
 
