@@ -1,5 +1,12 @@
 # Arbeitsstand
 
+## 02.12.2026 – Feedback und flüchtigen Gesprächsverlauf geprüft
+
+- Auf `person-b/feedback-absichern` fordert der Bewertungs-Agent alle Freitextfelder auf Deutsch an. Für Claudia gelten getrennte Vorgaben zur Rückrufzeit, offenen Auszahlung und zeitlichen Reihenfolge. Der Validator fängt die im Live-Test beobachtete Empfehlung einer Auszahlungsfrist in Verbesserungen und Übungsschritt ab.
+- Tests geplant / ausgeführt / bestanden: 155 / 155 / 155 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieteraufrufe). Die Integration prüft für beide Fälle und Anbieter, dass der Agent frühere Beiträge erhält und die nächste Übung ohne alten Verlauf oder alten Hinweis beginnt.
+- Review PR #9 auf `bd91373`: 10 / 10 / 10 gezielte Falltests bestanden. Zwei zusätzliche Gegenproben geben zu viele Fakten frei: Claudias Hausrate bei einer Frage nach der Auszahlungshöhe, Heinrichs Angaben zur Enkelin bei einer Frage zur Widerruflichkeit. Für A sind engere Fragemuster und Negativtests offen.
+- Als Nächstes das Feedback mit echten Anbietern erneut prüfen. Vorschlag für das spätere freiwillige Lernprofil: nach Einwilligung nur Kriterien-ID und Bewertungsstufe speichern, daraus einen Übungsfokus ableiten und das Profil löschbar machen. Die Umsetzung folgt nach Textabnahme und HTTP-Schicht. Der Vertrag v0.3 bleibt unverändert.
+
 ## 02.12.2026 – Aktionen in Streamlit vereinfacht
 
 - Auf `person-b/streamlit-sitzung` sendet „Beispielantwort senden“ im festen Testgespräch die angezeigte Nachricht direkt. Bei einem laufenden Feedbackabruf aktualisiert Streamlit dessen Status automatisch. Senden, Beenden, Abbrechen, freiwilliger Feedbackabruf, Feedback-Wiederholung und „Neue Übung“ bleiben in ihren jeweiligen Zuständen verfügbar.

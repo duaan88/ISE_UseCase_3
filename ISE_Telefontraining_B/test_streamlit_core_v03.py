@@ -63,12 +63,14 @@ class CoreIntegrationTests(unittest.TestCase):
             with self.subTest(scenario=scenario, provider=provider.provider_name):
                 turns = TURNS[scenario]
                 calls = []
+                customer_inputs = []
                 attempts_before_retry = 2 if provider is Blablador else 1
 
                 def answer(model, role, prompt, data):
                     self.assertEqual(model.api_key, "test-key")
                     calls.append(role)
                     if role == "Kunde":
+                        customer_inputs.append(data)
                         if len(calls) <= attempts_before_retry:
                             raise Modellfehler("Simulierter Timeout")
                         return ExampleCustomerModel().antwort(role, prompt, data)
@@ -116,6 +118,8 @@ class CoreIntegrationTests(unittest.TestCase):
                                 app.run()
                                 self.assertEqual(app.text_area[0].value, "")
                     view = app.session_state.view
+                    second_turn_history = customer_inputs[attempts_before_retry + 1]["verlauf"]
+                    self.assertIn({"role": "trainee", "text": turns[0]}, second_turn_history)
                     self.assertEqual(view["end_reason"], "agreement")
                     self.assertEqual(view["snapshot_version"], len(turns))
                     self.assertNotIn("Bewertung", calls)
@@ -131,6 +135,11 @@ class CoreIntegrationTests(unittest.TestCase):
                     app.radio[0].set_value("Live-Gespräch").run()
                     self.assertEqual(app.selectbox(key="model_provider").value, provider.provider_name)
                     self.assertFalse(app.text_input)
+                    app.selectbox[1].set_value(scenario).run()
                     button(app, "Übung starten").click().run()
                     self.assertFalse(app.exception)
                     self.assertEqual(app.text_area[0].value, "")
+                    app.text_area[0].set_value("Guten Tag.")
+                    button(app, "Antwort senden").click().run()
+                    self.assertEqual([message["role"] for message in customer_inputs[-1]["verlauf"]], ["customer"])
+                    self.assertIsNone(customer_inputs[-1]["fallhinweis"])
