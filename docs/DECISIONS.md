@@ -2,6 +2,22 @@
 
 Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
 
+## 02.12.2026 – Web-Frontend nach Figma v6 mit React + FastAPI, Streamlit bleibt Fallback
+**Entscheidung (Lucas):** Das Figma-Design (Seite „v6 – Hackathon“) wird als Web-Frontend in
+`frontend/` mit Vite + React + TypeScript umgesetzt und spricht nur über `api_v03.py` (FastAPI,
+`docs/API.md`) mit dem Kern. Streamlit bleibt unverändert lauffähig. Modellzugang im Web nur aus der
+Backend-Umgebung. Die Widersprüche Figma ↔ Programm (W1–W14) sind in
+[ENTSCHEIDUNGEN_FRONTEND.md](ENTSCHEIDUNGEN_FRONTEND.md) entschieden; Grundlage
+[FRONTEND_ABGLEICH.md](FRONTEND_ABGLEICH.md). Feedback bleibt freiwillig („Beenden & Feedback
+erhalten“ plus „Beenden ohne Feedback“).
+**Begründung:** Figma ist eine Web-App mit Overlays, fester Gesprächsleiste und Zuständen ohne
+Neuladen; das lässt sich mit Streamlit nur annähern. HTTP-Schicht und dünner Client waren bereits
+geplant (CLAUDE.md, API.md). Vor dem Umbau Backup: lokaler Tag `backup/backend-2026-12-02`
+(= `origin/main` 45d3997) und Bundle/ZIP außerhalb des Repos.
+**Folgen:** Gruppe-C-Funktionen (Personenakte, Lernpfad, Leitfaden-Fortschritt …) werden nicht
+umgesetzt. Bezeichnungen (Schwierigkeit, Modus „Simulation“, Falltitel) ändern sich nur als
+Anzeigenamen in `scenarios_v03.py`; Streamlit und Tests von B sind betroffen → Abstimmung Pauline.
+
 ## 02.12.2026 – Coach-Agent im Feedback-Ablauf, Vertrag additiv um `coaching` erweitert
 **Entscheidung:** Nach der Bewertung ruft das Backend den Coach-Agenten (`coach_v03.py`) auf. Python
 wählt das Fokuskriterium, prüft Länge und verbotene Zusagen; das Ergebnis steht im neuen optionalen
