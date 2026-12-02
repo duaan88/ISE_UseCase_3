@@ -1,5 +1,21 @@
 # Arbeitsstand
 
+## 02.12.2026 – Lucas (A): Sprachmodus (PR #6), Übergabe
+
+- Erledigt auf `person-a/sprachmodus` (PR #6, offen): Tonlage-Markierungen im Kunden-Agenten,
+  `voice.py` (ElevenLabs Stimme + Erkennung, Zwischenspeicher), Sprachmodus in Streamlit
+  (Review Pauline erfolgt). Plan `docs/superpowers/plans/2026-12-02-sprachmodus.md`: Aufgaben 1–3 erledigt.
+- Nächster Schritt: siehe `docs/handover/UEBERGABE_2026-12-02_Sprachmodus.md`, Abschnitt 4
+  (PR #5/#6 zusammenführen, Konflikt in `customer_v03.py`; erster Live-Test; Voice-ID;
+  Hörtest; zweiter LLM-Provider ist Abgabepflicht).
+- Tests (`python -m unittest discover -q`, Streamlit installiert, Testadapter, ohne Blablador und
+  ohne ElevenLabs): geplant gesamte Suite; vorher (`main` 1c9ec3b) 101 ausgeführt / 101 bestanden;
+  nachher 127 ausgeführt / 127 bestanden, 0 übersprungen. Nicht getestet: echte Anbieter,
+  Mikrofon-Widget, Autoplay im Browser.
+- Auswirkungen auf B: `streamlit_app.py` hat Sprachmodus-Funktionen (`voice_offer`,
+  `speak_latest`, `apply_recording`); PR #5 kollidiert mit PR #6 nur in
+  `ExampleCustomerModel.antwort` (Lösung im Übergabeprotokoll).
+
 ## 01.12.2026 – PR #4: Zwei Klarstellungen zum API-Entwurf
 
 - Lokal auf `fix/pr4-api-klarstellungen` (Basis `11aa98f`): [API.md](API.md) beschreibt den
