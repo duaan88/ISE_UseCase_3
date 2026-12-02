@@ -1,5 +1,10 @@
 # Arbeitsstand
 
+## 02.12.2026 – Live-Abnahme für den aktuellen Streamlit-Stand vorbereitet
+
+- Der Feedback-Fix auf `person-b/feedback-absichern` umfasst Bewertungs-Agent und Coach. Die [Live-Abnahme](ABNAHME.md#live-abnahme-auf-dem-aktuellen-main) enthält Windows-Start, alle vier Demo-Fälle, beide Textanbieter, reguläre und kritische Kontrollen, Fehler und Wiederholung, Sitzungswechsel sowie Mikrofon und Vorlesen.
+- Tests geplant / ausgeführt / bestanden: 191 / 191 / 191 mit Streamlit AppTest und lokalen Testadaptern. A und B führen die Live-Abnahme mit dem neuesten `main`-Commit durch. Die Prüfungen, die PR #11 voraussetzen, bleiben bis zu dessen Merge ausstehend.
+
 ## 02.12.2026 – Feedback-Fix mit dem Coach-Agenten abgeglichen
 
 - Auf `person-b/feedback-absichern` sind die Konflikte mit `main` (`a6cb251`, Coach-Agent aus PR #12) aufgelöst. Bewertungs-Agent und Coach verlangen deutsche Texte und teilen für Claudia die Vorgabe zur Rückrufzeit bei offener Auszahlung. Eine erkennbare Empfehlung zur Auszahlungsfrist in einem Coach-Tipp oder Beispiel wird verworfen. Die Bewertung bleibt in diesem Fall abrufbar.
