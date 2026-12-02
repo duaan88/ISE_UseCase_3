@@ -26,12 +26,35 @@ class CoreIntegrationTests(unittest.TestCase):
         self.assertTrue(button(app, "Übung starten").disabled)
         app.text_input[0].set_value("blablador-test-key").run()
         self.assertFalse(button(app, "Übung starten").disabled)
+        self.assertFalse(app.text_input)
 
         app.selectbox(key="model_provider").set_value("Groq").run()
         self.assertEqual(app.text_input[0].value, "")
         self.assertTrue(button(app, "Übung starten").disabled)
         app.radio[0].set_value("Gesprächskern").run()
         self.assertTrue(button(app, "Übung starten").disabled)
+
+    def test_api_key_can_be_replaced_without_changing_the_other_provider(self):
+        app = AppTest.from_file(str(Path(__file__).with_name("streamlit_app.py"))).run()
+        app.radio[0].set_value("Live-Gespräch").run()
+        app.text_input[0].set_value("blablador-test-key").run()
+        app.selectbox(key="model_provider").set_value("Groq").run()
+        app.text_input[0].set_value("groq-test-key").run()
+
+        button(app, "API-Key ändern").click().run()
+        self.assertEqual(app.text_input[0].value, "")
+        self.assertTrue(button(app, "Übung starten").disabled)
+        button(app, "Änderung abbrechen").click().run()
+        self.assertFalse(app.text_input)
+        self.assertFalse(button(app, "Übung starten").disabled)
+
+        button(app, "API-Key ändern").click().run()
+        app.text_input[0].set_value("groq-replacement").run()
+        self.assertFalse(app.text_input)
+        self.assertEqual(app.session_state.model_api_keys, {
+            Blablador.key_env: "blablador-test-key",
+            Groq.key_env: "groq-replacement",
+        })
 
     def test_both_live_flows_with_simulated_models(self):
         profiles = {"bereavement_payout": "claudia-auszahlung-0.1",
@@ -88,6 +111,10 @@ class CoreIntegrationTests(unittest.TestCase):
                                 button(app, "Antwort senden").click().run()
                                 self.assertEqual(submit.call_args_list[0], submit.call_args_list[1])
                             self.assertFalse(app.exception)
+                            if app.session_state.view["status"] == "active":
+                                self.assertEqual(app.text_area[0].value, "")
+                                app.run()
+                                self.assertEqual(app.text_area[0].value, "")
                     view = app.session_state.view
                     self.assertEqual(view["end_reason"], "agreement")
                     self.assertEqual(view["snapshot_version"], len(turns))
@@ -102,5 +129,8 @@ class CoreIntegrationTests(unittest.TestCase):
                         core.get_session(view["session_id"])
                     self.assertNotIn("core", app.session_state)
                     app.radio[0].set_value("Live-Gespräch").run()
-                    app.selectbox(key="model_provider").set_value(provider.provider_name).run()
-                    self.assertEqual(app.text_input[0].value, "")
+                    self.assertEqual(app.selectbox(key="model_provider").value, provider.provider_name)
+                    self.assertFalse(app.text_input)
+                    button(app, "Übung starten").click().run()
+                    self.assertFalse(app.exception)
+                    self.assertEqual(app.text_area[0].value, "")
