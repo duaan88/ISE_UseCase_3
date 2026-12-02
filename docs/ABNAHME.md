@@ -1,12 +1,21 @@
 # MUST-Abnahme · Anonymer Textdialog v0.3
 
-Stand: 01.12.2026. Technische Abnahme mit Testadaptern abgeschlossen. Gemeinsame Fallentscheidung und Live-Abnahme stehen aus.
+Stand: 02.12.2026. Technische Tests des bisherigen Textdialogs sind dokumentiert. Auswahl, Umsetzung und Abnahme der Fälle aus den neuen Unterlagen stehen aus.
 
 ## Fälle für die Abnahme
 
-Vorschlag für Lucas und Pauline: **Petra (verzögerte Auszahlung)** und **Nora (Todesfall)** als gemeinsame Abnahme- und Demo-Fälle. Das entspricht dem Vorschlag im [Übergabeprotokoll](handover/ISE_Use_Case_3_Uebergabeprotokoll.md). **Samir (fehlende Rückmeldung)** bleibt als dritter implementierter Fall für technische Regressionen. Alle drei Fälle sind in der Streamlit-Auswahl sichtbar. Die Auswahl im Produkt und die verbindliche Fallliste werden nach der gemeinsamen Entscheidung festgehalten.
+Für die Demo und die fachliche Abnahme werden zwei Kundenfälle aus den [2026_Use Case 3 – Personas](https://github.com/duaan88/ISE_UseCase_3/blob/1c9ec3b1cc9f12955329b24515f7e7c96d0b9fac/docs/lecture/2026_Use%20Case%203%20-%20Personas.pdf) ausgewählt. Die vier Fälle aus der Unterlage sind:
 
-## Technischer Nachweis
+| Kundenfall | Quelle | Beobachtbares Abnahmekriterium |
+| --- | --- | --- |
+| Claudia Meier: verzögerte Auszahlung nach Todesfall | S. 3–4 | Die Servicekraft reagiert auf die Trauer, klärt den Bearbeitungsfehler und vereinbart einen konkreten nächsten Schritt mit Rückruf. Eine Abschlagszahlung wird nur nach Rücksprache in Aussicht gestellt. |
+| Thomas Richter: abgelehnte BU-Leistung | S. 5–6 | Die Servicekraft nimmt den Ärger ernst, erklärt den Ablehnungsgrund verständlich und nennt die vorgesehenen Möglichkeiten zur Überprüfung. |
+| Heinrich Braun: Begünstigtenwechsel | S. 7–8 | Die Servicekraft erklärt den Ablauf in kurzen, nachvollziehbaren Schritten, prüft das Verständnis und verweist bei Rechtsfragen an die zuständige Stelle. |
+| Markus Engel: unvollständige Unterlagen | S. 9–10 | Die Servicekraft erklärt die nötigen Prüfschritte sachlich, nennt fehlende Unterlagen und macht keine voreilige Zusage. |
+
+Vorschlag für die Auswahl durch Lucas und Pauline: **Claudia Meier und Heinrich Braun**. Damit deckt die Demo einen emotionalen Leistungsfall und einen erklärungsbedürftigen Serviceprozess ab. Die bisherigen Teamfälle Petra, Nora und Samir sind kein Bestandteil der neuen Fallauswahl. Ihre Testergebnisse bleiben als technischer Nachweis für frühere Code-Stände dokumentiert.
+
+## Technischer Nachweis für die bisherigen Testfälle
 
 Python 3.12.14, Streamlit 1.67.0, synthetische Eingaben, lokales Beispielmodell und nachgebildete Bewertungsantworten. Suite im Anwendungsordner mit `python -m unittest discover`:
 
@@ -27,7 +36,8 @@ Jeder Durchlauf startete anonym, endete mit `agreement` und lieferte erst nach d
 
 ## Noch abzunehmen
 
-- Lucas und Pauline bestätigen die beiden verbindlichen Fälle und klären, ob Samir in der Demo-Auswahl sichtbar bleiben soll.
+- Lucas und Pauline wählen zwei Fälle aus der Unterlage. Lucas überträgt für beide Fälle Fallakte, Hinweisfreigabe, Gesprächsdynamik und Abschlussregeln in die Szenario-Engine. Pauline leitet daraus die Rubrik, Belegkriterien und Testfälle ab. Fachliche Aussagen und zulässige Zusagen vor dem Einsatz abstimmen.
+- Die Demo-Auswahl zeigt die bestätigten Fälle aus der Unterlage. Für jeden Fall die drei Presets, Hinweisfreigabe, Abschluss, Abbruch und freiwilliges Feedback mit Testadaptern prüfen.
 - Für beide bestätigten Fälle im Streamlit-Modus „Live-Gespräch“ je einen regulären Dialog und einen mit frei formulierten Rückfragen durchspielen. Pro Lauf Commit, Modell, Fall, Preset, Hinweisfreigabe, Abschlussgrund, Wartezeit je Kundenantwort und Feedbackdauer festhalten. Erfolg: Rollen und Fallfakten bleiben stimmig, Hinweise erscheinen erst nach passender Rückfrage und die Bewertungen passen zu den zitierten Servicebeiträgen. „Keine Gelegenheit“ bei fehlender Antwortmöglichkeit gezielt prüfen.
 - Der aktuelle Streamlit-Stand hat einen Spinner für Feedback. Für Kundenantworten fehlen ein eigener Ladehinweis und eine ausdrücklich beschriftete Retry-Aktion. Der Entwurf bleibt bei einem Timeout erhalten und „Antwort senden“ wiederholt dieselbe Aktion. Die sichtbaren Zustände vor der Demo mit Figma abgleichen.
 

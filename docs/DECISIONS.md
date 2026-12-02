@@ -2,6 +2,10 @@
 
 Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
 
+## 02.12.2026 – Kundenfälle aus der Persona-Unterlage
+**Entscheidung:** Die verbindlichen Kundenfälle für Demo und fachliche Abnahme werden aus [2026_Use Case 3 – Personas](https://github.com/duaan88/ISE_UseCase_3/blob/1c9ec3b1cc9f12955329b24515f7e7c96d0b9fac/docs/lecture/2026_Use%20Case%203%20-%20Personas.pdf) übernommen. Das Team wählt daraus zwei Fälle für den MUST-Umfang.
+**Folgen:** Die bisherigen Teamfälle bleiben als Nachweis früherer technischer Tests dokumentiert. Fallauswahl, Quellen und Abnahmekriterien stehen in [ABNAHME.md](ABNAHME.md).
+
 ## 01.12.2026 – Entwurf: Lebensdauer der HTTP-Sitzungszuordnung
 **Vorschlag für A + B:** Die API entfernt Routing-Einträge nach Verwerfen und bei
 `SESSION_NOT_FOUND`. Ein interner Abgleich bereinigt zusätzlich verlassene Sitzungen.
