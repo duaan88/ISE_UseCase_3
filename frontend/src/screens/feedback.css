@@ -21,6 +21,7 @@
 }
 .ladekarte__schritte li { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; }
 .ladekarte__schritte li.aktiv { font-weight: 600; }
+.ladekarte__schritte li.offen { color: #8a93a6; }
 .haken {
   width: 22px; height: 22px; flex-shrink: 0; border-radius: 11px; background: #3daa6a;
   display: flex; align-items: center; justify-content: center;
@@ -36,8 +37,8 @@
 }
 .auswertung__kopf { display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-radius: 20px; }
 .auswertung__trenner { width: 1px; height: 32px; background: rgba(22, 33, 58, 0.12); }
-.auswertung__titel { font-size: 17px; font-weight: 700; }
-.auswertung__sub { font-size: 13px; color: var(--text-2); }
+.auswertung__titel { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; }
+.auswertung__modus { padding: 4px 10px; border-radius: 8px; background: #e3ecf8; color: var(--blau); font-size: 12px; font-weight: 500; }
 
 .zusammenfassung { display: flex; gap: 32px; align-items: center; padding: 24px 32px; border-radius: 24px; }
 .zusammenfassung__symbol {
@@ -48,10 +49,45 @@
 .zusammenfassung__text { flex: 1; display: flex; flex-direction: column; gap: 8px; }
 .zusammenfassung__text h2 { font-size: 30px; font-weight: 700; }
 .zusammenfassung__text > p { font-size: 15px; line-height: 22px; color: var(--text-2); }
-.zusammenfassung .chip { font-size: 13px; font-weight: 600; padding: 5px 12px; }
-.schwierigkeit { font-size: 13px; color: var(--text-2); }
-.schwierigkeit summary { cursor: pointer; font-weight: 500; }
-.schwierigkeit ul { margin: 6px 0 0; padding-left: 18px; }
+/* Figma 19 (Stand 03.12.): Medaille 100×116, Titel 38 px, Zeile „Dein Feedback“, Kriterien-Chips. */
+.zusammenfassung__medaille { width: 112px; height: auto; flex-shrink: 0; margin: -1px -6px -22px; }
+.zusammenfassung__text h2 { font-size: 38px; }
+.zusammenfassung__zeile { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.zusammenfassung__zeile strong { font-size: 17px; font-weight: 600; }
+.zusammenfassung__meta { font-size: 13px; color: var(--text-2); }
+.zusammenfassung__hinweis { font-size: 12px; color: #8a93a6; }
+.ergebnis { padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(199, 119, 0, 0.12); color: #8a5a00; }
+.ergebnis--agreement { background: #e3f4ea; color: #1e7a45; }
+.ergebnis--escalation { background: #fde2e2; color: #9b1c1c; }
+.ergebnis-check { display: flex; flex-wrap: wrap; gap: 8px; }
+.check-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 15px; cursor: pointer;
+  background: #fff; border: 1px solid rgba(22, 33, 58, 0.12); font-size: 13px; font-weight: 600; color: var(--text);
+}
+.check-chip--ok { padding-right: 12px; background: #e3f4ea; border-color: #e3f4ea; color: #1e7a45; }
+.zusammenfassung__linie { width: 1px; height: 150px; flex-shrink: 0; background: rgba(22, 33, 58, 0.1); }
+.stimmungsverlauf { display: flex; flex-direction: column; gap: 14px; flex-shrink: 0; }
+.stimmungsverlauf__titel { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.stimmungsverlauf ol { margin: 0; padding: 0; list-style: none; display: flex; align-items: center; gap: 10px; }
+.stimmungsverlauf__station { display: flex; align-items: center; gap: 10px; }
+.stimmungsverlauf__punkt { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.stimmungsverlauf__punkt strong { font-size: 13px; font-weight: 600; }
+.stimmungsverlauf__punkt small { font-size: 12px; color: var(--text-2); }
+.stimmungsverlauf__foto {
+  position: relative; width: 54px; height: 54px; overflow: hidden; border-radius: 27px; border: 2.5px solid #5b6478;
+  display: grid; place-items: center; font-size: 15px; font-weight: 650; color: var(--blau);
+}
+.stimmungsverlauf__foto img { position: absolute; left: -16.5px; top: -4.5px; width: 82px; height: 82px; object-fit: cover; }
+.stimmungsverlauf__foto--rot { border-color: #c62828; }
+.stimmungsverlauf__foto--orange { border-color: #e58a4f; }
+.stimmungsverlauf__foto--blau { border-color: var(--blau); }
+.stimmungsverlauf__foto--gruen { border-color: #1e7b45; }
+.wende {
+  display: flex; flex-direction: column; align-items: center; padding: 4px 8px; border-radius: 8px;
+  background: rgba(0, 55, 129, 0.08); color: var(--blau); font-size: 11px; font-weight: 600;
+}
+.wende strong { font-weight: 700; }
+@media (max-width: 1100px) { .zusammenfassung { flex-wrap: wrap; } .zusammenfassung__linie { display: none; } }
 
 .kritisch {
   display: flex; flex-direction: column; gap: 10px; padding: 18px 24px; border-radius: 20px;
@@ -130,6 +166,7 @@
 .transkript { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 19px; }
 .transkript li { padding: 6px 10px; border-radius: 10px; }
 .transkript li.markiert { background: rgba(217, 165, 58, 0.14); }
+.transkript li.fokus { outline: 2px solid var(--blau); }
 .transkript__wer { display: block; font-size: 11px; font-weight: 600; color: var(--text-2); }
 
 .fusszeile { display: flex; align-items: center; gap: 12px; }
@@ -163,3 +200,10 @@
 @media (prefers-reduced-motion: reduce) {
   .ladekarte__drehen, .ladekarte__fortschritt::before { animation: none; }
 }
+
+/* Figma 19: „Im Gespräch ansehen“ je Zitat */
+.belege__ansehen {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 4px 8px; border: 0; border-radius: 8px;
+  background: none; color: var(--blau); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.belege__ansehen:hover { background: var(--blau-06); }

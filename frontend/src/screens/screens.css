@@ -97,22 +97,39 @@
 }
 .auftrag__titel { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
 .auftrag__text { font-size: 14px; line-height: 21px; color: var(--text-2); }
-.leitfaden { display: flex; flex-direction: column; gap: 10px; }
-.leitfaden__titel { font-size: 15px; font-weight: 600; }
-.leitfaden__schritte {
-  margin: 0; padding: 0; list-style: none;
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px;
+/* Figma 08 (Stand 03.12.): Trainingsfokus und Knopf zum Leitfaden-Overlay 08h. */
+.fokus { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 14px; background: var(--blau-06); }
+.fokus__label { font-size: 11px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--blau); }
+.fokus__text { font-size: 15px; line-height: 22px; font-weight: 500; }
+.leitfaden-knopf {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 0; border-radius: 14px;
+  background: rgba(233, 238, 246, 0.6); cursor: pointer; text-align: left;
 }
-.schritt {
-  display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px 10px 10px; border-radius: 12px;
-  background: rgba(255, 255, 255, 0.6); border: 1px solid var(--linie-06);
+.leitfaden-knopf:hover { background: rgba(222, 230, 243, 0.9); }
+.leitfaden-knopf__icon {
+  width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: #e3ecf8;
+  display: flex; align-items: center; justify-content: center;
 }
-.schritt__nr {
-  width: 24px; height: 24px; flex-shrink: 0; border-radius: 999px; background: var(--blau-10);
-  color: var(--blau); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+.leitfaden-knopf__text { display: flex; flex-direction: column; gap: 2px; }
+.leitfaden-knopf__text strong { font-size: 15px; font-weight: 600; }
+.leitfaden-knopf__text small { font-size: 13px; color: var(--text-2); }
+.mikrocheck { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--gruen); }
+.mikrocheck--aus { color: var(--text-2); font-weight: 400; }
+
+/* Figma 08h: Overlay „Gesprächsleitfaden“, Schritte mit verbundenen Nummern. */
+.dialog--leitfaden[open] { align-items: stretch; width: min(520px, 92vw); }
+.dialog--leitfaden .dialog__titel { font-size: 22px; }
+.leitfaden-liste { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.leitfaden-liste li { position: relative; display: flex; gap: 14px; }
+.leitfaden-liste li:not(:last-child)::after {
+  content: ''; position: absolute; left: 13px; top: 30px; bottom: -14px; width: 2px; background: var(--linie);
 }
-.schritt strong { display: block; font-size: 13px; font-weight: 600; margin-bottom: 2px; }
-.schritt small { display: block; font-size: 12px; line-height: 16px; color: var(--text-2); }
+.leitfaden-liste__nr {
+  width: 28px; height: 28px; flex-shrink: 0; border-radius: 14px; background: #e9eef6;
+  display: grid; place-items: center; font-size: 13px; font-weight: 600; color: var(--text);
+}
+.leitfaden-liste strong { display: block; font-size: 15px; font-weight: 600; color: var(--text); }
+.leitfaden-liste small { display: block; font-size: 13px; color: var(--text-2); }
 
 .einrichten { width: 380px; flex-shrink: 0; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
 .einrichten__titel { font-size: 18px; font-weight: 600; }
@@ -161,23 +178,29 @@
   .einrichten { width: auto; }
 }
 @media (max-width: 520px) {
-  .raster, .leitfaden__schritte { grid-template-columns: 1fr; }
+  .raster { grid-template-columns: 1fr; }
 }
 
-/* Figma 06: Thema unter dem Bild, Inhaltshinweis und ausgewählte Persona auf dem Bild. */
+/* Figma 06 (Stand 03.12.): Kopf mit Filter rechts, „+N Personas“ oben rechts im Bild,
+   Thema und Dauer unter dem Bild. */
+.kopf--zeile { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .fallkarte__bild { width: 100%; }
-.fallkarte__bildhinweise {
-  position: absolute; inset: 6px 6px auto; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px;
+.personas {
+  position: absolute; top: 6px; right: 6px; display: flex; align-items: center; isolation: isolate;
+  padding: 5px 12px 5px 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.95);
 }
-.fallkarte__hinweis {
-  padding: 6px 12px; border-radius: 999px;
-  background: rgba(255,255,255,0.92); border: 1px solid var(--linie); font-size: 12px; font-weight: 600;
+.personas__kreis {
+  position: relative; width: 28px; height: 28px; margin-right: -14px; overflow: hidden; border-radius: 14px;
+  border: 2px solid #fff; display: grid; place-items: center; font-size: 10px; font-weight: 650; color: var(--blau);
 }
-.fallkarte__persona { margin-inline-start: auto; }
+.fallkarte__bild .personas__kreis img { left: -10px; top: -3px; bottom: auto; width: 44px; height: 44px; transform: none; }
+.personas__text { padding-left: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.fallkarte__meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .fallkarte__thema {
-  align-self: flex-start; padding: 4px 10px; border-radius: 999px;
+  padding: 4px 10px; border-radius: 999px;
   background: var(--chip-bg); color: var(--chip-text); font-size: 12px; font-weight: 500;
 }
+.fallkarte__dauer { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
 
 /* Figma 11: Profilverwaltung rechts, persönliche Auswertung links. */
 .gesamtfeedback__layout { display: grid; align-content: start; gap: 20px; min-width: 0; }

@@ -124,6 +124,11 @@ class SessionView(TypedDict):
     messages: list[dict]
     feedback_status: FeedbackStatus
     feedback: Feedback | None
+    # Additiv (03.12.2026, Figma 13/19): Stimmungswort der Kundin bzw. des Kunden nach der letzten
+    # Runde (None vor der ersten Kundenantwort) und der Verlauf je Runde als {"turn", "mood"}.
+    # Abgeleitet aus der internen Ärgerstufe 1–5; die Stufe selbst wird nicht ausgegeben.
+    customer_mood: str | None
+    mood_history: list[dict]
 
 
 class SessionError(Exception):

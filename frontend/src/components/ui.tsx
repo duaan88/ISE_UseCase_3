@@ -69,8 +69,10 @@ export function Panel({ children, className = '', as: Tag = 'section', ...rest }
 }
 
 /** Modaler Dialog auf Basis von <dialog>; Escape ruft `onClose`, falls vorhanden. */
-export function Dialog({ open, title, children, actions, onClose, image, icon }: {
+export function Dialog({ open, title, children, actions, onClose, image, icon, className = '' }: {
   open: boolean; title: string; children?: ReactNode; actions: ReactNode; onClose?: () => void
+  /** Zusätzliche Klasse, z. B. für linksbündige Overlays (Figma 08h). */
+  className?: string
   /** Illustration 150 px (Figma 15) */
   image?: string
   /** Icon 28 px in roter Kachel 64 px (Figma 17/17c) */
@@ -86,7 +88,7 @@ export function Dialog({ open, title, children, actions, onClose, image, icon }:
     if (!open && el.open) { if (el.close) el.close(); else el.removeAttribute('open') }
   }, [open])
   return (
-    <dialog ref={ref} className="dialog" aria-labelledby={titleId}
+    <dialog ref={ref} className={`dialog ${className}`} aria-labelledby={titleId}
       onCancel={(e) => { e.preventDefault(); onClose?.() }}>
       {image && <img className="dialog__bild" src={image} alt="" width={150} height={150} />}
       {icon && <span className="dialog__icon"><img src={icon} alt="" width={28} height={28} /></span>}

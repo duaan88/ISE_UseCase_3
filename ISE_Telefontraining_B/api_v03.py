@@ -27,6 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, Strict
 from contract_v03 import CONTRACT_VERSION, SessionError, SessionView, TrainingMode
 from evaluation_v03 import CRITERION_LABELS, CRITICAL_RULES, summarize_feedback
 import voice
+from fallakten_v03 import TRAININGSFOKUS, akte_fuer_oberflaeche, gruppe
 from scenarios_v03 import (
     DIFFICULTY_LABELS, DIMENSION_LABELS, SCENARIOS, TRAINING_MODE_LABELS, critical_rule, scenario_options,
 )
@@ -211,8 +212,14 @@ def options() -> dict:
         "contract_version": CONTRACT_VERSION,
         # turn_limit: Rundenlimit des Falls (Teamentscheidung 03.12.: 12 Runden), damit das Briefing
         # es anzeigen kann, ohne die Zahl im Frontend festzuschreiben.
+        # group/focus/minutes/case_file (03.12., Figma 06/08/13d): Szenario-Karte der Variante,
+        # Trainingsfokus und Dauer der Karte sowie die fiktive Personenakte (fallakten_v03).
         "scenarios": [{"scenario_id": scenario_id, "title": title, "critical_rule": critical_rule(scenario_id),
-                       "turn_limit": SCENARIOS[scenario_id].turn_limit}
+                       "turn_limit": SCENARIOS[scenario_id].turn_limit,
+                       "group": gruppe(scenario_id),
+                       "focus": TRAININGSFOKUS.get(gruppe(scenario_id), (None, None))[0],
+                       "minutes": TRAININGSFOKUS.get(gruppe(scenario_id), (None, None))[1],
+                       "case_file": akte_fuer_oberflaeche(scenario_id)}
                       for scenario_id, title in scenario_options(demo_only=True).items()],
         "difficulty_presets": dict(DIFFICULTY_LABELS),
         "training_modes": dict(TRAINING_MODE_LABELS),

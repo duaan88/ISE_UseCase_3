@@ -107,6 +107,10 @@ export interface SessionView {
   messages: Message[]
   feedback_status: FeedbackStatus
   feedback: Feedback | null
+  /** Stimmungswort nach der letzten Runde (additiv 03.12.; fehlt bei älterem Backend). */
+  customer_mood?: string | null
+  /** Stimmung je bestätigter Runde (Figma 19 „Stimmung der Kundin“). */
+  mood_history?: { turn: number; mood: string }[]
 }
 
 export interface ScenarioOption {
@@ -115,6 +119,22 @@ export interface ScenarioOption {
   critical_rule: string | null
   /** Höchstzahl der Gesprächsrunden des Falls (fehlt bei älterem Backend). */
   turn_limit?: number
+  /** Szenario-Karte, zu der diese Persona-Variante gehört (Figma 06 „+N Personas“). */
+  group?: string
+  /** Trainingsfokus der Szenario-Karte (Figma 08). */
+  focus?: string | null
+  /** Geschätzte Dauer in Minuten (Figma 06/08). */
+  minutes?: number | null
+  /** Fiktive Personenakte (Figma 13/13d); reine Anzeige. */
+  case_file?: CaseFile | null
+}
+
+/** Personenakte aus fallakten_v03 (Backend). `null` bei E-Mail/Anschrift = nicht hinterlegt. */
+export interface CaseFile {
+  kontakt: { name: string; geburtsdatum: string; mobil: string; email: string | null; anschrift: string | null; rolle: string }
+  vertrag: { nummer: string; produkt: string; summe: string; versicherte_person: string }
+  vorgang: { titel: string; status: string; seit: string }
+  meine_allianz: boolean
 }
 
 export interface Options {

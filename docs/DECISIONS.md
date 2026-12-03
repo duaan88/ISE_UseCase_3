@@ -1,5 +1,17 @@
 # Entscheidungen
 
+## 03.12.2026 – Überarbeitetes Figma v6: Personenakte, Verlauf, Stimmung
+**Entscheidungen (Lucas):**
+- **Personenakte** mit fiktiven Daten im Backend (`fallakten_v03`, über `/options`); der Kunden-Agent kennt
+  dieselben Kontaktdaten. Ergänzen, Bestätigen und „Postfach anbieten“ sind reine Übungshilfen ohne Bewertung.
+- **Gesprächsverlauf** im Training als Reiter neben der Personenakte (Figma zeigt ihn nicht mehr).
+- **Stimmung:** `customer_mood` und `mood_history` additiv in der SessionView (Vertragsänderung, mit Pauline im PR
+  abstimmen). Abgeleitet aus Ärger 1–5; die Stufe selbst wird nicht angezeigt.
+- **Szenario-Karten** gruppieren Persona-Varianten; das Frontend wählt beim Start zufällig eine (Figma 06/08).
+- **Leitfaden** im Gespräch hakt die Servicekraft selbst ab, weil der Kern die Schritte nicht erkennt.
+**Begründung:** Figma-Team hat das Design grundlegend überarbeitet (Figma ist eigene bewertete Abgabe).
+**Folgen:** Texteingabe, „Ohne Feedback“ und „Übung abbrechen“ bleiben zusätzlich zu Figma (MUST).
+
 ## 03.12.2026 – Befunde Pauline: Audio, Gesprächslimit, Bezeichnungen, Nur-Audio
 **Entscheidungen (Lucas, nach Paulines Review):**
 - **Audio löschen wie angekündigt:** Kunden-MP3s der Cloud-Stimme liegen nur im Arbeitsspeicher der

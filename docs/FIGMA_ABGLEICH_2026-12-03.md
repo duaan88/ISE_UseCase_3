@@ -1,0 +1,41 @@
+# Abgleich überarbeitetes Figma (v6, Stand 03.12.) ↔ Web-App
+
+Stand: 03.12.2026 · Lucas (A) mit Claude Code · Grundlage Programm: `origin/main` `069ac1a`
+(Backup: Tag `backup/webapp-2026-12-03`, Bundle/ZIP unter `Documents/ISE_UseCase_3_Backup_2026-12-03`).
+Grundlage Figma: Seite „v6 – Hackathon“ (`278:2054`), überarbeitete Frames inkl. neuer Overlays
+(08h Leitfaden, 13f Erst auflegen, 17d/17e/17f, 19c) und Lesehilfe „Vorgaben → Umsetzung“ (`343:2874`),
+„Szenario-Daten“ (`292:2382`). Älterer Abgleich: [FRONTEND_ABGLEICH.md](FRONTEND_ABGLEICH.md).
+
+## Was sich im Figma grundlegend geändert hat
+- **Gespräch Training (13):** Drei Spalten – links **Gesprächsleitfaden** (6 Schritte, aktueller Schritt
+  mit Kurzanleitung, einklappbar 13b), Mitte Avatar mit **Stimmungs-Chip** („Besorgt“, „Traurig“) und
+  Live-Untertitel, rechts **Personenakte** (13d: Stammdaten prüfen/ergänzen, Vertrag, Vorgang,
+  meineAllianz). Kein Chatverlauf, keine Texteingabe.
+- **Kopfzeile im Gespräch:** Falltitel + Modus-Chip + „Fiktiver Fall · KI-Kundin“, kein Modusumschalter.
+- **Briefing (08):** „Dein Trainingsfokus“ je Fall, Leitfaden nur noch als Knopf → Overlay 08h,
+  Chips „ca. 10 Min“ und „Fiktiver, KI-generierter Fall“, kein Personenname, „Anderer Fall“, „Mikrofon bereit“.
+- **Szenario wählen (06):** vier Szenarien mit „+5 Personas“ – bei jedem Start eine neue Person; Dauer je Fall.
+- **Gesprächsende:** einheitliche kleine Overlays 17c/17d/17e/17f mit „Zum Feedback“; Beenden-Dialog
+  „Auflegen & zum Feedback“ / „Weiter telefonieren“; 13f „Erst auflegen“ beim Verlassen während des Anrufs.
+- **Feedback (19/19c):** Kopf mit Falltitel + Modus, Ergebniskarte mit Medaille, Ergebnis-Chip,
+  Leitfaden-Checks und **Stimmungsverlauf der Kundin**; Kriterien als Balken; Weiterlernen-Akkordeons;
+  Fußzeile „Zum Dashboard“ / „Neue Variante“ / „Erneut üben“.
+
+## Abweichungen und Bewertung
+
+| # | Figma | Programm vorher | Umsetzung (03.12., Branch `person-a/figma-neu`) |
+|---|---|---|---|
+| N1 | Kopf: Falltitel, Modus-Chip, „Fiktiver Fall · KI-Kundin“ | „Anruf: Name“, Modusumschalter-Optik | ✅ umgesetzt |
+| N2 | Briefing: Trainingsfokus, Leitfaden-Overlay, Chips, „Modus gilt für das ganze Gespräch“, „Mikrofon bereit“ | Leitfaden inline, Personenname als Chip | ✅ umgesetzt; Fokus und Dauer aus `fallakten_v03` über `/options` |
+| N3 | Szenario-Karten mit „+N Personas“, Dauer, neue Person je Start | jede Persona eine eigene Karte | ✅ umgesetzt; Gruppe aus `/options` (`group`), Zufallswahl im Frontend; Personas-Kreise mit Initialen statt fremder Gesichter |
+| N4 | Leitfaden-Leiste links im Training, einklappbar | fehlt (nur im Briefing) | ✅ umgesetzt; Schritte hakt die Servicekraft selbst ab (Kern erkennt Schritte nicht) |
+| N5 | Personenakte rechts (Training) bzw. Leiste „Akte“ (Simulation) | fehlt | ✅ Entscheidung Lucas: fiktive Akte im Backend (`fallakten_v03`), Kunde kennt dieselben Kontaktdaten; Ergänzen/Bestätigen/Postfach nur Übungshilfe, keine Bewertung |
+| N6 | Kein Chatverlauf im Training | Verlauf rechts | ✅ Entscheidung Lucas: Reiter „Personenakte \| Verlauf“ rechts |
+| N7 | Stimmungs-Chip + Stimmungsverlauf im Feedback | fehlt; Ärger 1–5 nur intern | ✅ Entscheidung Lucas: `customer_mood` + `mood_history` additiv in der SessionView; Mimik-Bilder nur für Claudia Meier |
+| N8 | Ende-Overlays 17c–17f mit „Zum Feedback“ | nur 17c als Overlay, sonst Abschlusskarte | ✅ umgesetzt (17c–17f), „Ohne Feedback schließen“ bleibt |
+| N9 | Beenden-Dialog „Auflegen & zum Feedback“ / „Weiter telefonieren“ | 4 Knöpfe, andere Texte | ✅ umgesetzt |
+| N10 | 13f „Erst auflegen“ | Logo ohne Funktion | ✅ umgesetzt |
+| N11 | Feedback-Layout 19/19c (Ergebniskarte, Kopf, Fußzeile) | eigenes Layout | ✅ umgesetzt; Kriterien-Chips aus den Stufen statt Leitfaden-Checks; Überschrift nach Ergebnis (Entscheidung 03.12.) |
+| N12 | „Im Gespräch ansehen“ je Zitat | fehlt | ✅ umgesetzt |
+| N13 | Texteingabe fehlt im Figma | Textfeld + Senden | **bleibt** (MUST, Text-Fallback) |
+| N14 | Lernvideos, Lernpfad, Login/Einführung, Name „Max“, „Ab hier neu üben“, Leitfaden-Checks im Feedback | fehlt | weiter nicht umsetzen (Gruppe C, keine Daten im Kern) |
