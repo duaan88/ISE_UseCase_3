@@ -1,5 +1,20 @@
 # Arbeitsstand
 
+## 03.12.2026 – Gesamtfeedback mit Lernverlauf
+
+- Branch `person-b/gesamtfeedback-verlauf` nach Abgleich mit `main` (`a1b597c`, PR #23)
+  für die separate Abnahme auf GitHub.
+- `evaluation_v03.py` verdichtet die vorhandenen Einzelbewertungen zu früheren
+  und neueren Vergleichen je Modus und priorisiert aktuelle Übungsfelder.
+  `OverallFeedbackScreen.tsx` zeigt die Entwicklung, Stichprobengrößen und
+  Übungsschritte im vorhandenen Lernprofil nach Figma v6. Einwilligung,
+  Löschbarkeit und gespeicherte Profildaten bleiben wie bisher.
+- Geplant, ausgeführt und bestanden: 227 Python-Tests und 29 Frontend-Tests mit
+  Testadaptern, Produktionsbuild und Browserprüfung mit vorbereiteten
+  Profildaten und echter HTTP-Aggregation (1440 und 390 Pixel).
+- Kein neuer Modellaufruf und keine Änderung am Gesprächsablauf von Lucas.
+  Nächster Schritt: Abnahme des veröffentlichten Branchs.
+
 ## 03.12.2026 abends – Lucas (A): Live-Test mit Blablador-Key
 
 - Branch `person-a/live-test` (von `main` = `8752421`), noch nicht committet.

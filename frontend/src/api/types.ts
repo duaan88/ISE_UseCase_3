@@ -69,6 +69,14 @@ export interface OverallFeedback {
   criteria: Record<string, Record<Exclude<Level, 'Keine Gelegenheit'>, number>>
   strengths: string[]
   focus: string | null
+  progress: Record<TrainingMode, Record<string, CriterionProgress>>
+  practice: string[]
+}
+
+export interface CriterionProgress {
+  sample_size: number
+  earlier: number
+  recent: number
 }
 
 export interface Difficulty {

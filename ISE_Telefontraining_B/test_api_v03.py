@@ -155,7 +155,30 @@ class OverallFeedbackTests(ApiTestCase):
                 "next_step": {"Gezeigt": 0, "Teilweise gezeigt": 1, "Übungsbedarf": 0},
             },
             "strengths": ["empathy"], "focus": "clarification",
+            "progress": {"training": {}, "testing": {}},
+            "practice": ["clarification", "next_step"],
         })
+
+    def test_compares_earlier_and_recent_ratings_separately_and_recommends_current_needs(self):
+        training = ["Übungsbedarf", "Übungsbedarf", "Teilweise gezeigt", "Keine Gelegenheit",
+                    "Übungsbedarf", "Gezeigt", "Gezeigt", "Gezeigt"]
+        testing = ["Gezeigt", "Keine Gelegenheit", "Teilweise gezeigt"]
+        exercises = [
+            {"training_mode": mode, "criteria": {"empathy": rating}}
+            for mode, ratings in (("training", training), ("testing", testing))
+            for rating in ratings
+        ]
+        response = self.client.post(f"{BASE}/overall-feedback", json={"exercises": exercises})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["progress"], {
+            "training": {"empathy": {"sample_size": 3, "earlier": 1, "recent": 6}},
+            "testing": {"empathy": {"sample_size": 1, "earlier": 2, "recent": 1}},
+        })
+        self.assertEqual(response.json()["practice"], ["empathy"])
+        training_only = [exercise for exercise in exercises if exercise["training_mode"] == "training"]
+        response = self.client.post(f"{BASE}/overall-feedback", json={"exercises": training_only})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["practice"], [])
 
     def test_no_observations_produce_no_focus(self):
         for exercises, total in (([], 0), ([

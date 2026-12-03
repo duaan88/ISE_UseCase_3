@@ -106,6 +106,8 @@ def summarize_feedback(exercises: list[tuple[TrainingMode, dict[str, str]]]) -> 
     """Verdichtet bereits bewertete Übungen ohne Modellaufruf oder Speicherung."""
     by_mode = {"training": 0, "testing": 0}
     counts = {criterion: dict.fromkeys(LEVELS[:-1], 0) for criterion in CRITERION_LABELS}
+    points = {"Übungsbedarf": 0, "Teilweise gezeigt": 1, "Gezeigt": 2}
+    history = {mode: {criterion: [] for criterion in CRITERION_LABELS} for mode in by_mode}
     for mode, observations in exercises:
         by_mode[mode] += 1
         for criterion, level in observations.items():
@@ -113,6 +115,7 @@ def summarize_feedback(exercises: list[tuple[TrainingMode, dict[str, str]]]) -> 
                 raise SessionError("VALIDATION_ERROR", "Unbekanntes Kriterium oder unbekannte Bewertungsstufe.")
             if level != "Keine Gelegenheit":
                 counts[criterion][level] += 1
+                history[mode][criterion].append(points[level])
 
     criteria = {criterion: levels for criterion, levels in counts.items() if any(levels.values())}
     # Ein wiederholt gezeigtes Kriterium ist eine Stärke, wenn positive Beobachtungen überwiegen.
@@ -123,7 +126,29 @@ def summarize_feedback(exercises: list[tuple[TrainingMode, dict[str, str]]]) -> 
         key=lambda criterion: (criteria[criterion]["Übungsbedarf"], criteria[criterion]["Teilweise gezeigt"]),
         default=None,
     )
-    return {"total": len(exercises), "by_mode": by_mode, "criteria": criteria, "strengths": strengths, "focus": focus}
+    progress = {}
+    recent = {criterion: [] for criterion in CRITERION_LABELS}
+    for mode, observations in history.items():
+        progress[mode] = {}
+        for criterion, ratings in observations.items():
+            recent[criterion].extend(ratings[-3:])
+            # Gleich große Fenster, die sich auch bei wenigen Übungen nie überschneiden.
+            sample_size = min(3, len(ratings) // 2)
+            if sample_size:
+                progress[mode][criterion] = {
+                    "sample_size": sample_size,
+                    "earlier": sum(ratings[:sample_size]),
+                    "recent": sum(ratings[-sample_size:]),
+                }
+    practice = sorted(
+        (criterion for criterion, ratings in recent.items() if any(value < 2 for value in ratings)),
+        key=lambda criterion: (recent[criterion].count(0), recent[criterion].count(1)),
+        reverse=True,
+    )
+    return {
+        "total": len(exercises), "by_mode": by_mode, "criteria": criteria, "strengths": strengths,
+        "focus": focus, "progress": progress, "practice": practice,
+    }
 
 
 def load_knowledge(path=KNOWLEDGE_FILE, *, scenario_id=None):

@@ -42,6 +42,17 @@ Gesamtfeedback, der die Kriterien mit denselben Regeln verdichtet. Der serversei
 Speicher bleibt auf flüchtige Gesprächssitzungen begrenzt. Das Lernprofil gibt einen
 Übungsfokus an. Fall und Schwierigkeit wählt die Servicekraft weiterhin selbst.
 
+## 03.12.2026 – Lernverlauf im freiwilligen Lernprofil
+
+Die Erfassungsreihenfolge der Einzelbewertungen dient im Lernprofil als Zeitachse.
+Die vorhandenen Profildaten bleiben lesbar und die Speicherung bleibt auf Modus,
+Kriterien-IDs und Stufen begrenzt. Es werden keine Kalenderdaten ergänzt. Training und
+Simulation werden getrennt verglichen. Die Lernansicht zeigt die Anzahl der Beobachtungen
+und den Einfluss unterschiedlicher Fälle und Schwierigkeiten auf die Vergleichbarkeit.
+Übungstipps folgen den jüngsten bewertbaren Beobachtungen. Die Aggregation nutzt weiterhin
+den bestehenden Endpunkt ohne zusätzlichen Modellaufruf. Die Balken und die Karte mit
+dem nächsten Übungsschritt orientieren sich an Figma v6, „Mein Fortschritt“ (`278:2450`).
+
 ## 02.12.2026 – Web-Frontend nach Figma v6 mit React + FastAPI, Streamlit bleibt Fallback
 **Entscheidung (Lucas):** Das Figma-Design (Seite „v6 – Hackathon“) wird als Web-Frontend in
 `frontend/` mit Vite + React + TypeScript umgesetzt und spricht nur über `api_v03.py` (FastAPI,

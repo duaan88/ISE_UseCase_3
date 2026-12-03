@@ -109,6 +109,16 @@ gezeigt worden sein und öfter als „Teilweise gezeigt“ und „Übungsbedarf�
 Der Übungsfokus priorisiert die meisten Bewertungen mit „Übungsbedarf“, dann die
 meisten mit „Teilweise gezeigt“.
 
+Für das Lernprofil wird dieselbe Liste in Erfassungsreihenfolge geschickt, älteste zuerst.
+`progress` liefert für jeden Modus je Kriterium einen Vergleich, sobald es mindestens
+zwei bewertbare Beobachtungen gibt. `sample_size` ist die Gruppengröße (höchstens drei).
+`earlier` und `recent` sind Punktesummen der gleich großen, nicht überlappenden Gruppen
+am Anfang und Ende der Beobachtungen. Die Stufen entsprechen 0 („Übungsbedarf“),
+1 („Teilweise gezeigt“) oder 2 („Gezeigt“) Punkten. Die UI zeigt den Mittelwert je Gruppe.
+`practice` ordnet Kriterien nach den letzten bis zu drei bewertbaren Beobachtungen je
+Modus. Häufigerer „Übungsbedarf“ hat Vorrang, danach zählt „Teilweise gezeigt“.
+„Keine Gelegenheit“ wird aus beiden Berechnungen ausgelassen.
+
 ### `POST /sessions`
 
 Body entspricht den Schlüsselwortargumenten von `start_session`:
