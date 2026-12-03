@@ -134,7 +134,7 @@
 .fusszeile { display: flex; align-items: center; gap: 12px; }
 .fusszeile p { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
 
-@media (max-width: 1100px) {
+@media (max-width: 825px) /* = 1100 Design-px bei Mindestskalierung 0,75 */ {
   .auswertung { height: auto; }
   .auswertung__spalten { flex-direction: column; }
   .weiterlernen { width: 100%; }

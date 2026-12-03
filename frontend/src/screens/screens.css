@@ -5,7 +5,7 @@
   margin: 0 102px 0 210px; padding: 40px 8px 24px;
   display: flex; flex-direction: column; gap: 24px;
 }
-@media (max-width: 1100px) { .inhalt { margin-left: 136px; margin-right: 24px; } }
+@media (max-width: 825px) /* = 1100 Design-px bei Mindestskalierung 0,75 */ { .inhalt { margin-left: 136px; margin-right: 24px; } }
 
 .kopf { display: flex; flex-direction: column; gap: 4px; }
 .kopf--briefing { gap: 10px; }

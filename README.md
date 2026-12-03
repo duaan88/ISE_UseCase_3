@@ -38,6 +38,13 @@ cd frontend; npm install; npm run dev
 
 `$env:API_LOCAL_CUSTOMER = "1"` weglassen, wenn ein Modell-Key gesetzt ist.
 
+**Sprachmodus (Stufe 1, Browser):** Im Gespräch füllt der Mikrofon-Knopf das Antwortfeld; gesendet wird
+weiter per Klick. „Vorlesen an/aus“ in der Gesprächsleiste liest Kundenantworten mit der Browser-Stimme
+vor (im Testing-Modus standardmäßig an). Spracheingabe gibt es in Chrome und Edge; sonst bleibt Text.
+*Datenschutz:* Die Erkennung übernimmt der Browser – Chrome und Edge senden die Aufnahme dafür an Google
+bzw. Microsoft. Das Training speichert keine Aufnahmen. Nur fiktive Angaben sprechen; vor der ersten
+Aufnahme erscheint ein Hinweis.
+
 **Tests:** `npm test` in `frontend/` und `python -m unittest discover -q` in `ISE_Telefontraining_B/`.
 
 **Ausweich-Demo:** Die Streamlit-Oberfläche bleibt lauffähig, siehe `CLAUDE.md` („Code & Befehle“).

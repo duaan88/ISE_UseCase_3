@@ -1,5 +1,17 @@
 # Arbeitsstand
 
+## 03.12.2026 – Lucas (A): Sprachmodus Stufe 1 im Web-Frontend, bildschirmfüllendes Layout
+
+- Branch `person-a/api-v03` (PR #15). Neu `frontend/src/voice/` (`speech.ts`, `useVoice.ts`): Mikrofon füllt
+  das Antwortfeld (Figma 13/13c), Vorlesen per Browser-Stimme mit Tonlage aus Markierungen, Zustände
+  „hört zu“/„denkt nach“/„spricht“, Datenschutzhinweis vor der ersten Aufnahme. Entscheidung siehe
+  [DECISIONS.md](DECISIONS.md) (03.12.). Vorher: Layout skaliert mit der Fenstergröße (`uiScale.ts`).
+- Tests: Vitest 22/22 (7 neu: Markierungen, Stimmenwahl, Erkennung, Mikrofon-Ablauf, fehlende Erkennung).
+  Kein Backend-Test nötig (keine Backend-Änderung). Echte Spracherkennung/-ausgabe nur manuell prüfbar.
+- Nächster Schritt: Live-Test mit Mikrofon in Chrome/Edge; optional Stufe 2 (ElevenLabs über API-Schicht).
+- Auswirkungen auf B: keine.
+
+
 ## 02.12.2026 spät – Lucas (A): Web-Frontend `frontend/` (React + Vite + TS) nach Figma v6
 
 - Branch `person-a/api-v03`, **nicht committet**. Neu: `frontend/` mit API-Client (`src/api`), Regeln für
