@@ -666,9 +666,9 @@
     "semantic_hash": ""
   },
   "docs/PROGRESS.md": {
-    "mtime": 1796291303.0330615,
-    "seen": 1796291389.630957,
-    "ast_hash": "392cf0376d759f4409e72105890ad05a",
+    "mtime": 1796291797.3252265,
+    "seen": 1796293144.617101,
+    "ast_hash": "bc9faca1658a19c865392af694c636c5",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/core_factory.py": {
@@ -930,9 +930,9 @@
     "semantic_hash": ""
   },
   "frontend/src/screens/FeedbackScreen.tsx": {
-    "mtime": 1796291257.798608,
-    "seen": 1796291389.6308284,
-    "ast_hash": "760c9f1c40da4c1f3b617598b2d96c25",
+    "mtime": 1796293089.3179877,
+    "seen": 1796293144.6169271,
+    "ast_hash": "5f67a04de9ef0b57f49885a146c474cb",
     "semantic_hash": ""
   },
   "frontend/src/screens/SelectScreen.tsx": {
@@ -1449,6 +1449,24 @@
     "mtime": 1796291257.8076088,
     "seen": 1796291389.6308553,
     "ast_hash": "0bdd5019c5cd4b6522db31bf395e601a",
+    "semantic_hash": ""
+  },
+  "frontend/src/screens/summaryTitle.test.ts": {
+    "mtime": 1796293073.4339392,
+    "seen": 1796293144.6169574,
+    "ast_hash": "c17a171c6c83720cc6b0e7e0f7ddddea",
+    "semantic_hash": ""
+  },
+  "frontend/src/screens/summaryTitle.ts": {
+    "mtime": 1796293084.39569,
+    "seen": 1796293144.616961,
+    "ast_hash": "fffae77d92978bfba8bf4f080975fc37",
+    "semantic_hash": ""
+  },
+  "docs/handover/UEBERGABE_2026-12-03_Live-Test.md": {
+    "mtime": 1796291791.3575857,
+    "seen": 1796293144.6171234,
+    "ast_hash": "939416d1a2b51fb028cc1407a72a6afe",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {

@@ -25,6 +25,7 @@ import { Button, Chip } from '../components/ui'
 import { personaFor } from '../personas'
 import type { Training } from '../state/useTraining'
 import { END_REASON_TEXT, formatDuration } from '../format'
+import { summaryTitle } from './summaryTitle'
 import './feedback.css'
 
 /** Darstellung der vier Programmstufen im Figma-Balkenlayout (W7). */
@@ -92,7 +93,7 @@ export function FeedbackScreen({ t, view, feedback }: { t: Training; view: Sessi
       <section className="zusammenfassung">
         <div className="zusammenfassung__symbol"><img src={iconCheckBig} alt="" width={34} height={34} /></div>
         <div className="zusammenfassung__text">
-          <h2>Gut gemacht!</h2>
+          <h2>{summaryTitle(feedback.criteria)}</h2>
           <p>{shown} von {feedback.criteria.length} Kriterien gezeigt. Die Einschätzungen beziehen sich nur auf deine Textbeiträge.</p>
           <div className="chips">
             {view.end_reason && <Chip>{END_REASON_TEXT[view.end_reason].title}</Chip>}

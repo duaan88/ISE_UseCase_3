@@ -1,5 +1,32 @@
 # Arbeitsstand
 
+## 03.12.2026 abends – Lucas (A): Live-Test mit Blablador-Key
+
+- Branch `person-a/live-test` (von `main` = `8752421`), noch nicht committet.
+- **Messung** (Blablador `alias-fast`, 18 Durchläufe über die HTTP-Schicht + 2 im Browser, je 3 Runden, Schwierigkeit mittel):
+  Kundenrunde **3–7 s** (Mittel ≈ 4,5 s; im Browser bis 20 s, als parallel gemessen wurde), Feedback
+  (Bewertung + Coach) **21–37 s**. Das Ausweichmodell wurde nur einmal gebraucht (Bewertung: 40 s Timeout → `alias-qwen38-quick` 90 s Timeout
+  → `MODEL_UNAVAILABLE` nach 130 s, `retryable`).
+  → **Stufe 2 (ElevenLabs) nicht sinnvoll**: Die Runde liegt schon ohne Stimme über den geforderten 2–3 s.
+- **Live geprüft, in Ordnung:** Servicekraft eröffnet, „denkt nach“ sofort sichtbar; Antworten 1–3 Sätze, fallpassend;
+  Markierungen sichtbar und nicht vorgelesen (wie entschieden); Vorlesen in der Simulation läuft („spricht“); Eskalation
+  nach Beleidigungen → „hat aufgelegt“ (17c) → Feedback; Belege (Runde + Zitat), kritischer Befund (Engel: Fristzusage),
+  Coach-Tipp, „nicht bewertbar“-Zeile; Gesamtfeedback (B) zählt Training/Simulation korrekt.
+- **Behoben:** Die Auswertung zeigte immer „Gut gemacht!“, auch bei „0 von 3 Kriterien gezeigt“ nach Eskalation. Neu
+  `frontend/src/screens/summaryTitle.ts`: Überschrift nach Stufen („Gut gemacht!“ / „Gute Ansätze“ / „Hier lohnt sich
+  Übung“ / neutral). Entscheidung Lucas. Abweichung vom festen Figma-Text.
+- **Offen (B, Pauline):** In 2 von 5 Feedbacks zu `beneficiary_change` kam `MODEL_OUTPUT_INVALID`
+  („Beleg verweist nicht auf einen bestätigten Servicebeitrag“, `evaluation_v03.py` `evidence()`): Das Modell zitiert
+  eine ID, die nicht zu `trainee` gehört. Der ganze Bericht wird verworfen; „Erneut versuchen“ hilft. Vorschlag:
+  einmal automatisch neu bewerten oder ungültige IDs verwerfen, wenn das Kriterium danach noch belegt ist. Nicht geändert,
+  weil Bereich B und Belegregel.
+- Beobachtungen ohne Änderung: `*schluchzt*` auch in nüchternen Momenten (Heinrich, mittel); Kunde erfindet teils
+  Vertragsnummern („123456789“).
+- Tests: Vitest geplant/ausgeführt/bestanden **32/32** (4 neu), Build ok. Python nicht erneut ausgeführt (keine
+  Backend-Änderung). Live-Prüfung mit Blablador `alias-fast` siehe oben.
+- Noch durch Lucas am Laptop: Mikrofon mit echtem Modell, Klang der Browser-Stimme.
+- Auswirkungen auf B: Befund `MODEL_OUTPUT_INVALID` oben; Streamlit unverändert.
+
 ## 03.12.2026 spätnachmittags – Lucas (A): Mikrofon live bestätigt, Übergabe Live-Test
 
 - PR #21 (Startseite, Feedback-Meldung ohne Key) gemergt; `main` = `a4d13f4`.
