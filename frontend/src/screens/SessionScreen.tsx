@@ -105,7 +105,7 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
   const sessionId = view.session_id
   const cloudUrl = useCallback((messageId: string) => speechUrl(sessionId, messageId), [sessionId])
   const voice = useVoice({
-    messages: view.messages, rolle: persona?.rolle ?? null, speakByDefault: simulation,
+    messages: view.messages, rolle: persona?.rolle ?? null,
     cloudUrl: options?.cloud_voice ? cloudUrl : null,
     // Nicht zuhören, solange die Antwort entsteht, ein Dialog offen ist oder das Gespräch vorbei ist.
     hold: !active || t.busy !== null || modelError !== null || endOpen || pausedAt !== null,

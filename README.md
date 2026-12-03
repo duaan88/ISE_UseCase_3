@@ -41,7 +41,7 @@ cd frontend; npm install; npm run dev
 **Sprachmodus (Stufe 1, Browser):** Ein Klick auf das Mikrofon schaltet es dauerhaft ein: Es hört zu, zeigt
 den erkannten Text im Antwortfeld und sendet die Antwort nach einer kurzen Sprechpause automatisch. Während
 die Kundin bzw. der Kunde antwortet oder vorgelesen wird, pausiert es; ein erneuter Klick schaltet es aus. „Vorlesen an/aus“ in der Gesprächsleiste liest Kundenantworten mit der Browser-Stimme
-vor (im Testing-Modus standardmäßig an). Spracheingabe gibt es in Chrome und Edge; sonst bleibt Text.
+vor (in Training und Simulation standardmäßig an). Spracheingabe gibt es in Chrome und Edge; sonst bleibt Text.
 *Datenschutz:* Die Erkennung übernimmt der Browser – Chrome und Edge senden die Aufnahme dafür an Google
 bzw. Microsoft. Das Training speichert keine Aufnahmen. Nur fiktive Angaben sprechen; vor der ersten
 Aufnahme erscheint ein Hinweis. Mit ElevenLabs-Key (Stufe 2) gehen die Kundentexte zur Sprachausgabe an

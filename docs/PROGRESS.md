@@ -12,8 +12,10 @@
   `DISPLAY_TITLES`); `frontend/src/figmaLabels.ts` gelöscht; Streamlit nutzt `TRAINING_MODE_LABELS`.
 - **5b Nur-Audio:** Simulation blendet Kundentext aus, solange die Stimme funktioniert; „Zu Text wechseln“ und
   automatischer Text-Fallback bei Audiofehler (`useVoice.audioFailed`).
+- Nachtrag Live-Test: Vorlesen ist jetzt auch im Training standardmäßig an (vorher nur Simulation; im
+  Training war die Kundin nur zu lesen). Text bleibt im Training sichtbar. `useVoice` ohne `speakByDefault`.
 - Tests geplant/ausgeführt/bestanden: Python **259/259** (Testadapter, ohne Blablador/ElevenLabs),
-  Vitest **55/55**, Build ok.
+  Vitest **56/56**, Build ok. Browser live (Blablador + ElevenLabs): Training „Vorlesen an“, Stimme spricht.
 - Auswirkungen auf B: `/options`-Namen geändert (IDs gleich) und neues Feld `turn_limit` → bitte im PR prüfen.
   Offen: Teambestätigung 12 Runden, Figma-Beschriftung (Figma-Team).
 

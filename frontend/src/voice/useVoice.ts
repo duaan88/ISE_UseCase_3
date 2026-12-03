@@ -22,11 +22,9 @@ export type MicState = 'idle' | 'listening' | 'paused' | 'unavailable' | 'denied
 let privacyAcknowledged = false
 export function resetPrivacyForTests() { privacyAcknowledged = false }
 
-export function useVoice({ messages, rolle, speakByDefault, hold, onTranscript, onUtterance, cloudUrl = null }: {
+export function useVoice({ messages, rolle, hold, onTranscript, onUtterance, cloudUrl = null }: {
   messages: Message[]
   rolle: Rolle | null
-  /** Testing/Simulation ist „nur Stimme“ (Figma 14): dort ist Vorlesen standardmäßig an. */
-  speakByDefault: boolean
   /** Erkennung ruhen lassen, z. B. während die Kundenantwort entsteht oder ein Fehlerdialog offen ist. */
   hold: boolean
   /** Laufender Zwischenstand der Erkennung (zur Anzeige im Antwortfeld). */
@@ -43,7 +41,9 @@ export function useVoice({ messages, rolle, speakByDefault, hold, onTranscript, 
   const [hearing, setHearing] = useState(false)
   const [denied, setDenied] = useState(false)
   const [speaking, setSpeaking] = useState(false)
-  const [speakOn, setSpeakOn] = useState(speakByDefault && canSpeak)
+  // Vorlesen ist in beiden Modi standardmäßig an, sobald eine Stimme verfügbar ist (Entscheidung
+  // Lucas 03.12. nach dem Live-Test: Im Training war die Kundin sonst nur zu lesen, nicht zu hören).
+  const [speakOn, setSpeakOn] = useState(canSpeak)
   const [privacyOpen, setPrivacyOpen] = useState(false)
   // Eine Kundenäußerung konnte nicht hörbar gemacht werden (weder Cloud- noch Browser-Stimme).
   // Bleibt für die Sitzung gesetzt: Die Simulation zeigt ab dann den Text (Text-Fallback, Befund 5b).

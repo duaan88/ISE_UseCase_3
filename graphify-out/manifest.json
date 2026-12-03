@@ -654,9 +654,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796307907.635314,
-    "seen": 1796308027.7596536,
-    "ast_hash": "55c519e7dab43c74e1466d9eb554e428",
+    "mtime": 1796308915.5178137,
+    "seen": 1796308997.7330527,
+    "ast_hash": "c6a71de24e8b71b7d5bd79852872f28e",
     "semantic_hash": ""
   },
   "docs/ARCHITEKTUR.md": {
@@ -666,9 +666,9 @@
     "semantic_hash": ""
   },
   "docs/PROGRESS.md": {
-    "mtime": 1796307898.4385142,
-    "seen": 1796308027.7596755,
-    "ast_hash": "a66189ddedad11804be07c5dc2869545",
+    "mtime": 1796308973.686109,
+    "seen": 1796308997.733069,
+    "ast_hash": "428aa2b686233e68866a94845c3ef14c",
     "semantic_hash": ""
   },
   "ISE_Telefontraining_B/core_factory.py": {
@@ -858,9 +858,9 @@
     "semantic_hash": ""
   },
   "frontend/src/App.test.tsx": {
-    "mtime": 1796307841.4753888,
-    "seen": 1796308027.7595193,
-    "ast_hash": "9b23b5068da19175a6bc64bb409529dc",
+    "mtime": 1796308914.9423923,
+    "seen": 1796308997.7329328,
+    "ast_hash": "faa796235e2beff9a98d1f2021cf24a8",
     "semantic_hash": ""
   },
   "frontend/src/App.tsx": {
@@ -942,9 +942,9 @@
     "semantic_hash": ""
   },
   "frontend/src/screens/SessionScreen.tsx": {
-    "mtime": 1796307841.4783888,
-    "seen": 1796308027.7595594,
-    "ast_hash": "a01d76ae15aee06d236d02423fd99133",
+    "mtime": 1796308915.382712,
+    "seen": 1796308997.7329662,
+    "ast_hash": "5bee4d5d458eb909f085f1a4b225b1b9",
     "semantic_hash": ""
   },
   "frontend/src/screens/feedback.css": {
@@ -1356,9 +1356,9 @@
     "semantic_hash": ""
   },
   "frontend/src/voice/useVoice.ts": {
-    "mtime": 1796307841.4823935,
-    "seen": 1796308027.7596033,
-    "ast_hash": "103377294d9c16affa6071b49e8849be",
+    "mtime": 1796308915.2463803,
+    "seen": 1796308997.7330098,
+    "ast_hash": "4be499455d9bf6f54c32783aa46ab20b",
     "semantic_hash": ""
   },
   "frontend/src/assets/figma/icon-mic-red.svg": {

@@ -528,6 +528,16 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: 'Zu Text wechseln' })).toBeNull()
   })
 
+  // Entscheidung Lucas 03.12. (Live-Test): Auch im Training liest die Stimme standardmäßig vor;
+  // der Text bleibt im Training sichtbar (Untertitel und Verlauf).
+  it('liest auch im Training standardmäßig vor', async () => {
+    vi.stubGlobal('SpeechSynthesisUtterance', class { onend = null; onerror = null })
+    vi.stubGlobal('speechSynthesis', { getVoices: () => [], cancel() {}, speak() {} })
+    handler = (url) => (url.endsWith('/sessions') ? [201, sessionView()] : [500, undefined])
+    await startConversation()
+    expect(screen.getByRole('button', { name: 'Vorlesen an' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
   it('zeigt in der Simulation den Kundentext, wenn die Stimme ausfällt', async () => {
     await simulationWithVoice(true)
     expect(await screen.findByText('„Ich warte seit Wochen.“')).toBeTruthy()
