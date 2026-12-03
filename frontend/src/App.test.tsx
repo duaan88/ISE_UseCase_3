@@ -232,14 +232,14 @@ describe('App', () => {
     expect(screen.getByRole('region', { name: 'Kritische Befunde' }).textContent).toContain(quote)
   })
 
-  it.each([true, false])('wiederholt einen bestätigten Feedback-502 genau einmal (Erfolg: %s)', async (recovers) => {
+  it('bietet nach einem bestätigten Feedback-502 einen manuellen Neuversuch an', async () => {
     const completed = sessionView({ version: 3, status: 'completed', end_reason: 'user_finished', snapshot_version: 3 })
     handler = (url, init) => {
       if (url.endsWith('/sessions')) return [201, sessionView()]
       if (url.endsWith('/end')) return [200, completed]
       if (url.endsWith('/feedback')) {
         const { expected_version: version } = JSON.parse(String(init.body))
-        if (version === 5 && recovers) {
+        if (version === 5) {
           return [200, { ...completed, version: 7, feedback_status: 'ready', feedback: FEEDBACK }]
         }
         return [502, { error: { code: 'MODEL_OUTPUT_INVALID', message: 'Feedback konnte nicht erstellt werden.', retryable: true },
@@ -250,11 +250,10 @@ describe('App', () => {
     const user = await startConversation()
     await user.click(screen.getByRole('button', { name: 'Beenden' }))
     await user.click(screen.getByRole('button', { name: 'Auflegen & zum Feedback' }))
-    if (recovers) {
-      expect(await screen.findByRole('heading', { name: 'Gut gemacht!' })).toBeTruthy()
-    } else {
-      expect(await screen.findByRole('button', { name: 'Feedback erneut anfordern' })).toBeTruthy()
-    }
+    const retry = await screen.findByRole('button', { name: 'Feedback erneut anfordern' })
+    expect(calls.filter(({ url }) => url.endsWith('/feedback'))).toHaveLength(1)
+    await user.click(retry)
+    expect(await screen.findByRole('heading', { name: 'Gut gemacht!' })).toBeTruthy()
     const feedbackCalls = calls.filter(({ url }) => url.endsWith('/feedback')).map(({ body }) => body)
     expect(feedbackCalls.map((body) => body?.expected_version)).toEqual([3, 5])
     expect(feedbackCalls[0]?.request_id).not.toEqual(feedbackCalls[1]?.request_id)
@@ -423,6 +422,10 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Fall üben: Unklarer Todesfall im Ausland' }))
     await user.click(screen.getByRole('button', { name: 'Neue Variante' }))
     await screen.findByRole('button', { name: 'Andere Variante' })
+    await user.click(screen.getByRole('button', { name: /Gesprächsleitfaden/ }))
+    expect(screen.getByText('Vorhandene Angaben im Gespräch abgleichen')).toBeTruthy()
+    expect(screen.queryByText(/Personenakte öffnen/)).toBeNull()
+    await user.click(screen.getByRole('button', { name: /^Schließen$/ }))
     expect(screen.queryByText('Markus Engel')).toBeNull()
     expect(screen.getByText('Experte')).toBeTruthy()
     expect(screen.getByText('Nächster Schritt')).toBeTruthy()
@@ -823,17 +826,20 @@ describe('Figma-Abgleich 03.12.', () => {
     expect(calls.some(({ url }) => url.endsWith('/end'))).toBe(false)
   })
 
-  it('zeigt im Feedback Stimmungsverlauf und springt mit „Im Gespräch ansehen“ zum Zitat', async () => {
+  it.each([
+    ['bereavement_payout', 'Stimmung der Kundin'],
+    ['bu_rejection_variant_next_step_a', 'Stimmungsverlauf'],
+  ])('zeigt für %s den Stimmungsverlauf und das Originalzitat', async (scenarioId, title) => {
     const messages = [
       { id: 'm2', role: 'trainee', turn: 1, text: 'Mein Beileid', assisted: false },
       { id: 'm3', role: 'customer', turn: 1, text: 'Danke.', assisted: false },
     ]
     const history = [{ turn: 1, mood: 'Verzweifelt' }, { turn: 2, mood: 'Traurig' }, { turn: 3, mood: 'Gefasst' }]
     handler = (url) => {
-      if (url.endsWith('/sessions')) return [201, sessionView()]
-      if (url.endsWith('/end')) return [200, sessionView({ version: 3, status: 'completed', end_reason: 'user_finished',
+      if (url.endsWith('/sessions')) return [201, sessionView({ scenario_id: scenarioId })]
+      if (url.endsWith('/end')) return [200, sessionView({ scenario_id: scenarioId, version: 3, status: 'completed', end_reason: 'user_finished',
         snapshot_version: 3, messages, mood_history: history })]
-      if (url.endsWith('/feedback')) return [200, sessionView({ version: 4, status: 'completed', end_reason: 'user_finished',
+      if (url.endsWith('/feedback')) return [200, sessionView({ scenario_id: scenarioId, version: 4, status: 'completed', end_reason: 'user_finished',
         snapshot_version: 3, feedback_status: 'ready', feedback: FEEDBACK, messages, mood_history: history })]
       return [500, undefined]
     }
@@ -841,7 +847,7 @@ describe('Figma-Abgleich 03.12.', () => {
     await user.click(screen.getByRole('button', { name: 'Beenden' }))
     await user.click(screen.getByRole('button', { name: 'Auflegen & zum Feedback' }))
     await screen.findByRole('heading', { name: 'Gut gemacht!' })
-    expect(screen.getByText('Stimmung der Kundin')).toBeTruthy()
+    expect(screen.getByText(title)).toBeTruthy()
     expect(screen.getByText('Wende')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Im Gespräch ansehen' }))
     expect(screen.getByRole('button', { name: /Gesprächsverlauf/ }).getAttribute('aria-expanded')).toBe('true')

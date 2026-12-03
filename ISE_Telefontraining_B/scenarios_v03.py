@@ -82,6 +82,7 @@ class Scenario:
     extra_step_support: str | None = None
     unsafe_promise: str | None = None
     long_reply_words: int | None = None
+    variant_name: str | None = None
 
     def reference(self) -> dict:
         """Vollständige Referenz für Bewertung, getrennt vom Kundenkontext."""
@@ -903,11 +904,10 @@ _VARIANT_FAMILIES = {
 def _compose_variant(template: Scenario, scenario_id: str, persona: _VariantPersona,
                      family: _VariantFamily, concern: tuple[str, str, str]) -> Scenario:
     need, first_request, followup = concern
-    surname = persona.name.split()[-1]
     openings = (
         f"Guten Tag, hier ist {persona.name}. {persona.issue}",
-        f"{surname}, guten Tag. {persona.issue} {first_request}",
-        f"{surname} hier. Es geht um meine Versicherung. Können Sie mir helfen?",
+        f"{persona.name}, guten Tag. {persona.issue} {first_request}",
+        f"{persona.name} hier. Es geht um meine Versicherung. Können Sie mir helfen?",
     )
     card = replace(
         template.card,
@@ -917,7 +917,7 @@ def _compose_variant(template: Scenario, scenario_id: str, persona: _VariantPers
         hinweis=family.clue,
     )
     return replace(
-        template, id=scenario_id, card=card, openings=openings,
+        template, id=scenario_id, card=card, openings=openings, variant_name=persona.name,
         public_facts=(f"Anliegen in der Ich-Perspektive: {persona.issue}", need, *family.known_facts),
         # Vertragsdetails und Namen der Originalpersonen gehören nicht in die Varianten.
         facts_on_request=tuple(fact for fact in template.facts_on_request if fact.id == "objection_possible"),

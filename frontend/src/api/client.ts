@@ -10,9 +10,9 @@ import type {
 /** Basis-URL der API; im Dev-Server leitet Vite /api an das Backend weiter (vite.config.ts). */
 export const API_BASE: string = import.meta.env.VITE_API_BASE_URL ?? '/api/v03'
 
-// Zeitlimits je Aufruf. Kundenantwort bis ca. 38 s, Feedback (Bewertung + Coach) bis ca. 4 min
+// Zeitlimits je Aufruf. Kundenantwort bis ca. 38 s, Feedback (inklusive eines Bewertungsneuversuchs) bis 390 s
 // (API.md, „Zeitverhalten“). Der Client darf nicht früher abbrechen als das Backend.
-export const TIMEOUT_MS = { default: 15_000, turn: 60_000, feedback: 260_000 }
+export const TIMEOUT_MS = { default: 15_000, turn: 60_000, feedback: 400_000 }
 
 /** Audio-Adresse einer Kundennachricht (Sprachmodus Stufe 2); das Audio-Element lädt sie selbst. */
 export function speechUrl(sessionId: string, messageId: string, base: string = API_BASE): string {

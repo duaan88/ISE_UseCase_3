@@ -38,10 +38,14 @@ export function pickVariant(group: ScenarioGroup, exclude?: string, random: () =
 }
 
 /** Gesprächsleitfaden „Schritt für Schritt“ (Figma 08h, 13; Allianz-Vorgabe). */
-export const LEITFADEN: [titel: string, text: string][] = [
+export function guideSteps(hasCaseFile: boolean) {
+  return LEITFADEN.map(([title, detail, withoutFile]) => [title, hasCaseFile ? detail : withoutFile ?? detail] as const)
+}
+
+const LEITFADEN: [title: string, detail: string, withoutFile?: string][] = [
   ['Begrüßen', 'Allianz, dein Name, Tagesgruß'],
   ['Zuhören, wer anruft', 'Name und ggf. Vertragsnummer merken'],
-  ['Daten abgleichen', 'Personenakte öffnen, Mobilnummer und E-Mail prüfen'],
+  ['Daten abgleichen', 'Personenakte öffnen, Mobilnummer und E-Mail prüfen', 'Vorhandene Angaben im Gespräch abgleichen'],
   ['Anliegen klären', 'Zuhören, nachfragen, Lösung anbieten'],
   ['meineAllianz anbieten', 'Passend zum Anliegen und ohne Druck'],
   ['Zusammenfassen', 'Lösung und nächste Schritte, dann Kundenbefragung'],

@@ -204,7 +204,7 @@ function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: Ses
             audioOnly={audioOnly} audioFailed={voice.audioFailed} onShowText={() => setTextChosen(true)} />
         ) : (
           <>
-            <GuidePanel />
+            <GuidePanel hasCaseFile={Boolean(scenario?.case_file)} />
             <section className="buehne" aria-label="Kunde">
               <img className="buehne__glow" src={glow} alt="" width={412} height={412} />
               {personaImage(persona, view.customer_mood)

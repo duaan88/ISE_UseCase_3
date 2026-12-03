@@ -95,7 +95,8 @@ class CoreIntegrationTests(unittest.TestCase):
                         for criterion, index in (("empathy", 0), ("clarification", 0), ("next_step", -1))
                     ]
                     report = dict(criteria=criteria, strengths=[], improvements=[], next_practice=None)
-                    if model_findings_required and calls.count("Bewertung") > 1:
+                    # Erst beide automatischen Aufrufe scheitern lassen, dann den manuellen Erfolg prüfen.
+                    if model_findings_required and calls.count("Bewertung") > 2:
                         report["critical_findings"] = []
                     return json.dumps(report)
 
@@ -146,7 +147,7 @@ class CoreIntegrationTests(unittest.TestCase):
                     report = app.session_state.view["feedback"]
                     self.assertEqual(report["snapshot_version"], len(turns))
                     self.assertEqual(report["criteria"][-1]["evidence"][0]["quote"], turns[-1])
-                    self.assertEqual(calls.count("Bewertung"), 2 if model_findings_required else 1)
+                    self.assertEqual(calls.count("Bewertung"), 3 if model_findings_required else 1)
                     button(app, "Neue Übung").click().run()
                     with self.assertRaises(SessionError):
                         core.get_session(view["session_id"])

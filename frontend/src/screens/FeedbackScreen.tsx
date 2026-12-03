@@ -68,7 +68,7 @@ export function FeedbackLoading({ view }: { view: SessionView }) {
           <li className="offen"><img src={kreisOffen} alt="" width={22} height={22} />Formulierungstipps erstellen · Feedback-Coach</li>
         </ol>
         <div className="ladekarte__fortschritt" aria-hidden="true" />
-        <p className="ladekarte__dauer">Das kann bis zu 2 Minuten dauern.</p>
+        <p className="ladekarte__dauer">Bei einem Neuversuch kann es länger dauern.</p>
       </section>
     </main>
   )
@@ -231,10 +231,10 @@ function MoodTimeline({ history, persona }: { history: { turn: number; mood: str
   const severity = (mood: string) => ({ rot: 4, orange: 3, grau: 2, blau: 1, gruen: 0 })[moodTone(mood)]
   const peak = history.reduce((worst, h) => (severity(h.mood) > severity(worst.mood) ? h : worst), history[0])
   const turning = history.find((h) => h.turn > peak.turn && severity(h.mood) < severity(peak.mood))
-  const rolle = persona?.rolle ?? 'Kundin'
+  const title = persona ? (persona.rolle === 'Kunde' ? 'Stimmung des Kunden' : 'Stimmung der Kundin') : 'Stimmungsverlauf'
   return (
     <div className="stimmungsverlauf">
-      <p className="stimmungsverlauf__titel">Stimmung {rolle === 'Kunde' ? 'des Kunden' : 'der Kundin'}</p>
+      <p className="stimmungsverlauf__titel">{title}</p>
       <ol>
         {stations.map((h, i) => {
           const showTurn = turning && i > 0 && stations[i - 1].turn < turning.turn && h.turn >= turning.turn

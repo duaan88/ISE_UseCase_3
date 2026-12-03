@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 
 from contract_v03 import SessionError, TrainingMode
+from llm_client import Modellausgabefehler
 from pruefregeln import zusage_beleg
 from scenarios_v03 import SCENARIOS, critical_rule, scenario_template_id
 
@@ -333,7 +334,16 @@ def validate_feedback(raw, snapshot, rubric):
 
 
 def evaluate(evaluation_input, model):
-    """model.antwort entspricht dem vorhandenen Blablador-Adapter."""
+    """Erneut bewerten, wenn die Modellausgabe die Prüfung verfehlt."""
+    try:
+        return _evaluate(evaluation_input, model)
+    except (InvalidEvaluation, Modellausgabefehler) as exc:
+        # Nur den Prüfgrund übergeben. Fehlerhafte Modelltexte werden weder übernommen noch erneut gesendet.
+        reason = str(exc) if isinstance(exc, InvalidEvaluation) else "Die Ausgabe war unvollständig oder ungültig."
+        return _evaluate(evaluation_input, model, repair_reason=reason)
+
+
+def _evaluate(evaluation_input, model, *, repair_reason=None):
     snapshot = evaluation_input["snapshot"]
     template = scenario_template_id(snapshot["scenario_id"])
     rubric = evaluation_input["rubric"]
@@ -379,6 +389,10 @@ def evaluate(evaluation_input, model):
         "snapshot": {key: snapshot[key] for key in ("difficulty", "end_reason", "messages")},
         "rubric": {**model_rubric, "levels": list(LEVELS)},
     }
+    if repair_reason:
+        instruction += (f"\nDie letzte Ausgabe wurde verworfen: {repair_reason} "
+                        "Erstelle den vollständigen Bericht neu. Prüfe Feldnamen, Rubrikstufen "
+                        "und Beleg-IDs vor der Ausgabe.")
     answer = model.antwort("Bewertung", instruction, context)
     if not isinstance(answer, str):
         raise InvalidEvaluation("Die Bewertung ist kein Text.")
