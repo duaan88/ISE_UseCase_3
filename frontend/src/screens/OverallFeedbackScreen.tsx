@@ -1,10 +1,41 @@
 import { useEffect, useMemo, useState } from 'react'
+import iconPlayBlue from '../assets/figma/icon-play-blue.svg'
 import iconPhoneOffRed28 from '../assets/figma/icon-phone-off-red-28.svg'
 import type { ApiClient } from '../api/client'
-import type { OverallFeedback, RatedExercise } from '../api/types'
+import type { CriterionProgress, OverallFeedback, RatedExercise } from '../api/types'
 import { Button, Chip, Dialog, Panel } from '../components/ui'
 import type { Training } from '../state/useTraining'
 import './screens.css'
+
+const PRACTICE_TIPS: Record<string, string> = {
+  empathy: 'Benenne, was die Kundin oder den Kunden belastet, und erkenne das Gefühl an.',
+  clarification: 'Fasse das Anliegen in eigenen Worten zusammen und kläre einen offenen Punkt gezielt.',
+  next_step: 'Vereinbare einen konkreten nächsten Schritt und sage, wer ihn bis wann übernimmt.',
+}
+
+const MODES = [['training', 'Training'], ['testing', 'Simulation']] as const
+const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 })
+
+function ProgressRow({ label, earlier, recent, sample_size }: CriterionProgress & { label: string }) {
+  const change = recent > earlier ? 'Verbessert' : recent < earlier ? 'Gesunken' : 'Unverändert'
+  const periods = [['Früher', earlier], ['Zuletzt', recent]] as const
+  return (
+    <li className="lernverlauf__kriterium">
+      <div className="lernverlauf__zeile"><strong>{label}</strong><span>{change}</span></div>
+      {periods.map(([period, score]) => {
+        const average = score / sample_size
+        return (
+          <div className="lernverlauf__messwert" key={period}>
+            <span>{period}</span>
+            <meter min={0} max={2} value={average} aria-label={`${label}: ${period}`} />
+            <span>{numberFormat.format(average)} von 2</span>
+          </div>
+        )
+      })}
+      <small>{sample_size} {sample_size === 1 ? 'Bewertung' : 'Bewertungen'} je Zeitraum</small>
+    </li>
+  )
+}
 
 export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t: Training; personal: boolean }) {
   const [result, setResult] = useState<{ exercises: RatedExercise[]; summary: OverallFeedback | null } | null>(null)
@@ -26,6 +57,8 @@ export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t:
   }, [api, attempt, exercises])
 
   const observations = Object.entries(summary?.criteria ?? {})
+  const practice = summary?.practice ?? []
+  const nextPractice = practice[0]
   const label = (id: string) => t.options?.criteria[id] ?? id
 
   return (
@@ -99,18 +132,62 @@ export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t:
                     ? <ul>{summary.strengths.map((id) => <li key={id}>{label(id)}</li>)}</ul>
                     : <p>Bisher zeigen die Bewertungen keine wiederkehrende Stärke.</p>}
                 </Panel>
-                <Panel className="gesamtfeedback__karte">
+                {!personal && <Panel className="gesamtfeedback__karte">
                   <h2>Nächster Übungsfokus</h2>
                   <p>{summary.focus ? label(summary.focus) : observations.length
                     ? 'Aus den bisherigen Bewertungen ergibt sich kein Übungsbedarf.'
                     : 'Noch keine Grundlage für einen Übungsfokus.'}</p>
-                </Panel>
+                </Panel>}
               </div>
+              {personal && (
+                <Panel className="gesamtfeedback__karte lernverlauf">
+                  <h2>Mein Fortschritt</h2>
+                  <p className="hinweis">Verglichen werden je Kriterium die frühesten und neuesten
+                    bewertbaren Übungen in gleich großen Gruppen von bis zu drei. „Übungsbedarf“
+                    zählt 0, „Teilweise gezeigt“ 1 und „Gezeigt“ 2 Punkte. Bei nur einer Bewertung
+                    pro Gruppe ist der Vergleich eine erste Orientierung. Fall und Schwierigkeit
+                    können sich zwischen den Übungen unterscheiden.</p>
+                  <div className="gesamtfeedback__raster">
+                    {MODES.map(([mode, name]) => {
+                      const comparisons = Object.entries(summary.progress?.[mode] ?? {})
+                      return (
+                        <section className="lernverlauf__modus" key={mode}>
+                          <h3>{name}</h3>
+                          {comparisons.length > 0
+                            ? <ul>{comparisons.map(([id, comparison]) => (
+                              <ProgressRow key={id} label={label(id)} {...comparison} />
+                            ))}</ul>
+                            : <p className="hinweis">Für einen Vergleich braucht es mindestens zwei
+                              bewertbare Übungen zum selben Kriterium.</p>}
+                        </section>
+                      )
+                    })}
+                  </div>
+                  <section className="lernverlauf__schritt">
+                    <h3>Was du weiter üben kannst</h3>
+                    <p className="hinweis">Für die Empfehlung zählt je Kriterium die letzte
+                      bewertbare Übung pro Modus. „Übungsbedarf“ hat Vorrang vor „Teilweise gezeigt“.
+                      Bei Gleichstand zählen bis zu drei Bewertungen pro Modus.</p>
+                    {nextPractice ? (
+                      <>
+                        <ol>{practice.map((id) => (
+                          <li key={id}><strong>{label(id)}</strong>{PRACTICE_TIPS[id] && <p>{PRACTICE_TIPS[id]}</p>}</li>
+                        ))}</ol>
+                        <Button variant="secondary" icon={iconPlayBlue} onClick={t.backToSelect}>
+                          Szenario zum Üben auswählen
+                        </Button>
+                      </>
+                    ) : <p>{observations.length
+                      ? 'Die letzten bewertbaren Übungen zeigen derzeit keinen Übungsbedarf.'
+                      : 'Sobald bewertbare Kriterien vorliegen, erscheinen hier Übungsempfehlungen.'}</p>}
+                  </section>
+                </Panel>
+              )}
               <Panel className="gesamtfeedback__karte">
                 <h2>Bewertungen je Kriterium</h2>
-                <p className="hinweis">Die Einzelauswertung enthält die Begründungen und Zitate. Für den Übungsfokus
-                  zählen zuerst Bewertungen mit „Übungsbedarf“, dann „Teilweise gezeigt“. Eine Stärke wurde
-                  mindestens zweimal gezeigt und öfter gezeigt als mit diesen beiden Stufen bewertet.</p>
+                <p className="hinweis">Die Einzelauswertung enthält die Begründungen und Zitate. Eine Stärke
+                  wurde mindestens zweimal gezeigt und öfter gezeigt als mit „Teilweise gezeigt“ und
+                  „Übungsbedarf“ zusammen bewertet.</p>
                 {observations.length > 0 ? (
                   <>
                     <div className="gesamtfeedback__tabelle">

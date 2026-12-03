@@ -109,6 +109,19 @@ gezeigt worden sein und öfter als „Teilweise gezeigt“ und „Übungsbedarf�
 Der Übungsfokus priorisiert die meisten Bewertungen mit „Übungsbedarf“, dann die
 meisten mit „Teilweise gezeigt“.
 
+Für das Lernprofil wird dieselbe Liste in Erfassungsreihenfolge geschickt, älteste zuerst.
+`progress` liefert für jeden Modus je Kriterium einen Vergleich, sobald es mindestens
+zwei bewertbare Beobachtungen gibt. `sample_size` ist die Gruppengröße (höchstens drei).
+`earlier` und `recent` sind Punktesummen der gleich großen, nicht überlappenden Gruppen
+am Anfang und Ende der Beobachtungen. Die Stufen entsprechen 0 („Übungsbedarf“),
+1 („Teilweise gezeigt“) oder 2 („Gezeigt“) Punkten. Die UI zeigt den Mittelwert je Gruppe.
+`practice` empfiehlt Kriterien mit „Übungsbedarf“ oder „Teilweise gezeigt“ in der
+jeweils letzten bewertbaren Beobachtung mindestens eines Modus. Für die Reihenfolge
+zählt zuerst die Zahl der Modi mit aktuellem „Übungsbedarf“, dann die Zahl der Modi
+mit „Teilweise gezeigt“. Bei Gleichstand werden die letzten bis zu drei bewertbaren
+Beobachtungen je Modus herangezogen. „Keine Gelegenheit“ wird aus beiden Berechnungen
+ausgelassen.
+
 ### `POST /sessions`
 
 Body entspricht den Schlüsselwortargumenten von `start_session`:
@@ -173,6 +186,11 @@ erzeugt der Client eine neue ID. Der Start erwartet nur `request_id`.
 | Bestätigter Modellfehler bei `turns` (`retryable = true`) | Identischen Beitrag mit derselben `request_id` und derselben `expected_version` erneut senden. Der fehlgeschlagene Zug hat weder Verlauf noch Version geändert. |
 | Bestätigter Feedbackfehler (`current.feedback_status = failed`) | `current` übernehmen. Für einen neuen Bewertungsversuch eine **neue `request_id`** und `current.version` als `expected_version` senden. Der Abschluss-Snapshot bleibt derselbe. Eine Wiederholung mit der ursprünglichen ID und Version liefert nur die aktuelle Sicht auf den bereits verarbeiteten Request. |
 | `VERSION_CONFLICT` oder `SESSION_NOT_FOUND` | Die bisherige ID verwerfen. Bei Konflikt `current` übernehmen und den Nutzer neu entscheiden lassen, bei fehlender Sitzung zum Start zurückkehren. |
+
+Die Web-App wiederholt einen bestätigten, wiederholbaren `MODEL_OUTPUT_INVALID` beim
+Feedback einmal automatisch, wenn die Fehlersicht zur selben Sitzung und zum
+selben Abschluss-Snapshot gehört. Der Wiederholungsversuch folgt der Regel für
+bestätigte Feedbackfehler oben. Schlägt auch er fehl, gilt der manuelle Neuversuch.
 
 Nach Erfolg wird die ID für diese Nutzeraktion abgeschlossen. Wird eine bereits benutzte ID
 im selben Geltungsbereich mit anderem Inhalt oder anderer Version gesendet, folgt

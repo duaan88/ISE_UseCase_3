@@ -19,6 +19,12 @@ describe('summaryTitle', () => {
     expect(summaryTitle(crit('Übungsbedarf', 'Übungsbedarf', 'Übungsbedarf'))).toBe('Hier lohnt sich Übung')
   })
 
+  it('lobt nicht bei kritischem Befund (Gegenprobe 03.12.: „Ihr Testament reicht garantiert.“)', () => {
+    expect(summaryTitle(crit('Teilweise gezeigt', 'Übungsbedarf', 'Übungsbedarf'), 1)).toBe('Hier lohnt sich Übung')
+    expect(summaryTitle(crit('Gezeigt', 'Gezeigt'), 1)).toBe('Hier lohnt sich Übung')
+    expect(summaryTitle(crit('Keine Gelegenheit'), 1)).toBe('Hier lohnt sich Übung')
+  })
+
   it('bleibt neutral, wenn kein Kriterium bewertbar war', () => {
     expect(summaryTitle(crit('Keine Gelegenheit'))).toBe('Deine Auswertung')
   })

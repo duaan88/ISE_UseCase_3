@@ -1,5 +1,15 @@
 # Arbeitsstand
 
+## 03.12.2026 – Lange Gespräche für main
+
+- `person-b/lange-gespraeche` mit `main` (`45061f2`, PR #26) abgeglichen.
+  Die Web-App bietet zwölf Personas. Die Gesprächslogik erlaubt bis zu zwölf
+  Runden und berücksichtigt persona-spezifische Warnungen und Abschiede.
+- Geplant, ausgeführt und bestanden auf dem zusammengeführten Code:
+  244 Python-Tests und 45 Frontend-Tests mit Testadaptern sowie Produktionsbuild.
+- Für Lucas bleibt die vollständige Live-Abnahme der Gesprächsdynamik mit
+  Blablador offen. Die Schnittstelle v0.3 behält dieselben Vertragsfelder.
+
 ## 03.12.2026 – Abnahmestand für Lucas auf GitHub
 
 - `person-b/lange-gespraeche` auf Basis von `main` (`a1b597c`) enthält die längeren
@@ -72,6 +82,68 @@
   in Training und Simulation das reguläre Ende in Runde 12.
 - Auswirkungen auf A: neue Regieanweisungen im Kunden-Agenten; Review von Lucas
   und Dialogtest mit einem externen Modell stehen aus. Schnittstelle v0.3 unverändert.
+
+## 03.12.2026 – Live-Abnahme des Lernprofils und Reihenfolge der Übungstipps
+
+- Lucas hat `person-b/gesamtfeedback-verlauf` auf `aad0dd7` live mit Blablador
+  abgenommen. Einzelbewertungen, Verlauf, Zustimmung, Neuladen und Löschen stimmen.
+- Für die Empfehlung zählt die letzte bewertbare Beobachtung pro
+  Kriterium und Modus. Ältere Bewertungen bleiben im Verlauf und dienen als
+  Entscheidung bei Gleichstand. Lucas' Beispiel empfiehlt jetzt „Anliegen klären“,
+  während „Nächster Schritt“ in Training und Simulation als verbessert erscheint.
+- Der Branch enthält `main` einschließlich PR #24 und #25. Bei einem bestätigten,
+  wiederholbaren `MODEL_OUTPUT_INVALID` versucht die Web-App die Bewertung einmal
+  automatisch erneut. Schlägt auch der Neuversuch fehl, ist ein manueller Versuch möglich.
+- Für Richter gibt der Coach fallgeprüfte Formulierungsbeispiele. Er nennt die
+  fehlende Angabe zur Rückenbehandlung erst, nachdem Richter sie im Dialog genannt hat.
+- Geplant, ausgeführt und bestanden auf dem abgeglichenen Stand: 234 Python-Tests,
+  37 Frontend-Tests mit Testadaptern und Produktionsbuild. Lucas' Bewertungskombination
+  ist als Regressionstest abgedeckt und wurde auf dem vorigen Stand im Browser geprüft.
+- Nächster Schritt für die Demo ist ein Richter-Durchlauf mit Blablador auf `main`.
+  Die neue Korrektur ist mit Testadaptern verifiziert. Für Lucas' Gesprächslogik und
+  das Speicherformat des Lernprofils sind keine Folgeänderungen erforderlich.
+
+## 03.12.2026 – Gesamtfeedback mit Lernverlauf
+
+- Branch `person-b/gesamtfeedback-verlauf` nach Abgleich mit `main` (`a1b597c`, PR #23)
+  für die separate Abnahme auf GitHub.
+- `evaluation_v03.py` verdichtet die vorhandenen Einzelbewertungen zu früheren
+  und neueren Vergleichen je Modus und priorisiert aktuelle Übungsfelder.
+  `OverallFeedbackScreen.tsx` zeigt die Entwicklung, Stichprobengrößen und
+  Übungsschritte im vorhandenen Lernprofil nach Figma v6. Einwilligung,
+  Löschbarkeit und gespeicherte Profildaten bleiben wie bisher.
+- Geplant, ausgeführt und bestanden: 227 Python-Tests und 29 Frontend-Tests mit
+  Testadaptern, Produktionsbuild und Browserprüfung mit vorbereiteten
+  Profildaten und echter HTTP-Aggregation (1440 und 390 Pixel).
+- Kein neuer Modellaufruf und keine Änderung am Gesprächsablauf von Lucas.
+  Nächster Schritt: Abnahme des veröffentlichten Branchs.
+
+## 03.12.2026 – Auswertung bei kritischen Befunden (PR #25)
+
+- `person-a/auswertung-kritisch` nach PR #24 mit `main` abgeglichen. In der
+  Web-Auswertung haben kritische Befunde Vorrang vor Lob. Die Überschrift
+  „Hier lohnt sich Übung“ erscheint mit einem blauen Hinweissymbol.
+- Prüfung auf dem PR-Stand: 231 Python-Tests mit Testadaptern, 34 Frontend-Tests
+  und Produktionsbuild. Im Browser mit lokalem Testadapter zusätzlich die
+  Gegenproben Daniel und Martin und einen positiven Kontrolllauf mit Claudia
+  auf Basis von `person-b/lange-gespraeche` geprüft.
+- Auswirkungen auf Lucas: Die Gegenproben aus der Live-Abnahme liefern eine
+  konsistente Auswertungsanzeige. Die Abnahme der Gesprächsdynamik läuft separat.
+
+## 03.12.2026 abends – Lucas (A): Vorschlag gegen Feedback-Abbruch (Bereich B, Review durch Pauline)
+
+- Branch `fix/belege-filtern`, PR an Pauline. `evaluation_v03.py`:
+  - (A) Ungültige Beleg-IDs (Kundenbeiträge, erfundene IDs) werden aussortiert statt den Bericht zu verwerfen.
+    Bleibt kein gültiger Beleg, ist der Bericht weiterhin ungültig. „Keine Gelegenheit“ mit Beleg bleibt ungültig.
+    Angezeigt werden nach wie vor nur bestätigte Servicebeiträge im Originaltext.
+  - (B) Der Auftrag an den Bewertungs-Agenten nennt die erlaubten `evidence_ids` (nur Servicebeiträge).
+  - Nach Review Pauline: Für **kritische Modellbefunde** bleibt die Prüfung streng (jede ungültige ID → ungültig,
+    Neuversuch greift). Sonst könnte z. B. die Begrüßung allein als Beleg für eine zugesagte BU-Rente übrig bleiben.
+- Tests: Python geplant/ausgeführt/bestanden **231/231** (5 neu in `test_belege_filtern.py`, Testadapter,
+  davon 1 Regressionstest aus dem Review).
+  Live (Blablador `alias-fast`): 4 von 4 Feedbacks zu `beneficiary_change` ohne Abbruch, 11–25 s (vorher 2 von 5 abgebrochen).
+  Kleine Stichprobe.
+- Auswirkungen auf B: Änderung der Belegprüfung braucht Paulines Zustimmung. Vertrag unverändert.
 
 ## 03.12.2026 abends – Lucas (A): Live-Test mit Blablador-Key
 
