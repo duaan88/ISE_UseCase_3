@@ -38,8 +38,9 @@ cd frontend; npm install; npm run dev
 
 `$env:API_LOCAL_CUSTOMER = "1"` weglassen, wenn ein Modell-Key gesetzt ist.
 
-**Sprachmodus (Stufe 1, Browser):** Im Gespräch füllt der Mikrofon-Knopf das Antwortfeld; gesendet wird
-weiter per Klick. „Vorlesen an/aus“ in der Gesprächsleiste liest Kundenantworten mit der Browser-Stimme
+**Sprachmodus (Stufe 1, Browser):** Ein Klick auf das Mikrofon schaltet es dauerhaft ein: Es hört zu, zeigt
+den erkannten Text im Antwortfeld und sendet die Antwort nach einer kurzen Sprechpause automatisch. Während
+die Kundin bzw. der Kunde antwortet oder vorgelesen wird, pausiert es; ein erneuter Klick schaltet es aus. „Vorlesen an/aus“ in der Gesprächsleiste liest Kundenantworten mit der Browser-Stimme
 vor (im Testing-Modus standardmäßig an). Spracheingabe gibt es in Chrome und Edge; sonst bleibt Text.
 *Datenschutz:* Die Erkennung übernimmt der Browser – Chrome und Edge senden die Aufnahme dafür an Google
 bzw. Microsoft. Das Training speichert keine Aufnahmen. Nur fiktive Angaben sprechen; vor der ersten
