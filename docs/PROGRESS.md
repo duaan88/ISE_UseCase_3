@@ -1,5 +1,17 @@
 # Arbeitsstand
 
+## 03.12.2026 mittags – Lucas (A): Mikrofon im Dauerbetrieb mit Auto-Senden
+
+- Branch `person-a/api-v03`, noch nicht committet. `frontend/src/voice/useVoice.ts`: Mikrofon bleibt nach
+  einem Klick an, sendet nach 1,5 s Sprechpause automatisch, ruht während Kundenantwort/Vorlesen/Dialog
+  und hört danach weiter zu; Aus nur per Klick. Knopf: an = Figma 13 (blau), aus = Figma 13c (stumm).
+  W9 geändert (ENTSCHEIDUNGEN_FRONTEND.md, DECISIONS.md, README).
+- Vorher: PR #17 (Layout + Sprachmodus) und #18 (Startdatei) gemergt.
+- Tests: Vitest 22/22 (Mikrofon-Test auf Auto-Senden und Weiterhören umgestellt). Echte Erkennung nur
+  manuell in Chrome/Edge prüfbar.
+- Auswirkungen auf B: keine.
+
+
 ## 03.12.2026 – Lucas (A): Sprachmodus Stufe 1 im Web-Frontend, bildschirmfüllendes Layout
 
 - Branch `person-a/api-v03` (PR #15). Neu `frontend/src/voice/` (`speech.ts`, `useVoice.ts`): Mikrofon füllt

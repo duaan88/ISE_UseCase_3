@@ -6,7 +6,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { resetPrivacyForTests } from './voice/useVoice'
+import { PAUSE_MS, resetPrivacyForTests } from './voice/useVoice'
 
 const OPTIONS = {
   contract_version: '0.3',
@@ -137,9 +137,9 @@ describe('App', () => {
     expect(calls[1].body).toMatchObject({ training_mode: 'testing' })
   })
 
-  it('füllt mit dem Mikrofon das Antwortfeld, erst nach dem Datenschutzhinweis (Sprachmodus Stufe 1)', async () => {
+  it('Mikrofon im Dauerbetrieb: zeigt Text live, sendet nach der Sprechpause und hört danach weiter zu', async () => {
     resetPrivacyForTests()
-    const instances: { onresult: ((e: unknown) => void) | null; onend: (() => void) | null; stop: () => void }[] = []
+    const instances: { onresult: ((e: unknown) => void) | null; onend: (() => void) | null }[] = []
     class FakeRecognition {
       lang = ''; continuous = false; interimResults = false
       onresult: ((e: unknown) => void) | null = null
@@ -147,25 +147,40 @@ describe('App', () => {
       onend: (() => void) | null = null
       start() {}
       stop() { this.onend?.() }
-      abort() {}
+      abort() { this.onend?.() }
       constructor() { instances.push(this) }
     }
     vi.stubGlobal('webkitSpeechRecognition', FakeRecognition)
-    handler = (url) => (url.endsWith('/sessions') ? [201, sessionView()] : [500, undefined])
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/turns')) return [200, sessionView({ version: 2, messages: [
+        ...sessionView().messages,
+        { id: 'm2', role: 'trainee', turn: 1, text: 'Guten Tag, mein Beileid', assisted: false },
+        { id: 'm3', role: 'customer', turn: 1, text: 'Danke.', assisted: false },
+      ] })]
+      return [500, undefined]
+    }
     const user = await startConversation()
     await user.type(screen.getByLabelText('Deine Antwort'), 'Guten Tag,')
-    await user.click(screen.getByRole('button', { name: 'Mikrofon: Sprechen' }))
+    await user.click(screen.getByRole('button', { name: 'Mikrofon: Mikrofon aus' }))
     expect(screen.getByText('Spracheingabe')).toBeTruthy()
     expect(instances).toHaveLength(0)
     await user.click(screen.getByRole('button', { name: 'Verstanden, Aufnahme starten' }))
     expect(instances).toHaveLength(1)
+
     const result = Object.assign([{ transcript: 'mein Beileid' }], { isFinal: true })
     act(() => instances[0].onresult?.({ resultIndex: 0, results: [result] }))
     expect((screen.getByLabelText('Deine Antwort') as HTMLTextAreaElement).value).toBe('Guten Tag, mein Beileid')
-    await user.click(screen.getByRole('button', { name: 'Mikrofon: Hört zu …' }))
-    expect(screen.getByRole('button', { name: 'Mikrofon: Sprechen' })).toBeTruthy()
-    // Gesendet wird weiter nur per Klick; das Mikrofon sendet nichts selbst.
-    expect(calls.some((c) => c.url.endsWith('/turns'))).toBe(false)
+
+    // Nach der Sprechpause (PAUSE_MS) wird automatisch gesendet – ohne Klick auf „Senden“.
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/turns'))).toBe(true), { timeout: PAUSE_MS + 1500 })
+    expect(calls.find((c) => c.url.endsWith('/turns'))?.body).toMatchObject({ text: 'Guten Tag, mein Beileid' })
+    expect(await screen.findByText('„Danke.“')).toBeTruthy()
+
+    // Danach hört es von selbst weiter zu; nur ein Klick schaltet es aus.
+    await waitFor(() => expect(instances.length).toBeGreaterThanOrEqual(2))
+    await user.click(screen.getByRole('button', { name: /^Mikrofon: (Hört zu …|Mikrofon an)$/ }))
+    expect(screen.getByRole('button', { name: 'Mikrofon: Mikrofon aus' })).toBeTruthy()
   })
 
   it('zeigt ohne Spracherkennung im Browser das stumme Mikrofon, Text bleibt nutzbar', async () => {

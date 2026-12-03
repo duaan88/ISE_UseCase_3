@@ -171,7 +171,7 @@
 .mikro__strich { position: absolute; width: 34px; height: 2px; background: #c62828; transform: rotate(-45deg); border-radius: 1px; }
 .mikro__label { font-size: 11px; font-weight: 500; color: var(--text-2); }
 .mikro--aus .mikro__label { color: #c62828; }
-.mikro:disabled:not(.mikro--aus) { opacity: 0.55; }
+.mikro:disabled { opacity: 0.55; }  /* nicht verfügbar / kein Zugriff */
 .steuerung { align-items: center; }
 .steuerung .btn { margin-bottom: 0; }
 
