@@ -2,10 +2,11 @@
 // Beenden-Dialog (Figma 17/17b), „hat aufgelegt“ bei Eskalation (Figma 17c, 281:3802),
 // Fehlerdialog (Figma 15, 278:3341) und Abschlusskarte. Alle Zustände (status, end_reason, feedback_status) kommen aus der SessionView;
 // die Oberfläche entscheidet nur, wie sie angezeigt werden.
-// Nicht umgesetzt (Gruppe C): Leitfaden-Leiste, Personenakte, Stimmungs-Badge, Pause, Moduswechsel
-// im Gespräch. Das Mikrofon folgt mit dem Sprachmodus (Stufe 1) und füllt dann das Textfeld (W9).
+// Sprachmodus Stufe 1 (src/voice): Mikrofon füllt das Textfeld (W9, Figma 13/13c), Kundenantworten
+// werden auf Wunsch vorgelesen; Zustände „hört zu“, „denkt nach“, „spricht“. Text bleibt immer möglich.
+// Nicht umgesetzt (Gruppe C): Leitfaden-Leiste, Personenakte, Stimmungs-Badge, Pause, Moduswechsel.
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import atemKreis from '../assets/figma/atem-kreis.svg'
 import glow from '../assets/figma/buehne-glow.svg'
 import farbfleck1 from '../assets/figma/farbfleck-sim-1.svg'
@@ -14,6 +15,8 @@ import farbfleck3 from '../assets/figma/farbfleck-sim-3.svg'
 import dotRed from '../assets/figma/dot-red.svg'
 import iconCaptionsBlue from '../assets/figma/icon-captions-blue.svg'
 import iconHeadphones from '../assets/figma/icon-headphones.svg'
+import iconMicRed from '../assets/figma/icon-mic-red.svg'
+import iconMic from '../assets/figma/icon-mic.svg'
 import iconPhoneOffRed28 from '../assets/figma/icon-phone-off-red-28.svg'
 import iconPhoneOffRed from '../assets/figma/icon-phone-off-red.svg'
 import iconPhoneOff from '../assets/figma/icon-phone-off.svg'
@@ -26,6 +29,7 @@ import { END_REASON_TEXT, formatDuration } from '../format'
 import { Button, Dialog } from '../components/ui'
 import { personaFor, type Persona } from '../personas'
 import type { Training } from '../state/useTraining'
+import { useVoice, type MicState } from '../voice/useVoice'
 import { FeedbackLoading, FeedbackScreen } from './FeedbackScreen'
 import './session.css'
 
@@ -64,6 +68,13 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
   // 17c: Hinweis „hat aufgelegt“ einmal zeigen, danach Abschlusskarte.
   const [hungUpSeen, setHungUpSeen] = useState(false)
   const simulation = view.training_mode === 'testing'
+  // Sprachmodus: Erkannter Text wird an den Textstand vor der Aufnahme angehängt (W9).
+  const micBase = useRef('')
+  const onTranscript = useCallback((text: string) => {
+    setDraft(micBase.current ? `${micBase.current} ${text}` : text)
+  }, [])
+  const voice = useVoice({ messages: view.messages, rolle: persona?.rolle ?? null, speakByDefault: simulation, onTranscript })
+  const listening = voice.mic === 'listening'
   // Version, für die der automatische Neuversuch schon lief (W6: genau einer je Runde).
   const [autoRetriedAt, setAutoRetriedAt] = useState<number | null>(null)
   const now = useNow(active)
@@ -80,6 +91,7 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
     e?.preventDefault()
     const text = draft.trim()
     if (!text || thinking || !active) return
+    voice.stopListening()
     if (await t.sendTurn(text)) setDraft('')
   }
 
@@ -109,6 +121,12 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
           ))}
         </div>
         <div className="leiste__rechts">
+          {voice.canSpeak && (
+            <button type="button" className={`vorlesen${voice.speakOn ? ' vorlesen--an' : ''}`} aria-pressed={voice.speakOn}
+              onClick={voice.toggleSpeak} title="Kundenantworten mit der Browser-Stimme vorlesen">
+              Vorlesen {voice.speakOn ? 'an' : 'aus'}
+            </button>
+          )}
           <span className="timer" aria-label="Gesprächsdauer">
             {active && <img src={dotRed} alt="" width={8} height={8} />}
             {formatDuration(elapsed)}
@@ -117,17 +135,14 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
       </header>
 
       {simulation ? (
-        <SimulationStage persona={persona} lastCustomer={lastCustomer?.text ?? null} thinking={thinking} />
+        <SimulationStage persona={persona} lastCustomer={lastCustomer?.text ?? null} thinking={thinking}
+          speaking={voice.speaking} listening={listening} />
       ) : (
       <div className="gespraech__mitte">
         <section className="buehne" style={{ background: persona?.color ?? '#e1e5ef' }} aria-label="Kunde">
           <img className="buehne__glow" src={glow} alt="" width={412} height={412} />
           {persona && <img className="buehne__person" src={persona.image} alt={persona.name} />}
-          {thinking && (
-            <span className="badge-spricht" role="status">
-              <Pegel /> {persona?.name ?? 'Kunde'} denkt nach …
-            </span>
-          )}
+          <VoiceBadge thinking={thinking} speaking={voice.speaking} listening={listening} name={persona?.anrede ?? 'Kunde'} />
           <div className="untertitel-karte">
             <p className="untertitel-karte__label">Untertitel</p>
             <p className="untertitel-karte__text">{lastCustomer ? `„${lastCustomer.text}“` : '…'}</p>
@@ -155,6 +170,8 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
 
       {active ? (
         <form className="steuerung" onSubmit={(e) => void send(e)}>
+          <MicButton state={voice.mic} disabled={thinking}
+            onClick={() => { if (voice.mic === 'idle') micBase.current = draft.trim(); voice.toggleMic() }} />
           <div className="steuerung__feld">
             <label htmlFor="antwort" className="sr-only">Deine Antwort</label>
             <textarea id="antwort" rows={2} value={draft} placeholder="Deine Antwort an die Kundin bzw. den Kunden …"
@@ -171,6 +188,15 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
       ) : (
         <ClosingCard t={t} view={view} elapsed={elapsed} />
       )}
+
+      <Dialog open={voice.privacyOpen} title="Spracheingabe" onClose={voice.cancelPrivacy} actions={<>
+        <Button onClick={voice.acceptPrivacy}>Verstanden, Aufnahme starten</Button>
+        <Button variant="text" onClick={voice.cancelPrivacy}>Lieber tippen</Button>
+      </>}>
+        Die Spracherkennung übernimmt dein Browser. Chrome und Edge senden die Aufnahme dafür an Google
+        bzw. Microsoft; das Training speichert sie nicht. Bitte nur fiktive Angaben sprechen. Der erkannte
+        Text landet im Antwortfeld – du kannst ihn vor dem Senden prüfen.
+      </Dialog>
 
       <EndDialog open={endOpen && active} busy={t.busy === 'end'} error={endError?.message ?? null}
         elapsed={formatDuration(elapsed)} persona={persona}
@@ -222,6 +248,33 @@ function History({ messages, pending }: { messages: Message[]; pending: string |
       )}
       <div ref={end} />
     </ol>
+  )
+}
+
+/** Zustand auf der Bühne (Figma 13 „… spricht“): hört zu / denkt nach / spricht. */
+function VoiceBadge({ thinking, speaking, listening, name }: { thinking: boolean; speaking: boolean; listening: boolean; name: string }) {
+  const text = listening ? 'Hört zu …' : thinking ? `${name} denkt nach …` : speaking ? `${name} spricht` : null
+  if (!text) return null
+  return <span className="badge-spricht" role="status"><Pegel /> {text}</span>
+}
+
+/** Mikrofon nach Figma 13 (68 px, blau) bzw. 13c (stumm: weiß, rot) für „nicht verfügbar“. */
+function MicButton({ state, disabled, onClick }: { state: MicState; disabled: boolean; onClick: () => void }) {
+  const off = state === 'unavailable' || state === 'denied'
+  const label = state === 'listening' ? 'Hört zu …' : state === 'denied' ? 'Kein Zugriff' : off ? 'Nicht verfügbar' : 'Sprechen'
+  const hint = state === 'denied'
+    ? 'Der Browser hat den Mikrofonzugriff verweigert. Bitte die Antwort tippen.'
+    : off ? 'Spracheingabe gibt es in diesem Browser nicht (z. B. Chrome oder Edge nutzen). Bitte die Antwort tippen.'
+      : state === 'listening' ? 'Aufnahme beenden' : 'Antwort sprechen – der Text erscheint im Antwortfeld'
+  return (
+    <button type="button" className={`mikro mikro--${off ? 'aus' : state}`} onClick={onClick}
+      disabled={disabled || off} aria-pressed={state === 'listening'} title={hint} aria-label={`Mikrofon: ${label}`}>
+      <span className="mikro__kreis">
+        <img src={off ? iconMicRed : iconMic} alt="" width={27.2} height={27.2} />
+        {off && <i className="mikro__strich" aria-hidden />}
+      </span>
+      <span className="mikro__label">{label}</span>
+    </button>
   )
 }
 
@@ -285,13 +338,14 @@ function SimulationBackdrop() {
  * Simulation (Figma 14): kein Avatar, kein Verlauf, keine Hilfen. Im Textmodus steht unter dem
  * Atem-Kreis die letzte Kundenäußerung (W3); der Kreis pulsiert, solange die Antwort entsteht.
  */
-function SimulationStage({ persona, lastCustomer, thinking }: {
-  persona: Persona | null; lastCustomer: string | null; thinking: boolean
+function SimulationStage({ persona, lastCustomer, thinking, speaking, listening }: {
+  persona: Persona | null; lastCustomer: string | null; thinking: boolean; speaking: boolean; listening: boolean
 }) {
   const wer = persona?.anrede ?? 'Kunde'
+  const zustand = listening ? 'hört zu …' : speaking ? `${wer} spricht …` : `${wer} · nur die letzte Äußerung, keine Hilfen`
   return (
     <section className="sim-buehne" aria-label="Kunde">
-      <img className={`sim-buehne__kreis${thinking ? ' sim-buehne__kreis--aktiv' : ''}`} src={atemKreis} alt=""
+      <img className={`sim-buehne__kreis${thinking || speaking ? ' sim-buehne__kreis--aktiv' : ''}`} src={atemKreis} alt=""
         width={520} height={520} />
       <div className="sim-buehne__status" role="status" aria-live="polite">
         {thinking ? (
@@ -302,7 +356,7 @@ function SimulationStage({ persona, lastCustomer, thinking }: {
         ) : (
           <>
             <p className="sim-buehne__titel">{lastCustomer ? `„${lastCustomer}“` : '…'}</p>
-            <p className="sim-buehne__sub">{wer} · nur die letzte Äußerung, keine Hilfen</p>
+            <p className="sim-buehne__sub">{zustand}</p>
           </>
         )}
       </div>

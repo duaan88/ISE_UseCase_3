@@ -2,10 +2,11 @@
 // Prüft: Fallwahl → Briefing → Start → Runde → Beenden mit Feedback → Auswertung,
 // sowie Abbruch ohne Feedback und den Fehlerdialog mit „Erneut versuchen“ (gleiche request_id).
 
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { resetPrivacyForTests } from './voice/useVoice'
 
 const OPTIONS = {
   contract_version: '0.3',
@@ -134,6 +135,45 @@ describe('App', () => {
     expect(screen.queryByText('Gesprächsverlauf')).toBeNull()
     expect(screen.queryByAltText('Claudia Meier')).toBeNull()
     expect(calls[1].body).toMatchObject({ training_mode: 'testing' })
+  })
+
+  it('füllt mit dem Mikrofon das Antwortfeld, erst nach dem Datenschutzhinweis (Sprachmodus Stufe 1)', async () => {
+    resetPrivacyForTests()
+    const instances: { onresult: ((e: unknown) => void) | null; onend: (() => void) | null; stop: () => void }[] = []
+    class FakeRecognition {
+      lang = ''; continuous = false; interimResults = false
+      onresult: ((e: unknown) => void) | null = null
+      onerror = null
+      onend: (() => void) | null = null
+      start() {}
+      stop() { this.onend?.() }
+      abort() {}
+      constructor() { instances.push(this) }
+    }
+    vi.stubGlobal('webkitSpeechRecognition', FakeRecognition)
+    handler = (url) => (url.endsWith('/sessions') ? [201, sessionView()] : [500, undefined])
+    const user = await startConversation()
+    await user.type(screen.getByLabelText('Deine Antwort'), 'Guten Tag,')
+    await user.click(screen.getByRole('button', { name: 'Mikrofon: Sprechen' }))
+    expect(screen.getByText('Spracheingabe')).toBeTruthy()
+    expect(instances).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Verstanden, Aufnahme starten' }))
+    expect(instances).toHaveLength(1)
+    const result = Object.assign([{ transcript: 'mein Beileid' }], { isFinal: true })
+    act(() => instances[0].onresult?.({ resultIndex: 0, results: [result] }))
+    expect((screen.getByLabelText('Deine Antwort') as HTMLTextAreaElement).value).toBe('Guten Tag, mein Beileid')
+    await user.click(screen.getByRole('button', { name: 'Mikrofon: Hört zu …' }))
+    expect(screen.getByRole('button', { name: 'Mikrofon: Sprechen' })).toBeTruthy()
+    // Gesendet wird weiter nur per Klick; das Mikrofon sendet nichts selbst.
+    expect(calls.some((c) => c.url.endsWith('/turns'))).toBe(false)
+  })
+
+  it('zeigt ohne Spracherkennung im Browser das stumme Mikrofon, Text bleibt nutzbar', async () => {
+    handler = (url) => (url.endsWith('/sessions') ? [201, sessionView()] : [500, undefined])
+    await startConversation()
+    const mic = screen.getByRole('button', { name: 'Mikrofon: Nicht verfügbar' }) as HTMLButtonElement
+    expect(mic.disabled).toBe(true)
+    expect((screen.getByLabelText('Deine Antwort') as HTMLTextAreaElement).disabled).toBe(false)
   })
 
   it('wiederholt eine fehlgeschlagene Runde mit derselben request_id', async () => {

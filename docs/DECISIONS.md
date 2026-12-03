@@ -2,6 +2,20 @@
 
 Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
 
+## 03.12.2026 – Web-Frontend: Sprachmodus Stufe 1 im Browser, ElevenLabs später als Stufe 2
+**Entscheidung (Lucas):** Das Web-Frontend nutzt zuerst die Web Speech API des Browsers: Das Mikrofon
+füllt das Antwortfeld (W9, gesendet wird per Klick), Kundenantworten werden auf Wunsch vorgelesen
+(im Testing-Modus standardmäßig an). Tonlage-Markierungen (`*schluchzt*` …) steuern Tempo, Tonhöhe,
+Lautstärke und Pausen und werden nicht vorgelesen. ElevenLabs (`voice.py`, bisher nur Streamlit)
+kommt später als Stufe 2 über die API-Schicht dazu; der Browser bleibt dann Rückfall.
+**Begründung:** Läuft ohne Key, Kontingent und Backend-Änderung; Orchestrator, Vertrag und Bewertung
+bleiben unberührt. Widerspricht der Sprachmodus-Spezifikation vom 02.12. (Browser-Stimme verworfen,
+weil sie nicht weinen kann) – bewusst als erster Schritt gewählt.
+**Folgen:** Spracheingabe nur in Chrome/Edge (Firefox: stummes Mikrofon, Text bleibt). Datenschutz:
+Chrome/Edge senden die Aufnahme zur Erkennung an Google bzw. Microsoft; Hinweis vor der ersten
+Aufnahme, nur fiktive Angaben (README, „Sprachmodus“). Stimme, Pausen, Sprechtempo bleiben
+„nicht bewertbar“, weil nur der Text bewertet wird.
+
 ## 02.12.2026 – Web-Frontend nach Figma v6 mit React + FastAPI, Streamlit bleibt Fallback
 **Entscheidung (Lucas):** Das Figma-Design (Seite „v6 – Hackathon“) wird als Web-Frontend in
 `frontend/` mit Vite + React + TypeScript umgesetzt und spricht nur über `api_v03.py` (FastAPI,
