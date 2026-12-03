@@ -16,13 +16,14 @@ from evaluation_v03 import CRITERION_LABELS as CRITERIA, CRITICAL_RULES
 from fixture_v03 import LABELS, SCENARIO_ID as FIXTURE_SCENARIO_ID, FixtureOrchestrator, load_fixture
 from llm_client import Blablador, Groq
 from scenarios_v03 import (
-    DIFFICULTY_LABELS as PRESETS, DIMENSION_LABELS as DIMENSIONS, critical_rule, scenario_options,
+    DIFFICULTY_LABELS as PRESETS, DIMENSION_LABELS as DIMENSIONS, TRAINING_MODE_LABELS as MODES,
+    critical_rule, scenario_options,
 )
 
 
 CORE_MODULES = ("orchestrator_v03", "customer_v03", "scenarios_v03", "contract_v03", "core_factory")
-PRIVACY_NOTE = ("Aufnahmen werden zur Erkennung an ElevenLabs gesendet und nicht gespeichert. "
-                "Bitte nur fiktive Angaben sprechen.")
+PRIVACY_NOTE = ("Aufnahmen werden zur Erkennung und Kundentexte zur Sprachausgabe an ElevenLabs gesendet; "
+                "beides wird nicht gespeichert. Bitte nur fiktive Angaben sprechen.")
 
 
 # --- Sprachmodus (Autor: Lucas (A), Review: Pauline (B)) ---
@@ -134,8 +135,7 @@ def start_form(state):
         scenario_id = st.selectbox("Übungsfall", list(options), format_func=options.__getitem__)
         title = options[scenario_id]
         preset = st.selectbox("Schwierigkeit", PRESETS, index=1, format_func=PRESETS.__getitem__)
-        modes = {"training": "Training", "testing": "Testing"}
-        training_mode = st.radio("Übungsmodus", modes, horizontal=True, format_func=modes.__getitem__)
+        training_mode = st.radio("Übungsmodus", MODES, horizontal=True, format_func=MODES.__getitem__)
         if mode == "Live-Gespräch":
             st.caption(f"{provider.provider_name} erzeugt Kundenantworten und auf Wunsch das Feedback. "
                        "Nur fiktive Angaben eingeben.")
@@ -283,7 +283,7 @@ def render_session(state):
             if (seconds := state.get(operation + "_seconds")) is not None:
                 st.caption(f"{label} · {seconds:.1f} s")
     st.caption(("Testgespräch · " if state.fixture_mode else "") +
-               ("Training" if view["training_mode"] == "training" else "Testing"))
+               MODES[view["training_mode"]])
     with st.expander(f"Szenarioschwierigkeit · {PRESETS[difficulty['preset']]}"):
         for key, label in DIMENSIONS.items():
             st.write(f"{label} · {difficulty[key]} von 3")

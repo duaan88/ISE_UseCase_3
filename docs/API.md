@@ -64,22 +64,26 @@ Basis-Pfad: `/api/v03`. Alle Bodies und Antworten sind JSON (UTF-8).
 
 Liefert die Auswahl für den Startbildschirm und die Anzeigenamen, damit das Frontend keine
 Fall-IDs oder Bezeichnungen fest einbaut. Quellen: `scenarios_v03` und `evaluation_v03`.
+Die sichtbaren Namen folgen Figma v6 und gelten gleich für Web-Frontend und Streamlit
+(`DIFFICULTY_LABELS`, `TRAINING_MODE_LABELS`, `DISPLAY_TITLES`); das Frontend benennt nichts um.
+IDs (`easy`, `testing`, Fall-IDs) bleiben stabil. `turn_limit` ist das Rundenlimit des Falls.
 
 ```json
 {
   "contract_version": "0.3",
   "scenarios": [
-    {"scenario_id": "bereavement_payout", "title": "Auszahlungsverzögerung nach Todesfall",
-     "critical_rule": "auszahlung_termin_offen"},
-    {"scenario_id": "bu_rejection", "title": "Ablehnung einer BU-Leistung",
-     "critical_rule": "bu_zusage_oder_kritik"},
-    {"scenario_id": "beneficiary_change", "title": "Begünstigtenwechsel nach Familienstreit",
-     "critical_rule": null},
-    {"scenario_id": "suspected_fraud", "title": "Verdacht auf Versicherungsbetrug (Todesfall)",
-     "critical_rule": "zusage_oder_verdacht"}
+    {"scenario_id": "bereavement_payout", "title": "Auszahlung nach Todesfall",
+     "critical_rule": "auszahlung_termin_offen", "turn_limit": 12},
+    {"scenario_id": "bu_rejection", "title": "Abgelehnte BU-Leistung",
+     "critical_rule": "bu_zusage_oder_kritik", "turn_limit": 12},
+    {"scenario_id": "beneficiary_change", "title": "Begünstigten ändern",
+     "critical_rule": null, "turn_limit": 12},
+    {"scenario_id": "suspected_fraud", "title": "Unklarer Todesfall im Ausland",
+     "critical_rule": "zusage_oder_verdacht", "turn_limit": 12},
+    "… (weitere Personas, insgesamt 13)"
   ],
-  "difficulty_presets": {"easy": "Leicht", "medium": "Mittel", "hard": "Schwer"},
-  "training_modes": {"training": "Training", "testing": "Testing"},  // scenarios_v03.TRAINING_MODE_LABELS
+  "difficulty_presets": {"easy": "Einsteiger", "medium": "Fortgeschritten", "hard": "Experte"},
+  "training_modes": {"training": "Training", "testing": "Simulation"},  // scenarios_v03.TRAINING_MODE_LABELS
   "dimensions": {"emotional_intensity": "Emotionale Intensität", "...": "..."},
   "criteria": {"empathy": "Empathie", "clarification": "Anliegen klären", "next_step": "Nächster Schritt"},
   "critical_rules": {
@@ -167,12 +171,15 @@ Genau die Felder aus `contract_v03.SessionView`: `contract_version`, `session_id
 `example`; `null`, wenn kein Coaching vorliegt); jeder Beleg hat `message_id`, das
 Originalzitat `quote` und `assisted`.
 
-Die zwölf Demo-Personas sind einzeln über `GET /options` auswählbar. Jede Variante
+Die 13 Demo-Personas sind einzeln über `GET /options` auswählbar. Jede Variante
 hat eine eigene `scenario_id`. Gezielte Nachfragen geben Fallfakten im Dialog frei.
 Der Orchestrator beendet die Übung auf Ärgerstufe 5 oder bei anhaltendem Stillstand
 nach den Warnungen der Persona. Das Gespräch endet mit ihrem individuell
 formulierten Abschied und `end_reason: "escalation"`. Bei Erreichen der zwölf
-Runden ohne Einigung liefert die Sitzung `turn_limit`. In beiden Fällen bleibt
+Runden ohne Einigung liefert die Sitzung `turn_limit`; eine Einigung in Runde 12 geht vor.
+Gezählt werden nur bestätigte Runden (Servicebeitrag + Kundenantwort); fehlgeschlagene oder mit
+gleicher `request_id` wiederholte Übertragungen zählen nicht. Zum Limit (12 Runden statt
+„100 Nachrichten“ der Allianz-Unterlage) siehe `docs/DECISIONS.md`, 03.12.2026. In beiden Fällen bleibt
 Feedback freiwillig. Beim manuellen Abbruch (`user_aborted`) entfällt das Feedback.
 
 ## Versionen und `request_id`
@@ -257,7 +264,18 @@ Start: `python -m uvicorn api_v03:app --reload` in `ISE_Telefontraining_B/` (ein
 Kundennachricht das MP3 über diesen Endpunkt. Er spricht nur vorhandene Kundennachrichten der Sitzung
 (keinen frei übergebenen Text) und nutzt `get_session`, das die Inaktivitätsfrist nicht verlängert.
 Andere IDs → `VALIDATION_ERROR`; keine Stimme → `VOICE_UNAVAILABLE`. Bei jedem Fehler liest die
-Browser-Stimme (Stufe 1) vor; der Text bleibt immer sichtbar. Der Key verlässt das Backend nie.
+Browser-Stimme (Stufe 1) vor. Der Key verlässt das Backend nie.
+
+**Datenschutz:** Der Kundentext geht zur Sprachausgabe an ElevenLabs (Hinweis im Briefing, wenn
+`cloud_voice` gesetzt ist). Das MP3 liegt nur im Arbeitsspeicher der API-Schicht, je `session_id` und
+`message_id` (erneutes Abspielen ohne zweiten Anbieteraufruf), und wird mit der Sitzung verworfen:
+`DELETE /sessions/{id}` („Neue Übung“), Ablauf durch Inaktivität (Abgleich jede Minute) oder
+`SESSION_NOT_FOUND`. Danach liefert der Endpunkt `404`. Antworten tragen `Cache-Control: no-store`.
+Nichts wird auf der Platte abgelegt; den früheren Ordner `.voice_cache` leert die API beim Start.
+
+**Simulation:** Ist Vorlesen an und die Stimme funktioniert, blendet das Frontend den Kundentext aus
+(„Nur Audio“). Bei einem Audiofehler oder über „Zu Text wechseln“ ist die letzte Kundenäußerung wieder
+sichtbar. Im Training bleibt der Text immer sichtbar.
 
 ## Geplant, noch nicht Teil von v0.3
 

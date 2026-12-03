@@ -76,6 +76,8 @@ export function BriefingScreen({ t }: { t: Training }) {
               <h2 className="auftrag__titel">Gleich klingelt das Telefon</h2>
               <p className="auftrag__text">
                 Wer anruft und warum, erfährst du erst im Gespräch – wie im echten Kundenservice.
+                {/* Rundenlimit aus /options (Teamentscheidung 03.12.), nicht im Frontend festgeschrieben. */}
+                {scenario?.turn_limit && ` Das Gespräch hat höchstens ${scenario.turn_limit} Runden.`}
               </p>
             </div>
           </div>
@@ -123,6 +125,9 @@ export function BriefingScreen({ t }: { t: Training }) {
           )}
           <p className="einrichten__hinweis">
             Anonym: kein Login, das Gespräch wird nicht gespeichert.
+            {/* Datenschutz (Befund Pauline 03.12.): Mit Cloud-Stimme verlässt der Kundentext das Backend. */}
+            {options.cloud_voice && ' Zum Vorlesen werden die Kundentexte an ElevenLabs übermittelt; das Audio '
+              + 'liegt nur während der Übung im Arbeitsspeicher.'}
           </p>
         </Panel>
       </div>

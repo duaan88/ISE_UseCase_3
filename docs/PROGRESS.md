@@ -1,5 +1,22 @@
 # Arbeitsstand
 
+## 03.12.2026 abends – Lucas (A): Befunde Pauline 1, 2, 3, 5b
+
+- Branch `person-a/pauline-befunde` (Worktree `../ISE_UseCase_3_befunde`, von `main` = `db82099`).
+- **1 Audio:** `voice.speak` ohne Plattencache; `api_v03.SessionRouter` hält MP3s je Sitzung/Nachricht im
+  Speicher und verwirft sie mit der Sitzung; `Cache-Control: no-store`; `.voice_cache` wird beim API-Start
+  geleert (`voice.purge_legacy_cache`). Hinweis zu ElevenLabs im Briefing (nur mit `cloud_voice`) und in Streamlit.
+- **2 Limit:** 12 Runden bleiben (DECISIONS); `/options` liefert `turn_limit`, Briefing zeigt „höchstens 12 Runden“.
+  Neue Tests: Einigung in Runde 12, fehlgeschlagene/wiederholte Übertragungen zählen nicht.
+- **3 Bezeichnungen:** Figma-Namen in `scenarios_v03` (`DIFFICULTY_LABELS`, `TRAINING_MODE_LABELS`,
+  `DISPLAY_TITLES`); `frontend/src/figmaLabels.ts` gelöscht; Streamlit nutzt `TRAINING_MODE_LABELS`.
+- **5b Nur-Audio:** Simulation blendet Kundentext aus, solange die Stimme funktioniert; „Zu Text wechseln“ und
+  automatischer Text-Fallback bei Audiofehler (`useVoice.audioFailed`).
+- Tests geplant/ausgeführt/bestanden: Python **259/259** (Testadapter, ohne Blablador/ElevenLabs),
+  Vitest **55/55**, Build ok.
+- Auswirkungen auf B: `/options`-Namen geändert (IDs gleich) und neues Feld `turn_limit` → bitte im PR prüfen.
+  Offen: Teambestätigung 12 Runden, Figma-Beschriftung (Figma-Team).
+
 ## 03.12.2026 abends – Lucas (A): Web-App näher an Figma v6 (Texte, Pause, Simulationshintergrund)
 
 - Branch `person-a/figma-abgleich` (Worktree `../ISE_UseCase_3-figma`, von `main` = `467d51f`). Nur Frontend.

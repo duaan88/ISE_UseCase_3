@@ -44,7 +44,8 @@ die Kundin bzw. der Kunde antwortet oder vorgelesen wird, pausiert es; ein erneu
 vor (im Testing-Modus standardmäßig an). Spracheingabe gibt es in Chrome und Edge; sonst bleibt Text.
 *Datenschutz:* Die Erkennung übernimmt der Browser – Chrome und Edge senden die Aufnahme dafür an Google
 bzw. Microsoft. Das Training speichert keine Aufnahmen. Nur fiktive Angaben sprechen; vor der ersten
-Aufnahme erscheint ein Hinweis.
+Aufnahme erscheint ein Hinweis. Mit ElevenLabs-Key (Stufe 2) gehen die Kundentexte zur Sprachausgabe an
+ElevenLabs; das Audio liegt nur während der Übung im Arbeitsspeicher des Backends (siehe `docs/API.md`).
 
 **Tests:** `npm test` in `frontend/` und `python -m unittest discover -q` in `ISE_Telefontraining_B/`.
 

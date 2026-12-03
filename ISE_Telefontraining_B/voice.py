@@ -8,11 +8,11 @@ Autor: Lucas (A). Entwurf: docs/superpowers/specs/2026-12-02-sprachmodus-design.
 - Fehler der Stimme führen nie zu einem Absturz: `speak` liefert dann `None`, und die
   Oberfläche zeigt nur den Text (Text-Chat als Ausweg).
 - Datenschutz: Aufnahmen werden nur im Speicher an ElevenLabs gesendet und nie gespeichert.
-  Zwischengespeichert wird nur erzeugtes Kunden-Audio (fiktive Texte).
+  Auch erzeugtes Kunden-Audio wird nicht auf der Platte abgelegt; der Kundentext geht dafür an
+  ElevenLabs. Den Sitzungsspeicher führt die API-Schicht (`api_v03.SessionRouter`).
 - Keys und Stimmen kommen ausschließlich aus Umgebungsvariablen.
 """
 
-from hashlib import sha256
 import json
 import logging
 import os
@@ -23,6 +23,7 @@ from uuid import uuid4
 
 BASE_URL = "https://api.elevenlabs.io"
 TIMEOUT_S = 20
+# Früherer Plattencache (bis 03.12.); wird nur noch von `purge_legacy_cache` aufgeräumt.
 CACHE_DIR = Path(__file__).with_name(".voice_cache")
 AUDIO_DIR = Path(__file__).with_name("beispiele") / "v03" / "audio"
 
@@ -71,10 +72,8 @@ def speak(text: str, scenario_id: str) -> bytes | None:
         return None
     model = os.environ.get("ELEVENLABS_TTS_MODEL", "eleven_v3")
     spoken = to_audio_tags(text)
-    # Gleicher Text, gleiche Stimme, gleiches Modell → kein zweiter Aufruf (spart Credits).
-    cached = CACHE_DIR / f"{sha256(f'{voice_id}|{model}|{spoken}'.encode()).hexdigest()}.mp3"
-    if cached.exists():
-        return cached.read_bytes()
+    # Kein Plattencache mehr: Die API-Schicht hält das Audio je Sitzung im Arbeitsspeicher und
+    # verwirft es mit der Sitzung; Streamlit hält es im Sitzungszustand.
     request = Request(
         f"{BASE_URL}/v1/text-to-speech/{voice_id}",
         data=json.dumps({"text": spoken, "model_id": model}, ensure_ascii=False).encode("utf-8"),
@@ -87,14 +86,26 @@ def speak(text: str, scenario_id: str) -> bytes | None:
     except Exception as exc:  # Netz, HTTP 4xx/5xx, Kontingent: Text-Chat läuft weiter.
         _log.warning("Stimme nicht verfügbar: %s", exc)
         return None
-    if not audio:
-        return None
+    return audio or None
+
+
+def purge_legacy_cache() -> int:
+    """Löscht den früheren Plattencache `.voice_cache` einmalig; liefert die Zahl gelöschter MP3s.
+
+    Bis 03.12. wurde Kunden-Audio dort dauerhaft abgelegt. Die API ruft das beim Start auf, damit
+    auf jedem Rechner nichts liegen bleibt (Befund Pauline: Audio löschen wie angekündigt).
+    """
+    if not CACHE_DIR.is_dir():
+        return 0
+    removed = 0
+    for path in CACHE_DIR.glob("*.mp3"):
+        path.unlink(missing_ok=True)
+        removed += 1
     try:
-        CACHE_DIR.mkdir(exist_ok=True)
-        cached.write_bytes(audio)
-    except OSError as exc:  # Zwischenspeicher ist nur eine Ersparnis; Audio trotzdem ausliefern.
-        _log.warning("Zwischenspeicher nicht schreibbar: %s", exc)
-    return audio
+        CACHE_DIR.rmdir()  # nur leer; fremde Dateien bleiben unangetastet
+    except OSError:
+        pass
+    return removed
 
 
 def transcribe(audio: bytes, filename: str = "aufnahme.wav") -> str:

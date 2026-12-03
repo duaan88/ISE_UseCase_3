@@ -113,6 +113,8 @@ export interface ScenarioOption {
   scenario_id: string
   title: string
   critical_rule: string | null
+  /** Höchstzahl der Gesprächsrunden des Falls (fehlt bei älterem Backend). */
+  turn_limit?: number
 }
 
 export interface Options {

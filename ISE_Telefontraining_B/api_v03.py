@@ -127,6 +127,9 @@ class SessionRouter:
         self._lock = Lock()
         self._cores: dict[str, object] = {}
         self._routes: dict[str, str] = {}
+        # Erzeugtes Kunden-Audio nur im Arbeitsspeicher, je Sitzung und Nachrichten-ID. Es fällt
+        # mit der Sitzung weg (Neue Übung, Abbruch, Ablauf durch Inaktivität) – nie auf der Platte.
+        self._audio: dict[str, dict[str, bytes]] = {}
 
     def core_for_scenario(self, scenario_id: str):
         # Unbekannte Fälle nicht erst bauen; Meldung wie im Orchestrator.
@@ -144,6 +147,23 @@ class SessionRouter:
     def forget(self, session_id: str) -> None:
         with self._lock:
             self._routes.pop(session_id, None)
+            self._audio.pop(session_id, None)
+
+    def cached_audio(self, session_id: str, message_id: str) -> bytes | None:
+        with self._lock:
+            return self._audio.get(session_id, {}).get(message_id)
+
+    def keep_audio(self, session_id: str, message_id: str, audio: bytes) -> None:
+        with self._lock:
+            # Nur für noch bekannte Sitzungen: Verwirft eine parallele Anfrage die Sitzung,
+            # bleibt kein Audio zurück.
+            if session_id in self._routes:
+                self._audio.setdefault(session_id, {})[message_id] = audio
+
+    def audio_ids(self, session_id: str) -> list[str]:
+        """Für Tests und Abnahme: welche Nachrichten der Sitzung Audio im Speicher haben."""
+        with self._lock:
+            return list(self._audio.get(session_id, {}))
 
     def core_for_session(self, session_id: str):
         with self._lock:
@@ -189,7 +209,10 @@ def options() -> dict:
     """Auswahl und Anzeigenamen aus Fall- und Bewertungsmodul (keine festen IDs im Frontend)."""
     return {
         "contract_version": CONTRACT_VERSION,
-        "scenarios": [{"scenario_id": scenario_id, "title": title, "critical_rule": critical_rule(scenario_id)}
+        # turn_limit: Rundenlimit des Falls (Teamentscheidung 03.12.: 12 Runden), damit das Briefing
+        # es anzeigen kann, ohne die Zahl im Frontend festzuschreiben.
+        "scenarios": [{"scenario_id": scenario_id, "title": title, "critical_rule": critical_rule(scenario_id),
+                       "turn_limit": SCENARIOS[scenario_id].turn_limit}
                       for scenario_id, title in scenario_options(demo_only=True).items()],
         "difficulty_presets": dict(DIFFICULTY_LABELS),
         "training_modes": dict(TRAINING_MODE_LABELS),
@@ -221,6 +244,10 @@ def create_app(core_builder: Callable[[str], object] = build_core_from_environme
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        # Einmalige Bereinigung des früheren Plattencaches (bis 03.12. lag Kunden-Audio dort).
+        removed = voice.purge_legacy_cache()
+        if removed:
+            log.info("Früheren Audio-Zwischenspeicher bereinigt: %d Datei(en)", removed)
         task = None
         if sweep_interval:
             async def sweep_loop():
@@ -305,10 +332,15 @@ def create_app(core_builder: Callable[[str], object] = build_core_from_environme
         message = next((m for m in view["messages"] if m["id"] == message_id and m["role"] == "customer"), None)
         if message is None:
             raise SessionError("VALIDATION_ERROR", "Keine Kundennachricht mit dieser ID.")
-        audio = speaker(message["text"], view["scenario_id"])
-        if not audio:
-            return _error("VOICE_UNAVAILABLE", "Stimme gerade nicht verfügbar.", retryable=True, status=503)
-        return Response(content=audio, media_type="audio/mpeg")
+        # Erneutes Abspielen derselben Nachricht kommt aus dem Sitzungsspeicher (spart Credits).
+        audio = router.cached_audio(session_id, message_id)
+        if audio is None:
+            audio = speaker(message["text"], view["scenario_id"])
+            if not audio:
+                return _error("VOICE_UNAVAILABLE", "Stimme gerade nicht verfügbar.", retryable=True, status=503)
+            router.keep_audio(session_id, message_id, audio)
+        # no-store: Browser und Proxys legen das Audio nicht ab; es lebt nur so lange wie die Sitzung.
+        return Response(content=audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
     @app.delete(prefix + "/sessions/{session_id}", status_code=204)
     def discard_session(session_id: str) -> Response:

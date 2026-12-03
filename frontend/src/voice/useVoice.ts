@@ -45,6 +45,9 @@ export function useVoice({ messages, rolle, speakByDefault, hold, onTranscript, 
   const [speaking, setSpeaking] = useState(false)
   const [speakOn, setSpeakOn] = useState(speakByDefault && canSpeak)
   const [privacyOpen, setPrivacyOpen] = useState(false)
+  // Eine Kundenäußerung konnte nicht hörbar gemacht werden (weder Cloud- noch Browser-Stimme).
+  // Bleibt für die Sitzung gesetzt: Die Simulation zeigt ab dann den Text (Text-Fallback, Befund 5b).
+  const [audioFailed, setAudioFailed] = useState(false)
 
   const recognition = useRef<BrowserRecognition | null>(null)
   const heard = useRef('')
@@ -129,11 +132,14 @@ export function useVoice({ messages, rolle, speakByDefault, hold, onTranscript, 
     spokenId.current = lastCustomer.id
     cancelSpeech()
     setSpeaking(true)
-    const done = () => setSpeaking(false)
+    const done = (failed?: boolean) => {
+      setSpeaking(false)
+      if (failed) setAudioFailed(true)
+    }
     // Rückfall auf die Browser-Stimme (Stufe 1); ohne sie bleibt nur der Text.
     const browser = () => {
       if (canSynth) stopSpeaking.current = speak(lastCustomer.text, rolle, done)
-      else done()
+      else done(true)
     }
     if (cloudUrl) stopSpeaking.current = speakCloud(cloudUrl(lastCustomer.id), done, browser)
     else browser()
@@ -179,7 +185,7 @@ export function useVoice({ messages, rolle, speakByDefault, hold, onTranscript, 
     : !micOn ? 'idle' : hearing ? 'listening' : 'paused'
 
   return {
-    mic, speaking, speakOn, canSpeak, privacyOpen,
+    mic, speaking, speakOn, canSpeak, privacyOpen, audioFailed,
     toggleMic, turnOff, toggleSpeak, acceptPrivacy, cancelPrivacy: () => setPrivacyOpen(false),
   }
 }
