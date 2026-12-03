@@ -53,6 +53,11 @@ und den Einfluss unterschiedlicher Fälle und Schwierigkeiten auf die Vergleichb
 den bestehenden Endpunkt ohne zusätzlichen Modellaufruf. Die Balken und die Karte mit
 dem nächsten Übungsschritt orientieren sich an Figma v6, „Mein Fortschritt“ (`278:2450`).
 
+Für die Übungstipps entscheidet die letzte bewertbare Beobachtung je Modus.
+Ein Kriterium bleibt empfohlen, wenn es in mindestens einem Modus aktuell
+„Übungsbedarf“ oder „Teilweise gezeigt“ hat. Die jüngste Stufe geht vor früheren
+Ergebnissen. Bis zu drei Beobachtungen je Modus lösen Gleichstände.
+
 ## 02.12.2026 – Web-Frontend nach Figma v6 mit React + FastAPI, Streamlit bleibt Fallback
 **Entscheidung (Lucas):** Das Figma-Design (Seite „v6 – Hackathon“) wird als Web-Frontend in
 `frontend/` mit Vite + React + TypeScript umgesetzt und spricht nur über `api_v03.py` (FastAPI,

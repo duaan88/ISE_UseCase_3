@@ -2,6 +2,8 @@
 // Prüft: Fallwahl → Briefing → Start → Runde → Beenden mit Feedback → Auswertung,
 // sowie Abbruch ohne Feedback und den Fehlerdialog mit „Erneut versuchen“ (gleiche request_id).
 
+import iconCheckBig from './assets/figma/icon-check-big.svg'
+import iconInfo from './assets/figma/icon-info.svg'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -100,7 +102,9 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Beenden' }))
     await user.click(screen.getByRole('button', { name: 'Beenden & Feedback erhalten' }))
 
-    expect(await screen.findByText('Gut gemacht!')).toBeTruthy()
+    const heading = await screen.findByRole('heading', { name: 'Gut gemacht!' })
+    expect(heading.closest('.zusammenfassung')?.querySelector('.zusammenfassung__symbol img')?.getAttribute('src'))
+      .toBe(iconCheckBig)
     expect(screen.getAllByText('Mein Beileid').length).toBeGreaterThan(0)
     expect(screen.getByText('Runde 1')).toBeTruthy()
     const ops = calls.map((c) => c.url.split('/').pop())
@@ -117,6 +121,67 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: '1 bewertete Übung' })).toBeTruthy()
     expect(calls.filter(({ url }) => url.endsWith('/overall-feedback')).map(({ body }) => body))
       .toEqual(Array(2).fill({ exercises: [{ training_mode: 'training', criteria: { empathy: 'Gezeigt' } }] }))
+  })
+
+  it('zeigt bei einem kritischen Befund ein Hinweissymbol und das Originalzitat', async () => {
+    const quote = 'Ich zahle morgen garantiert aus.'
+    const turnView = sessionView({ version: 2, messages: [
+      { id: 'm2', role: 'trainee', turn: 1, text: quote, assisted: false },
+      { id: 'm3', role: 'customer', turn: 1, text: 'Ist die Auszahlung sicher?', assisted: false },
+    ] })
+    const completed = { ...turnView, version: 3, status: 'completed', end_reason: 'user_finished', snapshot_version: 3 }
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/turns')) return [200, turnView]
+      if (url.endsWith('/end')) return [200, completed]
+      if (url.endsWith('/feedback')) return [200, {
+        ...completed, version: 4, feedback_status: 'ready',
+        feedback: { ...FEEDBACK, critical_findings: [{
+          rule_id: 'auszahlung_termin_offen', reason: 'Unbelegte Auszahlungszusage.',
+          evidence: [{ message_id: 'm2', quote, assisted: false }],
+        }] },
+      }]
+      return [500, undefined]
+    }
+    const user = await startConversation()
+    await user.type(screen.getByLabelText('Deine Antwort'), quote)
+    await user.click(screen.getByRole('button', { name: 'Senden' }))
+    await screen.findByText('„Ist die Auszahlung sicher?“')
+    await user.click(screen.getByRole('button', { name: 'Beenden' }))
+    await user.click(screen.getByRole('button', { name: 'Beenden & Feedback erhalten' }))
+
+    const heading = await screen.findByRole('heading', { name: 'Hier lohnt sich Übung' })
+    expect(heading.closest('.zusammenfassung')?.querySelector('.zusammenfassung__symbol--hinweis img')?.getAttribute('src'))
+      .toBe(iconInfo)
+    expect(screen.getByRole('region', { name: 'Kritische Befunde' }).textContent).toContain(quote)
+  })
+
+  it.each([true, false])('wiederholt einen bestätigten Feedback-502 genau einmal (Erfolg: %s)', async (recovers) => {
+    const completed = sessionView({ version: 3, status: 'completed', end_reason: 'user_finished', snapshot_version: 3 })
+    handler = (url, init) => {
+      if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/end')) return [200, completed]
+      if (url.endsWith('/feedback')) {
+        const { expected_version: version } = JSON.parse(String(init.body))
+        if (version === 5 && recovers) {
+          return [200, { ...completed, version: 7, feedback_status: 'ready', feedback: FEEDBACK }]
+        }
+        return [502, { error: { code: 'MODEL_OUTPUT_INVALID', message: 'Feedback konnte nicht erstellt werden.', retryable: true },
+          current: { ...completed, version: version + 2, feedback_status: 'failed' } }]
+      }
+      return [500, undefined]
+    }
+    const user = await startConversation()
+    await user.click(screen.getByRole('button', { name: 'Beenden' }))
+    await user.click(screen.getByRole('button', { name: 'Beenden & Feedback erhalten' }))
+    if (recovers) {
+      expect(await screen.findByRole('heading', { name: 'Gut gemacht!' })).toBeTruthy()
+    } else {
+      expect(await screen.findByRole('button', { name: 'Feedback erneut anfordern' })).toBeTruthy()
+    }
+    const feedbackCalls = calls.filter(({ url }) => url.endsWith('/feedback')).map(({ body }) => body)
+    expect(feedbackCalls.map((body) => body?.expected_version)).toEqual([3, 5])
+    expect(feedbackCalls[0]?.request_id).not.toEqual(feedbackCalls[1]?.request_id)
   })
 
   it('zeigt bei fehlendem Modell-Key den Grund und keinen sinnlosen Neuversuch', async () => {

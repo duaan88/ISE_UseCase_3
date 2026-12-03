@@ -83,11 +83,31 @@ class CoachTests(unittest.TestCase):
         self.assertIn("empathy", text)
         self.assertIn(SERVICE, text)
 
-    def test_verbot_der_modellregel_bei_richter(self):
+    def test_verbot_der_modellregel_bei_engel(self):
         from evaluation_v03 import CRITICAL_RULES
         model = model_answer()
-        self.run_coach(model, fall="bu_rejection")
-        self.assertIn(CRITICAL_RULES["bu_zusage_oder_kritik"]["description"], model.antwort.call_args.args[1])
+        self.run_coach(model, fall="suspected_fraud")
+        self.assertIn(CRITICAL_RULES["zusage_oder_verdacht"]["description"], model.antwort.call_args.args[1])
+
+    def test_richter_formulierungshilfe_nennt_den_grund_erst_nach_offenlegung(self):
+        from coach_v03 import coach
+        from scenarios_v03 import SCENARIOS
+
+        report_data, rubric = report({"clarification": "Übungsbedarf"}, "bu_rejection")
+        report_data["criteria"][1]["rationale"] = "Die Ablehnung erfolgte wegen fehlender Nachweise."
+        model = model_answer(example="Die Unterlagen sind nicht vollständig.")
+        data = snapshot("bu_rejection")
+        example = coach(report_data, data, rubric, model)["example"]
+        self.assertIn("Was steht in Ihrem Schreiben", example)
+        self.assertNotIn("Rückenbehandlung", example)
+        data["messages"].append({
+            "role": "customer", "text": SCENARIOS["bu_rejection"].card.hinweis,
+        })
+        result = coach(report_data, data, rubric, model)
+        self.assertIn("Rückenbehandlung", result["example"])
+        self.assertNotIn("Nachweise", result["example"])
+        self.assertNotIn("Unterlagen", result["example"])
+        model.antwort.assert_not_called()
 
     def test_claudia_erlaubt_rueckruf_und_verwirft_auszahlungsfrist(self):
         model = model_answer(tip="Bieten Sie einen Rückruf an.",

@@ -165,8 +165,9 @@ export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t:
                   </div>
                   <section className="lernverlauf__schritt">
                     <h3>Was du weiter üben kannst</h3>
-                    <p className="hinweis">Die Empfehlung nutzt je Kriterium bis zu drei aktuelle
-                      Bewertungen pro Modus. „Übungsbedarf“ hat Vorrang vor „Teilweise gezeigt“.</p>
+                    <p className="hinweis">Für die Empfehlung zählt je Kriterium die letzte
+                      bewertbare Übung pro Modus. „Übungsbedarf“ hat Vorrang vor „Teilweise gezeigt“.
+                      Bei Gleichstand zählen bis zu drei Bewertungen pro Modus.</p>
                     {nextPractice ? (
                       <>
                         <ol>{practice.map((id) => (
