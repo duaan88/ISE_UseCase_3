@@ -1,5 +1,32 @@
 # Arbeitsstand
 
+## 03.12.2026 – Auswertung bei kritischen Befunden (PR #25)
+
+- `person-a/auswertung-kritisch` nach PR #24 mit `main` abgeglichen. In der
+  Web-Auswertung haben kritische Befunde Vorrang vor Lob. Die Überschrift
+  „Hier lohnt sich Übung“ erscheint mit einem blauen Hinweissymbol.
+- Prüfung auf dem PR-Stand: 231 Python-Tests mit Testadaptern, 34 Frontend-Tests
+  und Produktionsbuild. Im Browser mit lokalem Testadapter zusätzlich die
+  Gegenproben Daniel und Martin und einen positiven Kontrolllauf mit Claudia
+  auf Basis von `person-b/lange-gespraeche` geprüft.
+- Auswirkungen auf Lucas: Die Gegenproben aus der Live-Abnahme liefern eine
+  konsistente Auswertungsanzeige. Die Abnahme der Gesprächsdynamik läuft separat.
+
+## 03.12.2026 abends – Lucas (A): Vorschlag gegen Feedback-Abbruch (Bereich B, Review durch Pauline)
+
+- Branch `fix/belege-filtern`, PR an Pauline. `evaluation_v03.py`:
+  - (A) Ungültige Beleg-IDs (Kundenbeiträge, erfundene IDs) werden aussortiert statt den Bericht zu verwerfen.
+    Bleibt kein gültiger Beleg, ist der Bericht weiterhin ungültig. „Keine Gelegenheit“ mit Beleg bleibt ungültig.
+    Angezeigt werden nach wie vor nur bestätigte Servicebeiträge im Originaltext.
+  - (B) Der Auftrag an den Bewertungs-Agenten nennt die erlaubten `evidence_ids` (nur Servicebeiträge).
+  - Nach Review Pauline: Für **kritische Modellbefunde** bleibt die Prüfung streng (jede ungültige ID → ungültig,
+    Neuversuch greift). Sonst könnte z. B. die Begrüßung allein als Beleg für eine zugesagte BU-Rente übrig bleiben.
+- Tests: Python geplant/ausgeführt/bestanden **231/231** (5 neu in `test_belege_filtern.py`, Testadapter,
+  davon 1 Regressionstest aus dem Review).
+  Live (Blablador `alias-fast`): 4 von 4 Feedbacks zu `beneficiary_change` ohne Abbruch, 11–25 s (vorher 2 von 5 abgebrochen).
+  Kleine Stichprobe.
+- Auswirkungen auf B: Änderung der Belegprüfung braucht Paulines Zustimmung. Vertrag unverändert.
+
 ## 03.12.2026 abends – Lucas (A): Live-Test mit Blablador-Key
 
 - Branch `person-a/live-test` (von `main` = `8752421`), noch nicht committet.

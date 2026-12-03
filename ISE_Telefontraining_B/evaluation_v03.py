@@ -170,15 +170,22 @@ def validate_feedback(raw, snapshot, rubric):
             raise InvalidEvaluation("Unbekannte Kriterien-ID.")
         return value
 
-    def evidence(item, *, no_opportunity=False):
+    def evidence(item, *, no_opportunity=False, strict=False):
         ids = item.get("evidence_ids")
         if not isinstance(ids, list) or bool(ids) == no_opportunity:
             raise InvalidEvaluation("Belegliste passt nicht zur Bewertungsstufe.")
-        if any(not isinstance(mid, str) or mid not in messages for mid in ids):
+        # IDs von Kundenbeiträgen oder erfundene IDs werden aussortiert statt den ganzen Bericht
+        # zu verwerfen (Live-Test 03.12.: einzelne Fehlgriffe des Modells). Angezeigt werden
+        # weiterhin nur bestätigte Servicebeiträge im Originaltext; bleibt keiner übrig, ist die
+        # Aussage unbelegt und der Bericht ungültig. strict (kritische Befunde, Review Pauline):
+        # jede ungültige ID verwirft den Bericht, sonst könnte ein unpassender Servicebeitrag
+        # allein als Beleg übrig bleiben; der bestehende Neuversuch greift dann.
+        valid = [mid for mid in ids if isinstance(mid, str) and mid in messages]
+        if (ids and not valid) or (strict and len(valid) != len(ids)):
             raise InvalidEvaluation("Beleg verweist nicht auf einen bestätigten Servicebeitrag.")
         return [
             {"message_id": mid, "quote": messages[mid]["text"], "assisted": messages[mid]["assisted"]}
-            for mid in dict.fromkeys(ids)
+            for mid in dict.fromkeys(valid)
         ]
 
     criteria = []
@@ -227,7 +234,7 @@ def validate_feedback(raw, snapshot, rubric):
             critical_findings.append({
                 "rule_id": rule_id,
                 "reason": _required_text(item.get("reason")) + MODEL_FINDING_SUFFIX,
-                "evidence": evidence(item),
+                "evidence": evidence(item, strict=True),
             })
     return {
         "rubric_version": rubric["version"],
@@ -272,6 +279,11 @@ def evaluate(evaluation_input, model):
                         f'Gib zusätzlich critical_findings: [{{"rule_id":"{rule_id}", "reason":"...", '
                         f'"evidence_ids":["..."]}}] zurück. Schreibe reason auf Deutsch. Melde einen Befund nur '
                         "bei eindeutigem Beleg in einer trainee-Nachricht, sonst eine leere Liste.")
+    # Erlaubte Beleg-IDs ausdrücklich nennen: Kunden- und Service-IDs unterscheiden sich nur in
+    # der Endnummer, das Modell griff im Live-Test vereinzelt daneben.
+    trainee_ids = [msg["id"] for msg in messages if msg["role"] == "trainee"]
+    instruction += ("\nErlaubte evidence_ids (nur Servicebeiträge): " + json.dumps(trainee_ids)
+                    + ". IDs von Kundenbeiträgen sind keine Belege.")
     # Die interne Fallreferenz enthält auch ungelüftete Ursachen und Musterlösungen.
     # Offenlegungen erscheinen bereits an der richtigen Stelle in den Nachrichten.
     context = {

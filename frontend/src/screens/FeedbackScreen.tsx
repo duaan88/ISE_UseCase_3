@@ -72,6 +72,7 @@ export function FeedbackScreen({ t, view, feedback }: { t: Training; view: Sessi
   const criterionLabel = (id: string) => options?.criteria[id] ?? id
   const byId = new Map(view.messages.map((m) => [m.id, m]))
   const shown = feedback.criteria.filter((c) => c.level === 'Gezeigt').length
+  const criticalCount = feedback.critical_findings.length
   const duration = t.startedAt && t.endedAt ? formatDuration(t.endedAt - t.startedAt) : null
   const quotedIds = new Set([...feedback.criteria, ...feedback.strengths, ...feedback.improvements, ...feedback.critical_findings]
     .flatMap((x) => x.evidence.map((e) => e.message_id)))
@@ -91,9 +92,11 @@ export function FeedbackScreen({ t, view, feedback }: { t: Training; view: Sessi
       </header>
 
       <section className="zusammenfassung">
-        <div className="zusammenfassung__symbol"><img src={iconCheckBig} alt="" width={34} height={34} /></div>
+        <div className={criticalCount ? 'zusammenfassung__symbol zusammenfassung__symbol--hinweis' : 'zusammenfassung__symbol'}>
+          <img src={criticalCount ? iconInfo : iconCheckBig} alt="" width={34} height={34} />
+        </div>
         <div className="zusammenfassung__text">
-          <h2>{summaryTitle(feedback.criteria, feedback.critical_findings.length)}</h2>
+          <h2>{summaryTitle(feedback.criteria, criticalCount)}</h2>
           <p>{shown} von {feedback.criteria.length} Kriterien gezeigt. Die Einschätzungen beziehen sich nur auf deine Textbeiträge.</p>
           <div className="chips">
             {view.end_reason && <Chip>{END_REASON_TEXT[view.end_reason].title}</Chip>}
