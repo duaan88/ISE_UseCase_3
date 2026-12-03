@@ -17,6 +17,44 @@ except ImportError:
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_claudia_removes_payout_deadlines_from_recommendations(self):
+        snapshot = load_fixture("regular")
+        snapshot["scenario_id"] = "bereavement_payout"
+        callback = "Ich kläre die Zuordnung intern. Darf ich Sie morgen bis 14 Uhr zurückrufen?"
+        snapshot["messages"][1]["text"] = callback
+        rubric, _ = load_knowledge(scenario_id=snapshot["scenario_id"])
+        raw = fixture_model_output("regular")
+        safe = "Vereinbaren Sie eine Rückrufzeit, ohne einen Termin für die Auszahlung zu versprechen."
+        still_open = "Erklären Sie, dass der Auszahlungstermin noch offen ist."
+        risky = "Nennen Sie einen konkreten Auszahlungstermin."
+        raw["improvements"] = [
+            {"criterion_id": "next_step", "text": recommendation,
+             "evidence_ids": [snapshot["messages"][1]["id"]]}
+            for recommendation in (safe, risky, still_open)
+        ]
+        raw["next_practice"] = "Klare Benennung des Fehlers und Angabe einer konkreten Frist für die Auszahlung."
+        model = Mock()
+        model.antwort.return_value = json.dumps(raw)
+
+        report = evaluate(dict(snapshot=snapshot, rubric=rubric), model)
+        self.assertIn("Rückrufzeit", report["next_practice"])
+        self.assertNotIn("Auszahlung", report["next_practice"])
+        self.assertEqual([row["text"] for row in report["improvements"]], [safe, still_open])
+        self.assertEqual(report["improvements"][0]["evidence"][0]["quote"], callback)
+        self.assertEqual(report["critical_findings"], [])
+        self.assertIn("erst nach seiner Offenlegung", model.antwort.call_args.args[1])
+
+    def test_heinrich_requests_german_for_all_feedback_text(self):
+        snapshot = load_fixture("regular")
+        snapshot["scenario_id"] = "beneficiary_change"
+        rubric, _ = load_knowledge(scenario_id=snapshot["scenario_id"])
+        model = Mock()
+        model.antwort.return_value = json.dumps(fixture_model_output("regular"))
+        evaluate(dict(snapshot=snapshot, rubric=rubric), model)
+        instruction = model.antwort.call_args.args[1]
+        self.assertIn("alle Freitextfelder auf Deutsch", instruction)
+        self.assertIn("rationale, text in strengths und improvements\nsowie next_practice", instruction)
+
     def test_payout_duration_in_rationale_must_be_grounded(self):
         snapshot = load_fixture("regular")
         rubric, _ = load_knowledge(scenario_id="payout_missing")

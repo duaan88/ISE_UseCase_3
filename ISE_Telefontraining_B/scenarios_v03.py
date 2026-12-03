@@ -16,6 +16,8 @@ DIFFICULTIES = {preset: Difficulty(preset, level, level, level, level, level)
 # Anzeigenamen für alle Oberflächen (Streamlit, Web-Frontend). Die Schwierigkeit gehört
 # zum Fall, nicht zur Bewertung; deshalb liegen die Bezeichnungen hier.
 DIFFICULTY_LABELS = {"easy": "Leicht", "medium": "Mittel", "hard": "Schwer"}
+# Anzeigenamen der Übungsmodi für alle Oberflächen (GET /options der HTTP-Schicht).
+TRAINING_MODE_LABELS = {"training": "Training", "testing": "Testing"}
 DIMENSION_LABELS = {
     "emotional_intensity": "Emotionale Intensität",
     "technical_complexity": "Fachliche Komplexität",

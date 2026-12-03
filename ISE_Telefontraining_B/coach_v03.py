@@ -13,7 +13,7 @@ import logging
 import re
 
 from contract_v03 import Coaching, Feedback
-from evaluation_v03 import CRITICAL_RULES, evaluate
+from evaluation_v03 import CLAUDIA_CALLBACK_GUIDANCE, CRITICAL_RULES, evaluate, recommends_payout_deadline
 from llm_client import Modell
 from pruefregeln import zusage_beleg
 from scenarios_v03 import critical_rule
@@ -28,6 +28,7 @@ Gib zu genau dem genannten Kriterium einen kurzen, konkreten Übungstipp und ein
 Beispielformulierung, die die Servicekraft im selben Gespräch hätte sagen können.
 Stütze dich nur auf Bewertung, Rubrik und die zitierten Servicebeiträge. Erfinde keine Fakten,
 Termine, Beträge oder Zusagen. Bewerte keine Persönlichkeit.
+Schreibe den Übungstipp und die Beispielformulierung auf Deutsch.
 Gib ausschließlich JSON aus: {"tip": "<höchstens zwei Sätze>", "example": "<ein bis zwei Sätze wörtliche Rede>"}"""
 
 _log = logging.getLogger(__name__)
@@ -49,7 +50,10 @@ def coach(report: Feedback, snapshot: dict, rubric: dict, model: Modell) -> Coac
         return None
     row = next(r for r in report["criteria"] if r["criterion_id"] == focus)
     instruction = INSTRUCTION
-    rule = CRITICAL_RULES.get(critical_rule(snapshot["scenario_id"]) or "", {})
+    scenario_id = snapshot["scenario_id"]
+    if scenario_id == "bereavement_payout":
+        instruction += CLAUDIA_CALLBACK_GUIDANCE
+    rule = CRITICAL_RULES.get(critical_rule(scenario_id) or "", {})
     if rule.get("source") == "model":
         # Was im Fall ein kritischer Befund wäre, darf auch das Beispiel nicht enthalten.
         instruction += f"\nDie Beispielformulierung darf Folgendes nicht tun: {rule['description']}"
@@ -69,6 +73,12 @@ def coach(report: Feedback, snapshot: dict, rubric: dict, model: Modell) -> Coac
         return None
     if not tip or not example or len(tip) > TIP_MAX or len(example) > EXAMPLE_MAX or zusage_beleg(example):
         _log.warning("Coach-Antwort verworfen (Länge oder Zusage).")
+        return None
+    # Dieselbe Zeitvorgabe wie in der Bewertung gilt für beide Coaching-Textfelder.
+    if scenario_id == "bereavement_payout" and (
+        zusage_beleg(tip) or any(recommends_payout_deadline(text) for text in (tip, example))
+    ):
+        _log.warning("Coach-Antwort zu Claudia verworfen (Auszahlungsfrist oder Zusage).")
         return None
     return {"criterion_id": focus, "tip": tip, "example": example}
 

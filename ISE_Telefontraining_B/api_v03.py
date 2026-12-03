@@ -1,0 +1,278 @@
+"""HTTP-Schicht v0.3 für das Web-Frontend (Autor: Lucas (A)).
+
+Bildet die Orchestrator-Aufrufe aus `contract_v03.py` 1:1 als JSON-Endpunkte ab (`docs/API.md`).
+Diese Datei enthält bewusst **keine Fachlogik**: Zustände, Hinweisfreigabe, Abschluss, Versionen
+und Idempotenz entscheidet allein der Orchestrator. Die API merkt sich nur, welcher Orchestrator
+(einer je Fall, weil die Rubrik vom Fall abhängt) zu welcher `session_id` gehört.
+
+Start (genau ein Worker, Sitzungen liegen im Prozessspeicher):
+    python -m uvicorn api_v03:app --reload
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+from contextlib import asynccontextmanager
+from threading import Lock
+from typing import Callable, Literal
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, ConfigDict, StrictBool, StrictInt, StrictStr
+
+from contract_v03 import CONTRACT_VERSION, SessionError, SessionView
+from evaluation_v03 import CRITERION_LABELS, CRITICAL_RULES
+from scenarios_v03 import (
+    DIFFICULTY_LABELS, DIMENSION_LABELS, SCENARIOS, TRAINING_MODE_LABELS, critical_rule, scenario_options,
+)
+
+log = logging.getLogger(__name__)
+
+# HTTP-Status je Fehlercode des Kerns (Tabelle „Fehler“ in docs/API.md).
+STATUS_BY_CODE = {
+    "VALIDATION_ERROR": 422,
+    "SESSION_NOT_FOUND": 404,
+    "VERSION_CONFLICT": 409,
+    "INVALID_STATE": 409,
+    "MODEL_UNAVAILABLE": 503,
+    "MODEL_OUTPUT_INVALID": 502,
+}
+# Abstand des Routing-Abgleichs in Sekunden (API.md: „etwa einmal pro Minute“).
+SWEEP_INTERVAL_S = 60
+
+
+# --- Request-Bodies --------------------------------------------------------------------------
+# Strikte Typen: FastAPI soll nichts umdeuten (z. B. "1" → 1), denn der Orchestrator prüft
+# Version und IDs selbst. Unbekannte Felder werden abgelehnt.
+
+class _Body(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class StartBody(_Body):
+    contract_version: StrictStr
+    request_id: StrictStr
+    scenario_id: StrictStr
+    difficulty_preset: StrictStr
+    usage_mode: StrictStr = "anonymous"
+    training_mode: StrictStr
+    coach_enabled: StrictBool = False
+    profile_id: StrictStr | None = None
+    consent_to_store: StrictBool = False
+
+
+class TurnBody(_Body):
+    expected_version: StrictInt
+    request_id: StrictStr
+    text: StrictStr
+
+
+class EndBody(_Body):
+    expected_version: StrictInt
+    request_id: StrictStr
+    action: Literal["finish", "abort"]
+
+
+class FeedbackBody(_Body):
+    expected_version: StrictInt
+    request_id: StrictStr
+
+
+# --- Kernaufbau -------------------------------------------------------------------------------
+
+def build_core_from_environment(scenario_id: str):
+    """Baut den Orchestrator eines Falls wie Streamlit über `core_factory` (Key nur im Backend).
+
+    `ISE_LLM_PROVIDER` wählt Blablador oder Groq; `API_LOCAL_CUSTOMER=1` erzeugt Kundenantworten
+    lokal (wie „Gesprächskern“ in Streamlit), nur das Feedback geht dann an den Anbieter.
+    """
+    from core_factory import build_provider_core
+    from llm_client import selected_provider
+
+    provider = selected_provider()
+    key = provider.key_from_environment()
+    local_customer = os.environ.get("API_LOCAL_CUSTOMER", "").strip() == "1"
+    if not key and not local_customer:
+        # Ohne Key kann der Kunden-Agent nicht antworten; klare Meldung statt Fehler in Runde 1.
+        raise SessionError("MODEL_UNAVAILABLE",
+                           f"{provider.key_env} ist im Backend nicht eingerichtet.", retryable=False)
+    return build_provider_core(provider, key, scenario_id=scenario_id, live_customer=not local_customer)
+
+
+class SessionRouter:
+    """Ein Orchestrator je Fall plus Zuordnung `session_id` → Fall (siehe API.md, Sitzungsverwaltung)."""
+
+    def __init__(self, core_builder: Callable[[str], object]):
+        self._core_builder = core_builder
+        self._lock = Lock()
+        self._cores: dict[str, object] = {}
+        self._routes: dict[str, str] = {}
+
+    def core_for_scenario(self, scenario_id: str):
+        # Unbekannte Fälle nicht erst bauen; Meldung wie im Orchestrator.
+        if scenario_id not in SCENARIOS:
+            raise SessionError("VALIDATION_ERROR", "Unbekanntes Szenario.")
+        with self._lock:
+            if scenario_id not in self._cores:
+                self._cores[scenario_id] = self._core_builder(scenario_id)
+            return self._cores[scenario_id]
+
+    def remember(self, session_id: str, scenario_id: str) -> None:
+        with self._lock:
+            self._routes[session_id] = scenario_id
+
+    def forget(self, session_id: str) -> None:
+        with self._lock:
+            self._routes.pop(session_id, None)
+
+    def core_for_session(self, session_id: str):
+        with self._lock:
+            scenario_id = self._routes.get(session_id)
+            core = self._cores.get(scenario_id) if scenario_id else None
+        if core is None:
+            raise SessionError("SESSION_NOT_FOUND", "Die Übung ist nicht mehr verfügbar.")
+        return core
+
+    def call(self, session_id: str, operation: str, **fields) -> SessionView | None:
+        """Leitet genau einen Orchestrator-Aufruf weiter; verschwundene Sitzungen werden ausgetragen."""
+        core = self.core_for_session(session_id)
+        try:
+            return getattr(core, operation)(session_id, **fields)
+        except SessionError as exc:
+            if exc.code == "SESSION_NOT_FOUND":
+                self.forget(session_id)
+            raise
+
+    def routes(self) -> dict[str, str]:
+        with self._lock:
+            return dict(self._routes)
+
+    def sweep(self) -> int:
+        """Entfernt Zuordnungen, die der Orchestrator nicht mehr kennt (verlassene Sitzungen).
+
+        Nutzt `get_session`, das die Inaktivitätsfrist nicht verlängert. Während der Kernaufrufe
+        wird die Routing-Sperre nicht gehalten.
+        """
+        removed = 0
+        for session_id in self.routes():
+            try:
+                self.call(session_id, "get_session")
+            except SessionError as exc:
+                if exc.code == "SESSION_NOT_FOUND":
+                    removed += 1
+        return removed
+
+
+# --- App --------------------------------------------------------------------------------------
+
+def options() -> dict:
+    """Auswahl und Anzeigenamen aus Fall- und Bewertungsmodul (keine festen IDs im Frontend)."""
+    return {
+        "contract_version": CONTRACT_VERSION,
+        "scenarios": [{"scenario_id": scenario_id, "title": title, "critical_rule": critical_rule(scenario_id)}
+                      for scenario_id, title in scenario_options(demo_only=True).items()],
+        "difficulty_presets": dict(DIFFICULTY_LABELS),
+        "training_modes": dict(TRAINING_MODE_LABELS),
+        "dimensions": dict(DIMENSION_LABELS),
+        "criteria": dict(CRITERION_LABELS),
+        "critical_rules": {rule_id: {"label": rule["label"], "none_found": rule["none_found"]}
+                           for rule_id, rule in CRITICAL_RULES.items()},
+    }
+
+
+def _error(code: str, message: str, *, retryable: bool = False, current=None, status: int | None = None):
+    body = {"error": {"code": code, "message": message, "retryable": retryable}, "current": current}
+    return JSONResponse(body, status_code=status or STATUS_BY_CODE.get(code, 500))
+
+
+def _allowed_origins() -> list[str]:
+    raw = os.environ.get("API_ALLOWED_ORIGINS", "http://localhost:5173")
+    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+
+
+def create_app(core_builder: Callable[[str], object] = build_core_from_environment, *,
+               sweep_interval: float | None = SWEEP_INTERVAL_S) -> FastAPI:
+    """Erzeugt die App; Tests übergeben einen eigenen `core_builder` mit Testadaptern."""
+    router = SessionRouter(core_builder)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        task = None
+        if sweep_interval:
+            async def sweep_loop():
+                while True:
+                    await asyncio.sleep(sweep_interval)
+                    try:
+                        await asyncio.to_thread(router.sweep)
+                    except Exception:  # Abgleich darf die API nie stoppen.
+                        log.exception("Routing-Abgleich fehlgeschlagen")
+            task = asyncio.create_task(sweep_loop())
+        yield
+        if task:
+            task.cancel()
+
+    app = FastAPI(title="ISE Telefontraining API", version=CONTRACT_VERSION, lifespan=lifespan)
+    app.state.router = router
+    app.add_middleware(CORSMiddleware, allow_origins=_allowed_origins(),
+                       allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type"])
+
+    # Fehler immer als {"error": {code, message, retryable}, "current": SessionView|null}.
+    @app.exception_handler(SessionError)
+    async def session_error(_request: Request, exc: SessionError):
+        return _error(exc.code, exc.message, retryable=exc.retryable, current=exc.current)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(_request: Request, _exc: RequestValidationError):
+        return _error("VALIDATION_ERROR", "Die Anfrage ist unvollständig oder hat falsche Typen.")
+
+    @app.exception_handler(Exception)
+    async def internal_error(_request: Request, exc: Exception):
+        # Keine technischen Details nach außen; im Server-Log bleibt der Fehler sichtbar.
+        log.exception("Unerwarteter Fehler", exc_info=exc)
+        return _error("INTERNAL_ERROR", "Interner Fehler. Bitte später erneut versuchen.", status=500)
+
+    prefix = "/api/v03"
+
+    @app.get(f"{prefix}/options")
+    def get_options() -> dict:
+        return options()
+
+    # Synchrone Endpunkte laufen in FastAPIs Threadpool: ein langer Feedbackaufruf blockiert
+    # andere Sitzungen und GET-Abfragen nicht.
+    @app.post(f"{prefix}/sessions", status_code=201)
+    def start_session(body: StartBody) -> dict:
+        core = router.core_for_scenario(body.scenario_id)
+        view = core.start_session(**body.model_dump())
+        router.remember(view["session_id"], body.scenario_id)
+        return view
+
+    @app.get(prefix + "/sessions/{session_id}")
+    def get_session(session_id: str) -> dict:
+        return router.call(session_id, "get_session")
+
+    @app.post(prefix + "/sessions/{session_id}/turns")
+    def submit_turn(session_id: str, body: TurnBody) -> dict:
+        return router.call(session_id, "submit_turn", **body.model_dump())
+
+    @app.post(prefix + "/sessions/{session_id}/end")
+    def end_conversation(session_id: str, body: EndBody) -> dict:
+        return router.call(session_id, "end_conversation", **body.model_dump())
+
+    @app.post(prefix + "/sessions/{session_id}/feedback")
+    def request_feedback(session_id: str, body: FeedbackBody) -> dict:
+        return router.call(session_id, "request_feedback", **body.model_dump())
+
+    @app.delete(prefix + "/sessions/{session_id}", status_code=204)
+    def discard_session(session_id: str) -> Response:
+        router.call(session_id, "discard_session")
+        router.forget(session_id)
+        return Response(status_code=204)
+
+    return app
+
+
+app = create_app()

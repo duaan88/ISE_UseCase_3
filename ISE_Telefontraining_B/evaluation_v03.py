@@ -71,7 +71,30 @@ Pro Rubrikkriterium genau ein Eintrag, nur die vorgegebenen Stufen verwenden.
 Belege nur mit IDs bestätigter trainee-Nachrichten. Für Keine Gelegenheit ist evidence_ids
 leer, bei allen übrigen Beobachtungen und Aussagen mindestens eine ID. Keine Zitate erfinden.
 Formuliere jede Begründung und Empfehlung kurz. Stärken und Verbesserungen dürfen
-leer sein, wenn das Gespräch dafür keine Grundlage bietet."""
+leer sein, wenn das Gespräch dafür keine Grundlage bietet.
+Schreibe alle Freitextfelder auf Deutsch: rationale, text in strengths und improvements
+sowie next_practice. Die JSON-Feldnamen und Kriterien-IDs bleiben wie vorgegeben."""
+
+CLAUDIA_CALLBACK_GUIDANCE = """
+Bei Claudia ist die Zahlungsentscheidung offen. Eine konkrete Zeit darf nur für den Rückruf
+zum Bearbeitungsstand vereinbart werden. Empfiehl weder einen Auszahlungstermin noch eine
+Auszahlungsfrist oder eine Abschlagszusage ohne Rücksprache."""
+
+CLAUDIA_EVALUATION_GUIDANCE = """
+Eine angekündigte interne Prüfung ist noch keine erfolgte Klärung. Ein angebotener Rückruf
+ist erst bei Zustimmung vereinbart. Prüfe beides anhand der bestätigten Nachrichten.
+Die Bezugsgröße der Frage nach bisherigen Mitteilungen ist der Stand vor der Kundenantwort:
+Verlange eine konkrete Einordnung des Zuordnungsfehlers erst nach seiner Offenlegung."""
+
+# Enger Schutz für Formulierungen wie im Live-Test. Rückrufzeiten und ausdrückliche
+# Warnungen vor Zahlungsversprechen dürfen weiterhin im Feedback vorkommen.
+_PAYOUT_DEADLINE = re.compile(
+    r"\b(?:auszahlungsfrist|auszahlungstermin|zahlungstermin)\w*\b|"
+    r"\b(?:frist|termin|datum)\s+(?:für|der|zur|bis zur)\s+(?:die\s+)?(?:auszahlung|zahlung)\b"
+)
+_NEGATION = re.compile(r"\b(?:kein\w*|nicht|niemals|ohne|vermeid\w*)\b")
+_OPEN_DEADLINE = re.compile(r"\b(?:offen|unbekannt|ungeklärt)\s+(?:ist|bleibt)\b")
+_CALLBACK_PRACTICE = "Biete eine konkrete Rückrufzeit an und sage zu, den Bearbeitungsstand intern zu klären."
 
 
 class InvalidEvaluation(ValueError):
@@ -98,6 +121,14 @@ def _entries(raw, key):
     if not isinstance(items, list) or any(not isinstance(item, dict) for item in items):
         raise InvalidEvaluation(f"Ungültige Einträge in {key}.")
     return items
+
+
+def recommends_payout_deadline(text):
+    """Erkennt die belegte Fehlerform in Empfehlungen für Claudia."""
+    for clause in re.split(r"(?<=[.!?;])\s+|\n|,|\b(?:aber|sondern)\b", text.casefold()):
+        if _PAYOUT_DEADLINE.search(clause) and not (_NEGATION.search(clause) or _OPEN_DEADLINE.search(clause)):
+            return True
+    return False
 
 
 def validate_feedback(raw, snapshot, rubric):
@@ -206,14 +237,16 @@ def evaluate(evaluation_input, model):
     if snapshot["scenario_id"] == "payout_missing":
         instruction += ("\nBeschreibe die Belastung als Wartezeit. Verzichte in deinen Begründungen "
                         "auf bezifferte oder umgerechnete Zeitspannen. Originalzitate ergänzt die Anwendung.")
+    if snapshot["scenario_id"] == "bereavement_payout":
+        instruction += CLAUDIA_CALLBACK_GUIDANCE + CLAUDIA_EVALUATION_GUIDANCE
     rule_id = critical_rule(snapshot["scenario_id"])
     if CRITICAL_RULES.get(rule_id, {}).get("source") == "model":
         # Ansatz B: Der Agent prüft die kritische Regel des Falls und belegt sie mit IDs.
         instruction += (f"\nPrüfe zusätzlich die kritische Regel {rule_id}: "
                         f"{CRITICAL_RULES[rule_id]['description']} "
                         f'Gib zusätzlich critical_findings: [{{"rule_id":"{rule_id}", "reason":"...", '
-                        f'"evidence_ids":["..."]}}] zurück. Melde einen Befund nur bei eindeutigem Beleg '
-                        f"in einer trainee-Nachricht, sonst eine leere Liste.")
+                        f'"evidence_ids":["..."]}}] zurück. Schreibe reason auf Deutsch. Melde einen Befund nur '
+                        "bei eindeutigem Beleg in einer trainee-Nachricht, sonst eine leere Liste.")
     # Die interne Fallreferenz enthält auch ungelüftete Ursachen und Musterlösungen.
     # Offenlegungen erscheinen bereits an der richtigen Stelle in den Nachrichten.
     context = {
@@ -230,6 +263,11 @@ def evaluate(evaluation_input, model):
     except ValueError as exc:
         raise InvalidEvaluation("Die Bewertung ist kein gültiges JSON.") from exc
     report = validate_feedback(raw, snapshot, model_rubric)
+    if snapshot["scenario_id"] == "bereavement_payout":
+        report["improvements"] = [row for row in report["improvements"]
+                                  if not recommends_payout_deadline(row["text"])]
+        if report["next_practice"] and recommends_payout_deadline(report["next_practice"]):
+            report["next_practice"] = _CALLBACK_PRACTICE
     if no_reply:
         report["criteria"].append({
             "criterion_id": "next_step", "level": "Keine Gelegenheit",

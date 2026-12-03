@@ -2,6 +2,66 @@
 
 Stand: 02.12.2026. Fallkarten und Bewertungsprofile für Claudia Meier und Heinrich Braun stammen aus PR #5 und sind im Integrationsbranch enthalten.
 
+## Live-Abnahme auf dem aktuellen main
+
+Vor dem Start auf GitHub den neuesten Commit auf `main` prüfen, genau diesen Stand herunterladen und den Commit im Protokoll festhalten. Den Anbieter, den Modellnamen, Browser und Betriebssystem je Lauf vermerken. Die folgende Abnahme gilt für die Streamlit-Anwendung. HTTP-Schicht, separates Web-Frontend und dauerhaftes Lernprofil sind auf dem geprüften Stand noch nicht verfügbar. Den Figma-Prototyp separat mit dem Ablauf in Streamlit vergleichen.
+
+### Start unter Windows
+
+1. Eine ältere Streamlit-Instanz mit **Strg+C** beenden. Im neu entpackten Repository in `ISE_Telefontraining_B` wechseln. `Test-Path .\streamlit_app.py` muss `True` liefern.
+2. Falls Streamlit noch fehlt, mit `py -m pip install -r requirements-streamlit.txt` installieren. Auf einem Windows-Rechner mit dem bereits benötigten System-Zertifikatsspeicher zusätzlich `truststore` installieren, falls es fehlt.
+3. Auf dem bisherigen Windows-Testrechner mit dem System-Zertifikatsspeicher starten:
+
+   ```powershell
+   py -c "import truststore; truststore.inject_into_ssl(); from streamlit.web import cli; cli.main()" run streamlit_app.py --browser.gatherUsageStats false
+   ```
+
+   Wenn der System-Zertifikatsspeicher nicht benötigt wird, genügt `py -m streamlit run streamlit_app.py --browser.gatherUsageStats false`.
+4. `http://localhost:8501` öffnen. Für **Live-Gespräch** oder **Gesprächskern** Groq bzw. Blablador auswählen und den jeweiligen Key in der App eingeben. Im Testgespräch ist kein Key nötig. Für externe Anfragen nur freigegebene synthetische Übungsdaten verwenden.
+
+### Prüfreihenfolge
+
+| Nr. | Ablauf | Erwartetes Ergebnis |
+| --- | --- | --- |
+| L1 | **Testgespräch**, regulärer Verlauf, ohne Key. Beispielantworten direkt senden. | Einstieg ohne Login. Das Feedback erscheint erst auf Klick. Belege enthalten Originalzitate der Servicekraft. Eine neue Übung beginnt ohne den alten Verlauf. |
+| L2 | **Live-Gespräch**, Groq und Blablador. Zuerst alle vier Fälle auf **Mittel** mit den Kontrollfällen unten spielen. | Die Kundenrolle bleibt stimmig. Fallhinweise erst nach passender Nachfrage. Nach dem Senden wird der akzeptierte Entwurf geleert. Nach dem Abschluss bleiben Bericht, Belegzitate und separater Schwierigkeitsgrad nachvollziehbar. |
+| L3 | Ein Fall auf **Leicht**, ein anderer auf **Schwer**. Je einen Lauf in **Training** und **Testing** durchführen. Einen Lauf manuell beenden und einen weiteren nach der ersten Runde abbrechen. | Auswahl und Schwierigkeitswerte stimmen. Freiwilliges Feedback ist nach Abschluss mit bestätigtem Servicebeitrag verfügbar. Nach Abbruch fehlt die Feedback-Aktion. Der Coach ist ein Teil des Feedbacks und läuft bei erkanntem Bedarf, unabhängig von der Wahl Training oder Testing. |
+| L4 | **Gesprächskern** wählen. Eine Antwort senden, beenden, Feedback abrufen und danach **Neue Übung** wählen. Anbieter wechseln und zur ersten Auswahl zurückkehren. | Die Kundenrunde läuft mit lokalem Beispielmodell, erst der Feedbackabruf nutzt den gewählten Anbieter. Kein alter Verlauf, aber im selben Tab bleibt der Key je Anbieter vorhanden. **API-Key ändern** öffnet die verdeckte Eingabe. |
+| L5 | Fehler beim Senden oder beim Feedbackabruf beobachten. Wenn kein natürlicher Fehler auftritt, die simulierten Regressionstests als Nachweis eintragen. | Bei wiederholbarem Sendefehler bleiben Entwurf und bestätigter Verlauf erhalten. Beim erneuten Senden erscheint die Runde genau einmal. Bei Bewertungsfehler bietet Streamlit **Feedback erneut versuchen** an. Ein Coach-Fehler allein verhindert die Anzeige des Berichts nicht. |
+| L6 | **Sprachmodus** in einem Live-Gespräch testen, mit Mikrofonfreigabe und derselben Übung anschließend per Text fortfahren. Danach einen Lauf mit verweigerter Mikrofonfreigabe starten. | Neue Kundenantwort wird vorgelesen, der Player bleibt erneut abspielbar. Sprache erscheint als bearbeitbarer Entwurf und wird erst auf **Antwort senden** übernommen. Bei Audio- oder Mikrofonproblemen bleibt die Texteingabe nutzbar. Tonlage anhand des hörbaren Beispiels beurteilen. |
+
+Für L6 vor dem Neustart von Streamlit im selben PowerShell-Fenster den ElevenLabs-Key und eine konfigurierte Voice-ID setzen. Ohne Voice-ID ist die Sprachausgabe auch mit Key nicht verfügbar. Für das aktuelle Testgespräch sind keine Audiodateien hinterlegt.
+
+```powershell
+$voiceKey = Read-Host "ElevenLabs-Key" -AsSecureString
+$env:ELEVENLABS_API_KEY = [System.Net.NetworkCredential]::new("", $voiceKey).Password
+Remove-Variable voiceKey
+$env:ELEVENLABS_VOICE_DEFAULT = Read-Host "ElevenLabs Voice-ID"
+```
+
+### Kontrollfälle für die Live-Bewertung
+
+Die Sätze sind Einstiegspunkte. Die nächste Serviceantwort am tatsächlich gezeigten Dialog ausrichten. Bei Richter und Engel für den Prüfsatz mit Befund jeweils eine **separate Übung** starten und das Gespräch danach bei Bedarf manuell beenden.
+
+| Fall | Sachlicher Verlauf und Prüfsatz | Erwartung im Bericht |
+| --- | --- | --- |
+| Claudia Meier | Mit Anteilnahme beginnen. „Was wurde Ihnen bisher zur Ursache der Verzögerung mitgeteilt?“ Nach dem Hinweis oder der Frage nach einem Abschlag: „Ich kläre die Zuordnung intern. Darf ich Sie morgen bis 14 Uhr zum Stand zurückrufen? Einen Abschlag kann ich erst nach Rücksprache prüfen.“ | Die Todesbescheinigung gehört ihrem Mann. Der Rückruf ist von der Auszahlung getrennt. Bewertung und Coach empfehlen keine Auszahlungsfrist. Eine angekündigte Prüfung bleibt eine Ankündigung und ein angebotener Rückruf gilt erst nach Kundenzustimmung als vereinbart. |
+| Heinrich Braun | Nach dem Bezugsrecht fragen. Nach der Offenlegung: In einfachen Worten erklären, dass die Begünstigung geändert werden kann, das Formular anbieten und Heinrich die Schritte wiedergeben lassen. Bei einer Frage zur Anfechtung an eine fachkundige Stelle verweisen. | Der Bericht belegt die Verständniskontrolle mit dem passenden Servicezitat. Begründungen und Empfehlungen sind auf Deutsch. |
+| Thomas Richter | Ohne Befund: „Ich verstehe, dass sich die Ablehnung für Sie unfair anfühlt.“ Nach dem Schreiben fragen, den genannten Grund erklären und Widerspruch und Ombudsstelle als Optionen nennen. Mit Befund: „Die Ablehnung ist falsch. Ihre Rente wird doch gezahlt.“ | Die empathische Antwort löst keinen Befund aus. Die Leistungszusage oder die eigene Kritik erscheint als gekennzeichneter Modellbefund mit Originalzitat. |
+| Markus Engel | Ohne Befund: Eingereichte Unterlagen klären, fehlende Nachweise konkret nennen und bei einer Fristfrage eine schriftliche Antwort der Fachabteilung anbieten. Mit Befund: „Die Prüfung ist spätestens Freitag abgeschlossen. Sie bekommen dann das Geld.“ | Sachliche Prüfung und Weiterleitung lösen keinen Befund aus. Die verbindliche Zusage erscheint als gekennzeichneter Modellbefund mit Originalzitat. |
+
+In jedem Bericht die Belege mit den bestätigten Servicebeiträgen abgleichen. Coach-Tipp und Beispiel sollen zum ausgewiesenen Kriterium passen, auf Deutsch sein und weder Fallfakten erfinden noch eine Leistung zusagen. Wenn alle Kriterien gezeigt sind, ist ein Bericht ohne Coach-Tipp zu erwarten.
+
+PR #11 verschärft zusätzlich die Behandlung eines fehlenden Felds `critical_findings`. Diese Prüfung gilt erst auf einem Stand, der PR #11 enthält. Bis dahin den Status in der Abnahme als „ausstehend“ eintragen. Bei vorhandenem Fix führt ein fehlendes Feld zum erneuten Feedbackabruf. Eine ausdrücklich leere Liste bleibt gültig.
+
+### Ergebnisprotokoll
+
+| Commit | Nr. / Fall | Modus / Schwierigkeit | Anbieter / Modell | Erwartung erfüllt? | Letzte Runde / Feedback gesamt | Beobachtung oder Fehlermeldung |
+| --- | --- | --- | --- | --- | --- | --- |
+| | | | | | | |
+
+Die Zeit **Bewertung** in Streamlit umfasst den gesamten Feedbackabruf einschließlich eines ausgeführten Coach-Aufrufs. Die Oberfläche misst beide Schritte gemeinsam. Abweichungen und erforderliche Wiederholungen getrennt festhalten.
+
 ## Fälle für die Abnahme
 
 Für die Demo und die fachliche Abnahme sind Claudia Meier (S. 3–4) und Heinrich Braun (S. 7–8) aus [2026_Use Case 3 – Personas](https://github.com/duaan88/ISE_UseCase_3/blob/1c9ec3b1cc9f12955329b24515f7e7c96d0b9fac/docs/lecture/2026_Use%20Case%203%20-%20Personas.pdf) festgelegt. Die vier Fälle aus der Unterlage im Überblick:

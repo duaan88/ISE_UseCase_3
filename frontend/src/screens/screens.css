@@ -1,0 +1,106 @@
+/* Layout der Screens – Maße aus Figma v6 (Inhalt ab x=210, Breite 1128, Karten Radius 24). */
+
+.inhalt {
+  /* Figma: Inhalt ab x = 210, rechts 102 px Rand; füllt die Breite flüssig aus. */
+  margin: 0 102px 0 210px; padding: 40px 8px 24px;
+  display: flex; flex-direction: column; gap: 24px;
+}
+@media (max-width: 825px) /* = 1100 Design-px bei Mindestskalierung 0,75 */ { .inhalt { margin-left: 136px; margin-right: 24px; } }
+
+.kopf { display: flex; flex-direction: column; gap: 4px; }
+.kopf--briefing { gap: 10px; }
+.titel { font-size: 30px; font-weight: 700; letter-spacing: -0.3px; }
+.untertitel { font-size: 14px; color: var(--text-2); }
+.hinweis { font-size: 14px; color: var(--text-2); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.zurueck { align-self: flex-start; margin: -16px 0 -4px; }
+
+.fehlerkarte {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 16px 20px; border-radius: 18px; background: #fff3f3; border: 1px solid #f3c7c8;
+  font-size: 14px; line-height: 21px;
+}
+.fehlerkarte--klein { flex-direction: column; align-items: stretch; padding: 12px 14px; }
+
+/* Filterleiste + Dropdown Schwierigkeit */
+.filterleiste { display: flex; justify-content: flex-end; }
+.dropdown { position: relative; }
+.dropdown__knopf {
+  display: flex; align-items: center; gap: 8px; padding: 9px 12px 9px 14px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75); border: 1px solid var(--linie); cursor: pointer; font-size: 13px;
+}
+.dropdown__label { color: var(--text-2); }
+.dropdown__wert { font-weight: 600; }
+.dropdown__liste {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; min-width: 180px;
+  margin: 0; padding: 6px; list-style: none; border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96); border: 1px solid var(--linie); box-shadow: var(--schatten-panel);
+}
+.dropdown__liste button {
+  width: 100%; text-align: left; padding: 9px 12px; border: 0; border-radius: 10px;
+  background: transparent; font-size: 13px; cursor: pointer;
+}
+.dropdown__liste button:hover, .dropdown__liste [aria-selected='true'] button { background: var(--blau-08); }
+.dropdown__liste [aria-selected='true'] button { color: var(--blau); font-weight: 600; }
+
+/* Raster der Fallkarten: 2 Spalten, Abstand 20 */
+.raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.fallkarte {
+  display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 18px; text-align: left;
+  background: var(--glas); border: 1px solid var(--glas-kante); border-radius: 24px;
+  backdrop-filter: blur(16px); box-shadow: var(--schatten-panel); cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.fallkarte:hover { transform: translateY(-2px); box-shadow: 0 16px 28px rgba(27, 42, 74, 0.12); }
+.fallkarte__bild { position: relative; height: 150px; border-radius: 18px; overflow: hidden; }
+.fallkarte__bild img {
+  position: absolute; left: calc(50% + 1px); bottom: -22px; width: 176px; height: 176px;
+  transform: translateX(-50%); object-fit: cover;
+}
+.fallkarte__titel { font-size: 16px; font-weight: 600; line-height: 22px; }
+
+/* Briefing */
+.spalten { display: flex; gap: 20px; align-items: flex-start; }
+.auftrag { flex: 1; display: flex; flex-direction: column; gap: 20px; padding: 26px 28px; }
+.auftrag__kopf { display: flex; gap: 16px; align-items: center; }
+.auftrag__icon {
+  width: 56px; height: 56px; flex-shrink: 0; border-radius: 18px; background: var(--blau);
+  display: flex; align-items: center; justify-content: center;
+}
+.auftrag__titel { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+.auftrag__text { font-size: 14px; line-height: 21px; color: var(--text-2); }
+.leitfaden { display: flex; flex-direction: column; gap: 10px; }
+.leitfaden__titel { font-size: 15px; font-weight: 600; }
+.leitfaden__schritte {
+  margin: 0; padding: 0; list-style: none;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px;
+}
+.schritt {
+  display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px 10px 10px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.6); border: 1px solid var(--linie-06);
+}
+.schritt__nr {
+  width: 24px; height: 24px; flex-shrink: 0; border-radius: 999px; background: var(--blau-10);
+  color: var(--blau); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+.schritt strong { display: block; font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.schritt small { display: block; font-size: 12px; line-height: 16px; color: var(--text-2); }
+
+.einrichten { width: 380px; flex-shrink: 0; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.einrichten__titel { font-size: 18px; font-weight: 600; }
+.einrichten__hinweis { font-size: 12px; color: var(--text-2); }
+.modi { display: flex; flex-direction: column; gap: 14px; }
+.modus {
+  display: flex; align-items: center; gap: 12px; padding: 14px; text-align: left; cursor: pointer;
+  border-radius: 18px; background: var(--glas-stark); border: 1px solid var(--glas-kante);
+  box-shadow: var(--schatten-element); backdrop-filter: blur(10px);
+}
+.modus--aktiv { background: var(--blau-hell); border: 2px solid var(--blau); padding: 13px; }
+.modus__icon {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; background: var(--blau-kachel);
+  display: flex; align-items: center; justify-content: center;
+}
+.modus--aktiv .modus__icon { background: var(--blau); }
+.modus__text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.modus__text strong { font-size: 15px; font-weight: 600; }
+.modus__text small { font-size: 12px; color: var(--text-2); }

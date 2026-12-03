@@ -1,0 +1,141 @@
+/* Auswertung (Figma 19) und Ladekarte (Figma 18). Weiße Karten Radius 24, Kriterienzeile mit
+   190-px-Label und fünf Balken 32×5, Akkordeons Radius 16 mit 40-px-Icon-Kachel. */
+
+/* Ladekarte */
+.laden { min-height: var(--vh); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.ladekarte {
+  width: min(520px, 100%); display: flex; flex-direction: column; align-items: center; gap: 16px;
+  padding: 36px 36px 32px; border-radius: 36px; text-align: center;
+  background: var(--glas-stark); border: 1px solid var(--glas-kante);
+  backdrop-filter: blur(24px); box-shadow: 0 24px 64px rgba(11, 26, 51, 0.18);
+}
+.ladekarte__ring { position: relative; width: 104px; height: 104px; }
+.ladekarte__ring > img { position: absolute; }
+.ladekarte__icon { left: 34px; top: 34px; }
+.ladekarte__drehen { animation: drehen 1.4s linear infinite; }
+.ladekarte__titel { font-size: 24px; font-weight: 700; }
+.ladekarte__text { font-size: 14px; line-height: 21px; color: var(--text-2); max-width: 440px; }
+.ladekarte__schritte {
+  width: 100%; margin: 0; padding: 18px 20px; list-style: none; border-radius: 20px;
+  background: rgba(255, 255, 255, 0.6); display: flex; flex-direction: column; gap: 12px; text-align: left;
+}
+.ladekarte__schritte li { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; }
+.ladekarte__schritte li.aktiv { font-weight: 600; }
+.haken {
+  width: 22px; height: 22px; flex-shrink: 0; border-radius: 11px; background: #3daa6a;
+  display: flex; align-items: center; justify-content: center;
+}
+.ladekarte__dauer { font-size: 13px; font-weight: 500; color: var(--text-2); }
+
+/* Auswertung */
+/* Volle Fensterhöhe; Kriterien und Weiterlernen scrollen intern (Figma 19). */
+.auswertung { height: var(--vh); min-height: 640px; padding: 20px 28px; display: flex; flex-direction: column; gap: 16px; }
+.auswertung > :not(.auswertung__spalten) { flex-shrink: 0; }
+.auswertung__kopf, .zusammenfassung, .karte {
+  background: #fff; box-shadow: 0 8px 28px rgba(23, 33, 59, 0.06);
+}
+.auswertung__kopf { display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-radius: 20px; }
+.auswertung__trenner { width: 1px; height: 32px; background: rgba(22, 33, 58, 0.12); }
+.auswertung__titel { font-size: 17px; font-weight: 700; }
+.auswertung__sub { font-size: 13px; color: var(--text-2); }
+
+.zusammenfassung { display: flex; gap: 32px; align-items: center; padding: 24px 32px; border-radius: 24px; }
+.zusammenfassung__symbol {
+  width: 76px; height: 76px; flex-shrink: 0; border-radius: 999px; background: rgba(30, 123, 69, 0.12);
+  display: flex; align-items: center; justify-content: center;
+}
+.zusammenfassung__text { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.zusammenfassung__text h2 { font-size: 30px; font-weight: 700; }
+.zusammenfassung__text > p { font-size: 15px; line-height: 22px; color: var(--text-2); }
+.zusammenfassung .chip { font-size: 13px; font-weight: 600; padding: 5px 12px; }
+.schwierigkeit { font-size: 13px; color: var(--text-2); }
+.schwierigkeit summary { cursor: pointer; font-weight: 500; }
+.schwierigkeit ul { margin: 6px 0 0; padding-left: 18px; }
+
+.kritisch {
+  display: flex; flex-direction: column; gap: 10px; padding: 18px 24px; border-radius: 20px;
+  background: #fff3f3; border: 1px solid #f3c7c8;
+}
+.kritisch h2 { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; color: #b42318; }
+.kritisch__hinweis { font-size: 12px; color: var(--text-2); }
+.kritisch--keine {
+  flex-direction: row; align-items: center; gap: 8px; padding: 12px 20px; font-size: 14px;
+  background: rgba(30, 123, 69, 0.08); border-color: rgba(30, 123, 69, 0.2);
+}
+
+.auswertung__spalten { flex: 1; min-height: 0; display: flex; gap: 20px; align-items: stretch; }
+.karte { border-radius: 24px; padding: 24px 28px 16px; overflow-y: auto; }
+.karte__kopf { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; }
+.karte__kopf h2, .karte__titel { font-size: 19px; font-weight: 700; }
+.karte__kopf span { font-size: 13px; color: var(--text-2); }
+.kriterien { flex: 1; min-width: 0; }
+.weiterlernen { width: 500px; flex-shrink: 0; padding: 24px; display: flex; flex-direction: column; gap: 10px; }
+
+.kriterium { border-top: 1px solid var(--linie); padding: 12px 0; display: flex; flex-direction: column; gap: 10px; }
+.kriterium--statisch { flex-direction: row; align-items: center; gap: 16px; }
+.kriterium__kopf {
+  display: flex; align-items: center; gap: 16px; width: 100%; padding: 0; border: 0; background: none;
+  cursor: pointer; text-align: left;
+}
+.kriterium__label { width: 190px; flex-shrink: 0; font-size: 15px; font-weight: 600; }
+.balken { display: flex; gap: 6px; flex: 1; }
+.balken i { width: 32px; height: 5px; border-radius: 3px; background: rgba(22, 33, 58, 0.1); }
+.balken i.voll--gruen, .balken i.voll--blau { background: var(--blau); }
+.balken i.voll--gelb { background: #d9a53a; }
+.kriterium__stufe { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.kriterium__stufe--gruen { color: var(--gruen); }
+.kriterium__stufe--blau { color: var(--blau); }
+.kriterium__stufe--gelb { color: #8a5a00; }
+.kriterium__stufe--grau { color: var(--text-2); font-weight: 500; }
+
+.zitatbox { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-radius: 12px; }
+.zitatbox--gruen { background: rgba(30, 123, 69, 0.12); }
+.zitatbox--blau { background: rgba(0, 55, 129, 0.06); }
+.zitatbox--gelb { background: rgba(217, 165, 58, 0.12); }
+.zitatbox--grau { background: rgba(22, 33, 58, 0.05); }
+.zitatbox__begruendung { font-size: 14px; line-height: 20px; }
+
+.belege { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.belege q { display: block; font-size: 14px; line-height: 20px; font-weight: 500; quotes: '„' '“'; }
+.belege__meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.runde { padding: 2px 8px; border-radius: 6px; background: #fff; font-size: 11px; font-weight: 600; }
+.belege__id { font-size: 11px; color: var(--text-2); }
+
+.befund { display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; }
+.befund + .befund { border-top: 1px solid var(--linie); padding-top: 10px; }
+.befund__label { font-size: 12px; font-weight: 600; color: var(--text-2); }
+
+.akkordeon { padding: 14px 16px; border-radius: 16px; border: 1px solid var(--linie); background: #fff; }
+.akkordeon--offen { border-color: rgba(22, 33, 58, 0.14); }
+.akkordeon__kopf {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 0; border: 0; background: none;
+  cursor: pointer; text-align: left;
+}
+.akkordeon__kachel {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: 10px; background: rgba(0, 55, 129, 0.07);
+  display: flex; align-items: center; justify-content: center;
+}
+.akkordeon__text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.akkordeon__text strong { font-size: 15px; font-weight: 600; }
+.akkordeon__text small { font-size: 13px; color: var(--text-2); }
+.akkordeon__zahl { padding: 2px 8px; border-radius: 999px; background: rgba(22, 33, 58, 0.07); font-size: 12px; font-weight: 600; }
+.akkordeon__inhalt {
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linie);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.tipp { font-size: 14px; line-height: 20px; }
+.beispiel { padding: 10px 14px; border-radius: 12px; background: var(--blau); color: #fff; font-size: 14px; line-height: 20px; font-weight: 500; }
+
+.transkript { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 19px; }
+.transkript li { padding: 6px 10px; border-radius: 10px; }
+.transkript li.markiert { background: rgba(217, 165, 58, 0.14); }
+.transkript__wer { display: block; font-size: 11px; font-weight: 600; color: var(--text-2); }
+
+.fusszeile { display: flex; align-items: center; gap: 12px; }
+.fusszeile p { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+
+@media (max-width: 825px) /* = 1100 Design-px bei Mindestskalierung 0,75 */ {
+  .auswertung { height: auto; }
+  .auswertung__spalten { flex-direction: column; }
+  .weiterlernen { width: 100%; }
+}

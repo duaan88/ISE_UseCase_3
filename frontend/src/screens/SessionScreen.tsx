@@ -1,0 +1,434 @@
+// Screen „Gespräch“: Training (Figma 13, 278:3488) und Testing/Simulation (Figma 14, 278:3154),
+// Beenden-Dialog (Figma 17/17b), „hat aufgelegt“ bei Eskalation (Figma 17c, 281:3802),
+// Fehlerdialog (Figma 15, 278:3341) und Abschlusskarte. Alle Zustände (status, end_reason, feedback_status) kommen aus der SessionView;
+// die Oberfläche entscheidet nur, wie sie angezeigt werden.
+// Sprachmodus Stufe 1 (src/voice): Mikrofon füllt das Textfeld (W9, Figma 13/13c), Kundenantworten
+// werden auf Wunsch vorgelesen; Zustände „hört zu“, „denkt nach“, „spricht“. Text bleibt immer möglich.
+// Nicht umgesetzt (Gruppe C): Leitfaden-Leiste, Personenakte, Stimmungs-Badge, Pause, Moduswechsel.
+
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import atemKreis from '../assets/figma/atem-kreis.svg'
+import glow from '../assets/figma/buehne-glow.svg'
+import farbfleck1 from '../assets/figma/farbfleck-sim-1.svg'
+import farbfleck2 from '../assets/figma/farbfleck-sim-2.svg'
+import farbfleck3 from '../assets/figma/farbfleck-sim-3.svg'
+import dotRed from '../assets/figma/dot-red.svg'
+import iconCaptionsBlue from '../assets/figma/icon-captions-blue.svg'
+import iconHeadphones from '../assets/figma/icon-headphones.svg'
+import iconMicRed from '../assets/figma/icon-mic-red.svg'
+import iconMic from '../assets/figma/icon-mic.svg'
+import iconPhoneOffRed28 from '../assets/figma/icon-phone-off-red-28.svg'
+import iconPhoneOffRed from '../assets/figma/icon-phone-off-red.svg'
+import iconPhoneOff from '../assets/figma/icon-phone-off.svg'
+import iconRefreshWhite from '../assets/figma/icon-refresh-white.svg'
+import iconSparklesWhite from '../assets/figma/icon-sparkles-white.svg'
+import logo from '../assets/figma/logo-allianz.svg'
+import mitarbeiter from '../assets/figma/person-mitarbeiter-leer.png'
+import type { Message, SessionView } from '../api/types'
+import { END_REASON_TEXT, formatDuration } from '../format'
+import { Button, Dialog } from '../components/ui'
+import { personaFor, type Persona } from '../personas'
+import type { Training } from '../state/useTraining'
+import { useVoice, type MicState } from '../voice/useVoice'
+import { FeedbackLoading, FeedbackScreen } from './FeedbackScreen'
+import './session.css'
+
+/** Sekunden bis zum einzigen automatischen Neuversuch nach einem Modellfehler (W6). */
+const AUTO_RETRY_SECONDS = 10
+
+export function SessionScreen({ t }: { t: Training }) {
+  const view = t.view
+  // Sitzung nicht mehr vorhanden (abgelaufen oder Server neu gestartet): nur noch „Neue Übung“.
+  if (!view) {
+    return (
+      <Dialog open title="Übung nicht mehr verfügbar" image={mitarbeiter}
+        actions={<Button onClick={() => void t.newExercise()}>Neue Übung</Button>}>
+        {t.error?.message ?? 'Die Sitzung wurde nicht gefunden.'} Gespräche werden nach 30 Minuten ohne Aktion gelöscht.
+      </Dialog>
+    )
+  }
+  if (view.status !== 'active' && view.feedback_status === 'ready' && view.feedback) {
+    return <FeedbackScreen t={t} view={view} feedback={view.feedback} />
+  }
+  if (view.status !== 'active' && (t.busy === 'feedback' || view.feedback_status === 'running')) {
+    return <FeedbackLoading view={view} />
+  }
+  return <Conversation t={t} view={view} />
+}
+
+function Conversation({ t, view }: { t: Training; view: SessionView }) {
+  const options = t.options
+  const persona = personaFor(view.scenario_id)
+  const title = options?.scenarios.find((s) => s.scenario_id === view.scenario_id)?.title ?? view.scenario_id
+  const active = view.status === 'active'
+  const thinking = t.busy === 'turn'
+  const lastCustomer = [...view.messages].reverse().find((m) => m.role === 'customer')
+  const [draft, setDraft] = useState('')
+  const [endOpen, setEndOpen] = useState(false)
+  // 17c: Hinweis „hat aufgelegt“ einmal zeigen, danach Abschlusskarte.
+  const [hungUpSeen, setHungUpSeen] = useState(false)
+  const simulation = view.training_mode === 'testing'
+  // Sprachmodus: Erkannter Text wird an den Textstand vor der Aufnahme angehängt (W9).
+  const micBase = useRef('')
+  const onTranscript = useCallback((text: string) => {
+    setDraft(micBase.current ? `${micBase.current} ${text}` : text)
+  }, [])
+  const voice = useVoice({ messages: view.messages, rolle: persona?.rolle ?? null, speakByDefault: simulation, onTranscript })
+  const listening = voice.mic === 'listening'
+  // Version, für die der automatische Neuversuch schon lief (W6: genau einer je Runde).
+  const [autoRetriedAt, setAutoRetriedAt] = useState<number | null>(null)
+  const now = useNow(active)
+  const elapsed = (t.endedAt ?? now) - (t.startedAt ?? now)
+
+  const turnError = t.error?.operation === 'turn' ? t.error : null
+  const validation = turnError?.code === 'VALIDATION_ERROR' ? turnError : null
+  const modelError = turnError && turnError.code !== 'VALIDATION_ERROR' && active
+    && !['VERSION_CONFLICT', 'INVALID_STATE'].includes(turnError.code) ? turnError : null
+  const toast = t.error && ['VERSION_CONFLICT', 'INVALID_STATE'].includes(t.error.code) ? t.error : null
+  const endError = t.error?.operation === 'end' && !toast ? t.error : null
+
+  async function send(e?: FormEvent) {
+    e?.preventDefault()
+    const text = draft.trim()
+    if (!text || thinking || !active) return
+    voice.stopListening()
+    if (await t.sendTurn(text)) setDraft('')
+  }
+
+  function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
+    // Enter sendet, Umschalt+Enter macht einen Zeilenumbruch.
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() }
+  }
+
+  return (
+    <div className={`gespraech${simulation ? ' gespraech--simulation' : ''}`}>
+      {simulation && <SimulationBackdrop />}
+      <header className="leiste">
+        <div className="leiste__links">
+          <img src={logo} alt="Allianz" width={93.5385} height={24} />
+          <span className="leiste__trenner" />
+          <div>
+            <p className="leiste__titel">Anruf{persona ? `: ${persona.name}` : ''}</p>
+            <p className="leiste__sub">{title} · fiktiver Fall</p>
+          </div>
+        </div>
+        <div className="modusanzeige" aria-label="Modus">
+          {(['training', 'testing'] as const).map((mode) => (
+            <span key={mode} className={`modusanzeige__teil${view.training_mode === mode ? ' modusanzeige__teil--aktiv' : ''}`}>
+              <img src={mode === 'training' ? iconCaptionsBlue : iconHeadphones} alt="" width={18} height={18} />
+              {options?.training_modes[mode] ?? mode}
+            </span>
+          ))}
+        </div>
+        <div className="leiste__rechts">
+          {voice.canSpeak && (
+            <button type="button" className={`vorlesen${voice.speakOn ? ' vorlesen--an' : ''}`} aria-pressed={voice.speakOn}
+              onClick={voice.toggleSpeak} title="Kundenantworten mit der Browser-Stimme vorlesen">
+              Vorlesen {voice.speakOn ? 'an' : 'aus'}
+            </button>
+          )}
+          <span className="timer" aria-label="Gesprächsdauer">
+            {active && <img src={dotRed} alt="" width={8} height={8} />}
+            {formatDuration(elapsed)}
+          </span>
+        </div>
+      </header>
+
+      {simulation ? (
+        <SimulationStage persona={persona} lastCustomer={lastCustomer?.text ?? null} thinking={thinking}
+          speaking={voice.speaking} listening={listening} />
+      ) : (
+      <div className="gespraech__mitte">
+        <section className="buehne" style={{ background: persona?.color ?? '#e1e5ef' }} aria-label="Kunde">
+          <img className="buehne__glow" src={glow} alt="" width={412} height={412} />
+          {persona && <img className="buehne__person" src={persona.image} alt={persona.name} />}
+          <VoiceBadge thinking={thinking} speaking={voice.speaking} listening={listening} name={persona?.anrede ?? 'Kunde'} />
+          <div className="untertitel-karte">
+            <p className="untertitel-karte__label">Untertitel</p>
+            <p className="untertitel-karte__text">{lastCustomer ? `„${lastCustomer.text}“` : '…'}</p>
+          </div>
+        </section>
+
+        <aside className="verlauf" aria-label="Gesprächsverlauf">
+          <h2 className="verlauf__titel">Gesprächsverlauf</h2>
+          {options && (
+            <details className="verlauf__schwierigkeit">
+              <summary>Szenarioschwierigkeit · {options.difficulty_presets[view.difficulty.preset] ?? view.difficulty.preset}</summary>
+              <ul>
+                {Object.entries(options.dimensions).map(([key, label]) => (
+                  <li key={key}>{label} · {String(view.difficulty[key as keyof typeof view.difficulty])} von 3</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {view.training_mode === 'training'
+            ? <History messages={view.messages} pending={thinking ? draft.trim() : null} />
+            : null}
+        </aside>
+      </div>
+      )}
+
+      {active ? (
+        <form className="steuerung" onSubmit={(e) => void send(e)}>
+          <MicButton state={voice.mic} disabled={thinking}
+            onClick={() => { if (voice.mic === 'idle') micBase.current = draft.trim(); voice.toggleMic() }} />
+          <div className="steuerung__feld">
+            <label htmlFor="antwort" className="sr-only">Deine Antwort</label>
+            <textarea id="antwort" rows={2} value={draft} placeholder="Deine Antwort an die Kundin bzw. den Kunden …"
+              disabled={thinking} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey}
+              aria-invalid={validation ? true : undefined} aria-describedby={validation ? 'antwort-fehler' : undefined} />
+            {validation && <p id="antwort-fehler" className="steuerung__fehler" role="alert">{validation.message}</p>}
+          </div>
+          <Button type="submit" disabled={thinking || !draft.trim()}>{thinking ? 'Wird gesendet …' : 'Senden'}</Button>
+          <button type="button" className="rundknopf" onClick={() => setEndOpen(true)} disabled={t.busy !== null}>
+            <span className="rundknopf__kreis"><img src={iconPhoneOff} alt="" width={20.8} height={20.8} /></span>
+            <span className="rundknopf__label">Beenden</span>
+          </button>
+        </form>
+      ) : (
+        <ClosingCard t={t} view={view} elapsed={elapsed} />
+      )}
+
+      <Dialog open={voice.privacyOpen} title="Spracheingabe" onClose={voice.cancelPrivacy} actions={<>
+        <Button onClick={voice.acceptPrivacy}>Verstanden, Aufnahme starten</Button>
+        <Button variant="text" onClick={voice.cancelPrivacy}>Lieber tippen</Button>
+      </>}>
+        Die Spracherkennung übernimmt dein Browser. Chrome und Edge senden die Aufnahme dafür an Google
+        bzw. Microsoft; das Training speichert sie nicht. Bitte nur fiktive Angaben sprechen. Der erkannte
+        Text landet im Antwortfeld – du kannst ihn vor dem Senden prüfen.
+      </Dialog>
+
+      <EndDialog open={endOpen && active} busy={t.busy === 'end'} error={endError?.message ?? null}
+        elapsed={formatDuration(elapsed)} persona={persona}
+        onFeedback={async () => { await t.finish(true); setEndOpen(false) }}
+        onNoFeedback={async () => { await t.finish(false); setEndOpen(false) }}
+        onAbort={async () => { await t.abort(); setEndOpen(false) }}
+        onContinue={() => { setEndOpen(false); t.dismissError() }} />
+
+      <HungUpDialog open={view.end_reason === 'escalation' && !hungUpSeen} persona={persona}
+        feedbackPossible={view.snapshot_version !== null}
+        onFeedback={() => { setHungUpSeen(true); void t.requestFeedback() }}
+        onClose={() => setHungUpSeen(true)} />
+
+      {modelError && (
+        <ModelErrorDialog key={`${view.version}-${modelError.code}`} retryable={modelError.retryable}
+          autoRetry={autoRetriedAt !== view.version}
+          onAutoRetry={() => { setAutoRetriedAt(view.version); void t.retry() }}
+          message={modelError.message} elapsed={formatDuration(elapsed)} busy={thinking}
+          onRetry={() => void t.retry()} onEnd={() => { t.dismissError(); setEndOpen(true) }} />
+      )}
+
+      {toast && (
+        <div className="toast" role="status">
+          <span>{toast.message} Die Ansicht wurde aktualisiert.</span>
+          <button type="button" onClick={t.dismissError} aria-label="Hinweis schließen">×</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Verlauf im Trainingsmodus; der gerade gesendete Beitrag erscheint sofort als „wird gesendet“. */
+function History({ messages, pending }: { messages: Message[]; pending: string | null }) {
+  const end = useRef<HTMLDivElement>(null)
+  useEffect(() => { end.current?.scrollIntoView?.({ block: 'end' }) }, [messages.length, pending])
+  return (
+    <ol className="verlauf__liste">
+      {messages.map((m) => (
+        <li key={m.id} className={`nachricht nachricht--${m.role}`}>
+          <span className="nachricht__wer">{m.role === 'customer' ? 'Kunde' : 'Du'} · Runde {m.turn}</span>
+          <span className="nachricht__text">{m.text}</span>
+        </li>
+      ))}
+      {pending && (
+        <li className="nachricht nachricht--trainee nachricht--pending">
+          <span className="nachricht__wer">Du · wird gesendet</span>
+          <span className="nachricht__text">{pending}</span>
+        </li>
+      )}
+      <div ref={end} />
+    </ol>
+  )
+}
+
+/** Zustand auf der Bühne (Figma 13 „… spricht“): hört zu / denkt nach / spricht. */
+function VoiceBadge({ thinking, speaking, listening, name }: { thinking: boolean; speaking: boolean; listening: boolean; name: string }) {
+  const text = listening ? 'Hört zu …' : thinking ? `${name} denkt nach …` : speaking ? `${name} spricht` : null
+  if (!text) return null
+  return <span className="badge-spricht" role="status"><Pegel /> {text}</span>
+}
+
+/** Mikrofon nach Figma 13 (68 px, blau) bzw. 13c (stumm: weiß, rot) für „nicht verfügbar“. */
+function MicButton({ state, disabled, onClick }: { state: MicState; disabled: boolean; onClick: () => void }) {
+  const off = state === 'unavailable' || state === 'denied'
+  const label = state === 'listening' ? 'Hört zu …' : state === 'denied' ? 'Kein Zugriff' : off ? 'Nicht verfügbar' : 'Sprechen'
+  const hint = state === 'denied'
+    ? 'Der Browser hat den Mikrofonzugriff verweigert. Bitte die Antwort tippen.'
+    : off ? 'Spracheingabe gibt es in diesem Browser nicht (z. B. Chrome oder Edge nutzen). Bitte die Antwort tippen.'
+      : state === 'listening' ? 'Aufnahme beenden' : 'Antwort sprechen – der Text erscheint im Antwortfeld'
+  return (
+    <button type="button" className={`mikro mikro--${off ? 'aus' : state}`} onClick={onClick}
+      disabled={disabled || off} aria-pressed={state === 'listening'} title={hint} aria-label={`Mikrofon: ${label}`}>
+      <span className="mikro__kreis">
+        <img src={off ? iconMicRed : iconMic} alt="" width={27.2} height={27.2} />
+        {off && <i className="mikro__strich" aria-hidden />}
+      </span>
+      <span className="mikro__label">{label}</span>
+    </button>
+  )
+}
+
+function Pegel() {
+  return <span className="pegel" aria-hidden>{[6, 12, 18, 10, 14, 6].map((h, i) => <i key={i} style={{ height: h }} />)}</span>
+}
+
+/**
+ * Figma 17/17b „Gespräch beenden?“. Zusätzlich zu den Figma-Buttons (W5): „Beenden ohne Feedback“
+ * (Feedback bleibt freiwillig) und „Übung abbrechen“ (MUST: Abbruch).
+ */
+function EndDialog({ open, busy, error, elapsed, persona, onFeedback, onNoFeedback, onAbort, onContinue }: {
+  open: boolean; busy: boolean; error: string | null; elapsed: string; persona: Persona | null
+  onFeedback: () => void; onNoFeedback: () => void; onAbort: () => void; onContinue: () => void
+}) {
+  const wer = persona?.anrede ?? 'der Kundin bzw. dem Kunden'
+  return (
+    <Dialog open={open} title="Gespräch beenden?" icon={iconPhoneOffRed28} onClose={onContinue} actions={<>
+      <Button icon={iconSparklesWhite} disabled={busy} onClick={onFeedback}>Beenden &amp; Feedback erhalten</Button>
+      <Button variant="secondary" disabled={busy} onClick={onNoFeedback}>Beenden ohne Feedback</Button>
+      <Button variant="danger-soft" icon={iconPhoneOffRed} disabled={busy} onClick={onAbort}>Übung abbrechen</Button>
+      <Button variant="text" disabled={busy} onClick={onContinue}>Weiter üben</Button>
+    </>}>
+      Du hast {elapsed} Minuten mit {wer} gesprochen. Danach bekommst du auf Wunsch dein persönliches
+      Feedback. Beim Abbrechen gibt es kein Feedback.
+      {error && <p className="dialog__fehler" role="alert">{error}</p>}
+    </Dialog>
+  )
+}
+
+/** Figma 17c: Der Orchestrator hat das Gespräch wegen Eskalation beendet. Feedback bleibt freiwillig. */
+function HungUpDialog({ open, persona, feedbackPossible, onFeedback, onClose }: {
+  open: boolean; persona: Persona | null; feedbackPossible: boolean; onFeedback: () => void; onClose: () => void
+}) {
+  const rolle = persona?.rolle ?? 'Kundin bzw. der Kunde'
+  return (
+    <Dialog open={open} title={`${persona?.anrede ?? 'Die Kundin bzw. der Kunde'} hat aufgelegt`} icon={iconPhoneOffRed28}
+      onClose={onClose} actions={<>
+        {feedbackPossible && <Button icon={iconSparklesWhite} onClick={onFeedback}>Zur Auswertung</Button>}
+        <Button variant="text" onClick={onClose}>{feedbackPossible ? 'Ohne Feedback schließen' : 'Schließen'}</Button>
+      </>}>
+      {`${rolle === 'Kundin' ? 'Die Kundin' : rolle === 'Kunde' ? 'Der Kunde' : 'Die Kundin bzw. der Kunde'} war so aufgebracht, `}
+      dass das Gespräch abgebrochen wurde. Das passiert im Training – genau dafür ist es da.
+      {feedbackPossible && ' Dein Feedback zeigt, woran es lag.'}
+    </Dialog>
+  )
+}
+
+/** Hintergrund der Simulation (Figma 14): Verlauf und drei Farbflecken. */
+function SimulationBackdrop() {
+  return (
+    <div className="sim-hintergrund" aria-hidden>
+      <img src={farbfleck1} alt="" width={1000} height={1000} style={{ left: -350, top: -350 }} />
+      <img src={farbfleck2} alt="" width={940} height={940} style={{ left: 800, top: 300 }} />
+      <img src={farbfleck3} alt="" width={800} height={800} style={{ left: 850, top: -300 }} />
+    </div>
+  )
+}
+
+/**
+ * Simulation (Figma 14): kein Avatar, kein Verlauf, keine Hilfen. Im Textmodus steht unter dem
+ * Atem-Kreis die letzte Kundenäußerung (W3); der Kreis pulsiert, solange die Antwort entsteht.
+ */
+function SimulationStage({ persona, lastCustomer, thinking, speaking, listening }: {
+  persona: Persona | null; lastCustomer: string | null; thinking: boolean; speaking: boolean; listening: boolean
+}) {
+  const wer = persona?.anrede ?? 'Kunde'
+  const zustand = listening ? 'hört zu …' : speaking ? `${wer} spricht …` : `${wer} · nur die letzte Äußerung, keine Hilfen`
+  return (
+    <section className="sim-buehne" aria-label="Kunde">
+      <img className={`sim-buehne__kreis${thinking || speaking ? ' sim-buehne__kreis--aktiv' : ''}`} src={atemKreis} alt=""
+        width={520} height={520} />
+      <div className="sim-buehne__status" role="status" aria-live="polite">
+        {thinking ? (
+          <>
+            <p className="sim-buehne__titel">{wer} denkt nach …</p>
+            <p className="sim-buehne__sub">Gleich kommt die Antwort</p>
+          </>
+        ) : (
+          <>
+            <p className="sim-buehne__titel">{lastCustomer ? `„${lastCustomer}“` : '…'}</p>
+            <p className="sim-buehne__sub">{zustand}</p>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** Figma 15: Kundenantwort fehlgeschlagen. Ein automatischer Neuversuch nach 10 s (W6). */
+function ModelErrorDialog({ retryable, autoRetry, message, elapsed, busy, onRetry, onAutoRetry, onEnd }: {
+  retryable: boolean; autoRetry: boolean; message: string; elapsed: string; busy: boolean
+  onRetry: () => void; onAutoRetry: () => void; onEnd: () => void
+}) {
+  const [left, setLeft] = useState(retryable && autoRetry ? AUTO_RETRY_SECONDS : 0)
+  useEffect(() => {
+    if (left <= 0) return
+    const id = setTimeout(() => { if (left === 1) onAutoRetry(); setLeft(left - 1) }, 1000)
+    return () => clearTimeout(id)
+  }, [left, onAutoRetry])
+  return (
+    <Dialog open title="Verbindung unterbrochen" image={mitarbeiter} actions={<>
+      {retryable && <Button icon={iconRefreshWhite} disabled={busy} onClick={onRetry}>{busy ? 'Wird erneut versucht …' : 'Erneut versuchen'}</Button>}
+      <Button variant="danger-soft" icon={iconPhoneOffRed} disabled={busy} onClick={onEnd}>Gespräch beenden</Button>
+    </>}>
+      {retryable
+        ? `Die Kundenantwort kam nicht an. Dein Gespräch bis ${elapsed} ist gesichert – du kannst direkt weitermachen.`
+        : message}
+      {retryable && left > 0 && !busy && <p className="dialog__auto">Automatischer Neuversuch in {left} Sekunden</p>}
+    </Dialog>
+  )
+}
+
+/** Abschlusskarte je end_reason, mit freiwilligem Feedback, Ladezustand und Fehlerfall. */
+function ClosingCard({ t, view, elapsed }: { t: Training; view: SessionView; elapsed: number }) {
+  const reason = view.end_reason ? END_REASON_TEXT[view.end_reason] : { title: 'Gespräch beendet', text: '' }
+  const feedbackPossible = view.snapshot_version !== null
+  const feedbackError = t.error?.operation === 'feedback' ? t.error : null
+  return (
+    <section className="abschluss" aria-live="polite">
+      <div className="abschluss__text">
+        <h2>{reason.title}</h2>
+        <p>{reason.text} Dauer {formatDuration(elapsed)}.</p>
+        {(view.feedback_status === 'failed' || feedbackError) && (
+          <p className="abschluss__fehler" role="alert">
+            {feedbackError && !feedbackError.message.startsWith('Feedback konnte nicht')
+              ? `Das Feedback konnte nicht erstellt werden. ${feedbackError.message}`
+              : 'Das Feedback konnte nicht erstellt werden.'}
+          </p>
+        )}
+        {!feedbackPossible && view.end_reason !== 'user_aborted' && (
+          <p className="abschluss__hinweis">Für dieses Gespräch ist kein Feedback möglich.</p>
+        )}
+      </div>
+      <div className="abschluss__aktionen">
+        {feedbackPossible && (
+          <Button onClick={() => void t.requestFeedback()}>
+            {view.feedback_status === 'failed' || feedbackError ? 'Feedback erneut anfordern' : 'Feedback ansehen'}
+          </Button>
+        )}
+        <Button variant="secondary" onClick={() => void t.repeatExercise()}>Erneut üben</Button>
+        <Button variant="secondary" onClick={() => void t.newExercise()}>Neue Übung</Button>
+      </div>
+    </section>
+  )
+}
+
+/** Aktuelle Zeit, sekündlich aktualisiert, solange `running` gilt (für den Timer). */
+function useNow(running: boolean) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!running) return
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [running])
+  return now
+}

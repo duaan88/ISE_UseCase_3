@@ -1,5 +1,106 @@
 # Arbeitsstand
 
+## 03.12.2026 – Bewertungsregeln in PR #11 aktualisiert
+
+- PR #11 mit `main` (`41a5efd`) abgeglichen. Pflichtfeld `critical_findings`, die
+  Rubriken für Richter und Engel sowie die aktuelle Streamlit- und Coach-Prüfung
+  zusammengeführt. Kein Vertragswechsel.
+- Geplant, ausgeführt und bestanden: 212 Python-Tests mit Modelladaptern, einschließlich
+  der Kontrollen für fehlende, leere und belegte Befunde. Live-Prüfung mit Anbieter offen.
+
+## 03.12.2026 – Lucas (A): Sprachmodus Stufe 1 im Web-Frontend, bildschirmfüllendes Layout
+
+- Branch `person-a/api-v03` (PR #15). Neu `frontend/src/voice/` (`speech.ts`, `useVoice.ts`): Mikrofon füllt
+  das Antwortfeld (Figma 13/13c), Vorlesen per Browser-Stimme mit Tonlage aus Markierungen, Zustände
+  „hört zu“/„denkt nach“/„spricht“, Datenschutzhinweis vor der ersten Aufnahme. Entscheidung siehe
+  [DECISIONS.md](DECISIONS.md) (03.12.). Vorher: Layout skaliert mit der Fenstergröße (`uiScale.ts`).
+- Tests: Vitest 22/22 (7 neu: Markierungen, Stimmenwahl, Erkennung, Mikrofon-Ablauf, fehlende Erkennung).
+  Kein Backend-Test nötig (keine Backend-Änderung). Echte Spracherkennung/-ausgabe nur manuell prüfbar.
+- Nächster Schritt: Live-Test mit Mikrofon in Chrome/Edge; optional Stufe 2 (ElevenLabs über API-Schicht).
+- Auswirkungen auf B: keine.
+
+
+## 02.12.2026 spät – Lucas (A): Web-Frontend `frontend/` (React + Vite + TS) nach Figma v6
+
+- Branch `person-a/api-v03`, **nicht committet**. Neu: `frontend/` mit API-Client (`src/api`), Regeln für
+  `request_id` (`src/state/requests.ts`), Ablauf-Hook `useTraining`, Screens Fallwahl (06), Briefing (08),
+  Gespräch mit Beenden-/Fehlerdialog (13/15), Ladekarte (18) und Auswertung (19); Assets aus Figma in
+  `src/assets/figma/`. `.claude/launch.json` startet `api-lokal` (Port 8000, `API_LOCAL_CUSTOMER=1`) und `frontend` (5173).
+- Umgesetzt nach W1–W14: Beenden mit/ohne Feedback + Abbruch + „Weiter üben“ (W5), ein Auto-Neuversuch nach 10 s (W6),
+  Programmstufen im Balkenlayout (W7), ehrliche Ladetexte (W8), Textfeld unten (W9), „Gut gemacht!“ (W11),
+  Datenschutztext (W13), Ergebniszeile (W14). Gruppe C bewusst weggelassen; Persona-Bilder auf Karten/Bühne sind
+  reine Anzeigedaten (`src/personas.ts`, Teil von C10 → **bitte bestätigen**).
+- Tests: Vitest geplant/ausgeführt/bestanden 11/11 (Client, request_id, Ablauf mit nachgebildetem Backend);
+  Python 212/212 unverändert. Browser: gegen `api_v03` mit lokalem Kunden Start → Runde → Beenden → Feedback-Fehler
+  (kein Key) ok; Auswertung mit Beispiel-Bewerter (nur Scratch, nicht im Repo) ok; Abbruch, Erneut üben, Testing ok.
+- 03.12.: Frames nachgezogen – Beenden-Dialog 17/17b (plus „ohne Feedback“/Abbruch nach W5), „… hat aufgelegt“
+  17c bei `end_reason = escalation` (Feedback freiwillig), Briefing 08b (Icon), Testing-Ansicht nach 14 (Atem-Kreis,
+  letzte Äußerung, kein Verlauf/Avatar). Vitest 13/13 (2 neu); Browser: 08b, 14, 17b geprüft, 17c nur per Test.
+- Nächster Schritt: Commit/PR auf Auftrag; Sprachmodus Stufe 1 (Mikrofon füllt Textfeld); Anzeigenamen W2–W4 mit Pauline;
+  README „So starten“. Live-Test mit Blablador-Key steht aus.
+
+## 02.12.2026 abends – Lucas (A): HTTP-Schicht `api_v03.py` für das Web-Frontend
+
+- Branch `person-a/api-v03` (Basis `origin/main` 45d3997, noch nicht committet): neu `api_v03.py`
+  (FastAPI, Endpunkte 1:1 nach `docs/API.md`, ein Orchestrator je Fall, Routing-Abgleich, Fehlerformat
+  `error`/`current`, Key nur aus der Umgebung, `API_LOCAL_CUSTOMER`, CORS) und `test_api_v03.py`.
+  `scenarios_v03.TRAINING_MODE_LABELS` (Anzeigenamen der Modi für `/options`), `httpx` in `requirements.txt`.
+- Entscheidungen: Web-Frontend nach Figma v6 mit React + FastAPI ([DECISIONS.md](DECISIONS.md)),
+  Widersprüche W1–W14 in [ENTSCHEIDUNGEN_FRONTEND.md](ENTSCHEIDUNGEN_FRONTEND.md), Abgleich in
+  [FRONTEND_ABGLEICH.md](FRONTEND_ABGLEICH.md). Figma-Link in CLAUDE.md/AGENTS.md auf v6.
+- Backup vor dem Umbau: lokaler Tag `backup/backend-2026-12-02` (= 45d3997), Bundle/ZIP unter
+  `Documents/ISE_UseCase_3_Backup_2026-12-02` (191/191 Tests in der entpackten Kopie).
+- Tests (Testadapter, ohne Netz): geplant gesamte Suite; vorher 191/191; nachher 212/212 (21 neu in
+  `test_api_v03.py`). Live: `uvicorn` mit `API_LOCAL_CUSTOMER=1`, Optionen → Start → Runde → Verwerfen ok.
+- Nächster Schritt: `frontend/` (Vite + React + TS) nach Plan in FRONTEND_ABGLEICH.md, Abschnitt 6;
+  Anzeigenamen W2–W4 (Schwierigkeit, „Simulation“, Falltitel) in `scenarios_v03.py`.
+- Auswirkungen auf B: W2–W4 ändern Anzeigenamen in Streamlit und Titel in B-Tests → Abstimmung Pauline.
+
+## 02.12.2026 abends – Gesamtstand und nächste Schritte (Lucas, A)
+
+**Auf `main` (`a6cb251`, seit PR #14 `45d3997`):** vier Allianz-Fälle (Claudia, Richter, Heinrich, Engel) mit Fallakten,
+Fachfragen und Rubriken; drei LLM-Agenten (Kunde, Bewertung, Coach), deterministische Regie im
+Orchestrator; Blablador (mit Ausweichmodell) und Groq; Sprachmodus (ElevenLabs, noch nie live
+getestet); Streamlit mit Key-Eingabe. Tests auf `main`: 191/191 (Testadapter, ohne Netz).
+
+**Offene PRs:** #11 (Pauline) „Bewertung bei Richter und Engel absichern“.
+
+**Mit dem Team zu klären (noch keine Entscheidung):** Konsistenz der Modellantworten.
+- Befund: Python-Ebene ist konsistent (ein Fall je Sitzung, freigegebene Fakten bleiben, Hinweis
+  und Fachfrage nur einmal). Formulierung und Inhalt der Modellantworten sind nicht garantiert
+  gleich; es ist keine `temperature` gesetzt; Kundenantworten werden nicht auf erfundene Zahlen
+  geprüft (live einmal „Geld kommt noch diese Woche“).
+- Vorschläge: (1) niedrige `temperature` (Kunde/Coach ~0,3, Bewertung ~0,1), (2) Zahlenprüfung
+  der Kundenantworten gegen freigegebene Fakten und Verlauf, (3) Regressionstest „dieselbe Frage
+  dreimal“ für alle vier Fälle.
+
+**Nächste Schritte bis Abgabe Fr 04.12., 11:45:**
+1. Live-Test Text (Blablador/Groq): Richter und Engel glaubwürdig? Erkennt der Bewertungs-Agent
+   die Modellregeln? Passen die Coach-Tipps?
+2. ElevenLabs-Hörtest (Voice-ID, Tonlage-Anweisungen), Sprachmodus in Streamlit mit Mikrofon.
+3. Sprachmodus-Plan Aufgabe 4: Audiodateien für Testgespräche, README „So testen Sie“,
+   DECISIONS-Eintrag zum Sprachmodus (Markierungen statt `customer_mood`).
+4. Abgabepflichten: Autorenangaben im Code, Systeminfo-Skript aus ILIAS, Bildschirmvideo.
+5. `docs/API.md` am 02.12. auf Stand gebracht (Anbieter, Zeitverhalten, vier Fälle);
+   `api_v03.py` seit 02.12. abends umgesetzt (siehe oben).
+
+## 02.12.2026 – Live-Abnahme für den aktuellen Streamlit-Stand vorbereitet
+
+- Der Feedback-Fix auf `person-b/feedback-absichern` umfasst Bewertungs-Agent und Coach. Die [Live-Abnahme](ABNAHME.md#live-abnahme-auf-dem-aktuellen-main) enthält Windows-Start, alle vier Demo-Fälle, beide Textanbieter, reguläre und kritische Kontrollen, Fehler und Wiederholung, Sitzungswechsel sowie Mikrofon und Vorlesen.
+- Tests geplant / ausgeführt / bestanden: 191 / 191 / 191 mit Streamlit AppTest und lokalen Testadaptern. A und B führen die Live-Abnahme mit dem neuesten `main`-Commit durch. Die Prüfungen, die PR #11 voraussetzen, bleiben bis zu dessen Merge ausstehend.
+
+## 02.12.2026 – Feedback-Fix mit dem Coach-Agenten abgeglichen
+
+- Auf `person-b/feedback-absichern` sind die Konflikte mit `main` (`a6cb251`, Coach-Agent aus PR #12) aufgelöst. Bewertungs-Agent und Coach verlangen deutsche Texte und teilen für Claudia die Vorgabe zur Rückrufzeit bei offener Auszahlung. Eine erkennbare Empfehlung zur Auszahlungsfrist in einem Coach-Tipp oder Beispiel wird verworfen. Die Bewertung bleibt in diesem Fall abrufbar.
+- Tests geplant / ausgeführt / bestanden: 191 / 191 / 191 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieter). Geprüft sind die deutsche Sprachvorgabe, das zulässige Rückrufbeispiel, die abgelehnte Zahlungsfrist im Tipp und im Beispiel sowie der flüchtige Verlauf.
+- Offen für A und B: die Sprache und fachliche Qualität von Bewertung und Coach bei der Live-Abnahme prüfen. PR #11 bleibt eine separate Änderung für Richter und Engel.
+
+## 02.12.2026 – Feedback und flüchtigen Gesprächsverlauf geprüft
+
+- Auf `person-b/feedback-absichern` fordert der Bewertungs-Agent alle Freitextfelder auf Deutsch an. Für Claudia gelten getrennte Vorgaben zur Rückrufzeit, offenen Auszahlung und zeitlichen Reihenfolge. Der Validator fängt die im Live-Test beobachtete Empfehlung einer Auszahlungsfrist in Verbesserungen und Übungsschritt ab.
+- Tests geplant / ausgeführt / bestanden: 155 / 155 / 155 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieteraufrufe). Die Integration prüft für beide Fälle und Anbieter, dass der Agent frühere Beiträge erhält und die nächste Übung ohne alten Verlauf oder alten Hinweis beginnt.
+- Review PR #9 auf `bd91373`: 10 / 10 / 10 gezielte Falltests bestanden. Zwei zusätzliche Gegenproben geben zu viele Fakten frei: Claudias Hausrate bei einer Frage nach der Auszahlungshöhe, Heinrichs Angaben zur Enkelin bei einer Frage zur Widerruflichkeit. Für A sind engere Fragemuster und Negativtests offen.
+- Als Nächstes das Feedback mit echten Anbietern erneut prüfen. Vorschlag für das spätere freiwillige Lernprofil: nach Einwilligung nur Kriterien-ID und Bewertungsstufe speichern, daraus einen Übungsfokus ableiten und das Profil löschbar machen. Die Umsetzung folgt nach Textabnahme und HTTP-Schicht. Der Vertrag v0.3 bleibt unverändert.
 ## 02.12.2026 – PR #11 mit dem Coach-Agenten abgeglichen
 
 - Auf `person-b/pr9-bewertung` verlangt der Bewertungs-Agent für Richter und Engel das Feld `critical_findings`. Eine ausdrücklich leere Liste ist zulässig. Fehlt das Feld, kann Streamlit das Feedback erneut anfordern. Die Rubriken `richter-bu-0.2` und `engel-pruefung-0.2` präzisieren, was im Text belegt werden kann und welche Erklärung oder Weiterleitung noch keine Zusage ist.
@@ -8,7 +109,7 @@
 
 ## 02.12.2026 – Lucas (A): Coach-Agent
 
-- Branch `person-a/coach-agent` (auf `main` 7cccb19): neu `coach_v03.py`
+- Gemergt über PR #12 (`a6cb251`), Branch `person-a/coach-agent`: neu `coach_v03.py`
   (Fokus, Coach-Aufruf, harte Prüfung, `evaluate_and_coach`), `contract_v03.Coaching` und
   `Feedback.coaching` (additiv), `validate_feedback` setzt `coaching: None`, `core_factory` nutzt die
   Coach-Pipeline, Streamlit-Abschnitt „Coach: Übungstipp“ (B-Datei, Review Pauline).
