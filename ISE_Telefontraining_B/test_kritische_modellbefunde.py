@@ -57,8 +57,12 @@ class ModelFindingValidationTests(unittest.TestCase):
             with self.subTest(finding=finding), self.assertRaises(InvalidEvaluation):
                 self.validate("bu_rejection", [finding])
 
-    def test_fehlendes_feld_gilt_als_leer(self):
-        self.assertEqual(self.validate("suspected_fraud", None)["critical_findings"], [])
+    def test_nur_ausdruecklich_leere_liste_gilt_als_kein_befund(self):
+        for fall in ("bu_rejection", "suspected_fraud"):
+            with self.subTest(fall=fall):
+                with self.assertRaisesRegex(InvalidEvaluation, "critical_findings"):
+                    self.validate(fall, None)
+                self.assertEqual(self.validate(fall, [])["critical_findings"], [])
 
     def test_kein_listenfeld_ist_ungueltig(self):
         with self.assertRaises(InvalidEvaluation):
@@ -98,7 +102,7 @@ class EvaluationPromptTests(unittest.TestCase):
 class RubricProfileTests(unittest.TestCase):
     def test_profile_fuer_richter_und_engel(self):
         basis, _ = load_knowledge()
-        for fall, version in (("bu_rejection", "richter-bu-0.1"), ("suspected_fraud", "engel-pruefung-0.1")):
+        for fall, version in (("bu_rejection", "richter-bu-0.2"), ("suspected_fraud", "engel-pruefung-0.2")):
             with self.subTest(fall=fall):
                 rubric, _ = load_knowledge(scenario_id=fall)
                 self.assertEqual(rubric["version"], version)

@@ -27,7 +27,7 @@ def report(levels, fall="bereavement_payout"):
         {"criterion_id": key, "level": levels.get(key, "Gezeigt"), "rationale": f"Begründung {key}.",
          "evidence_ids": [] if levels.get(key) == "Keine Gelegenheit" else ["m2"]}
         for key in rubric["criteria"]
-    ], "strengths": [], "improvements": [], "next_practice": None}
+    ], "strengths": [], "improvements": [], "next_practice": None, "critical_findings": []}
     return validate_feedback(raw, snapshot(fall), rubric), rubric
 
 

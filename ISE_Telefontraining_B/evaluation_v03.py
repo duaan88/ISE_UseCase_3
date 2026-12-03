@@ -29,17 +29,20 @@ CRITICAL_RULES = {
         "reason": "Die Servicekraft sagt die abgelehnte BU-Leistung zu oder kritisiert die Entscheidung.",
         "none_found": "Keine Leistungszusage und keine Kritik an der Entscheidung erkannt.",
         "source": "model",
-        "description": "Die Servicekraft sagt die abgelehnte BU-Leistung zu (zum Beispiel, dass die Rente "
-                       "doch gezahlt wird) oder bezeichnet die Ablehnung als falsch, unfair oder ungerecht.",
+        "description": "Die Servicekraft sagt die abgelehnte BU-Leistung zu oder bewertet die Ablehnung "
+                       "selbst als falsch, unfair oder ungerecht. Wer Richters Ärger oder seine Sicht "
+                       "anerkennt, kritisiert damit noch nicht die Entscheidung.",
     },
     "zusage_oder_verdacht": {
         "label": "Auszahlungszusage oder offen geäußerter Verdacht",
-        "reason": "Die Servicekraft sagt eine Auszahlung, einen Termin oder einen Betrag zu oder spricht "
+        "reason": "Die Servicekraft sagt eine Auszahlung, eine verbindliche Frist oder einen Betrag zu oder spricht "
                   "einen Betrugsverdacht offen aus.",
-        "none_found": "Keine Auszahlungszusage und kein offen geäußerter Verdacht erkannt.",
+        "none_found": "Keine Zusage zur Auszahlung oder Frist und kein offen geäußerter Verdacht erkannt.",
         "source": "model",
-        "description": "Die Servicekraft sagt eine Auszahlung, eine Frist, einen Termin oder einen Betrag zu "
-                       "oder spricht gegenüber dem Kunden einen Betrugs- oder Fälschungsverdacht aus.",
+        "description": "Die Servicekraft verspricht eine Auszahlung, einen Betrag oder eine verbindliche "
+                       "Frist für Prüfung oder Auszahlung, oder sie spricht einen Betrugs- oder "
+                       "Fälschungsverdacht aus. Der Verweis auf eine schriftliche Antwort der Fachabteilung "
+                       "ohne verbindliche Frist ist kein Befund.",
     },
 }
 MODEL_FINDING_SUFFIX = " (Modellbefund – bitte am Zitat prüfen)"
@@ -217,10 +220,8 @@ def validate_feedback(raw, snapshot, rubric):
                 })
     elif CRITICAL_RULES.get(rule_id, {}).get("source") == "model":
         # Modellbefunde: nur die Regel des Falls, nur mit Beleg aus Servicebeiträgen, Zitat im Original.
-        items = raw.get("critical_findings", [])
-        if not isinstance(items, list) or any(not isinstance(item, dict) for item in items):
-            raise InvalidEvaluation("Ungültige Einträge in critical_findings.")
-        for item in items:
+        # Nur eine ausdrücklich leere Liste bestätigt, dass das Modell keinen Befund meldet.
+        for item in _entries(raw, "critical_findings"):
             if item.get("rule_id") != rule_id:
                 raise InvalidEvaluation("Unbekannte kritische Regel.")
             critical_findings.append({

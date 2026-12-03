@@ -10,9 +10,19 @@
   in Web-App, Streamlit und Terminal-Demo. Die Sitzungsschnittstelle hat dieselben Felder.
 - Geplant, ausgeführt und bestanden: 225 Python-Tests mit Testadaptern, 27 Frontend-Tests,
   Produktionsbuild und Browserprüfung mit lokalem Kundenmodell im Training und in der Simulation.
-- Für Lucas offen: Windows-Start, Begrüßung per Mikrofon und die erste Kundenreaktion
-  mit echtem Modell in beiden Modi prüfen. PR #11 separat mit den Fällen Richter und Engel
-  abnehmen.
+- Laut Rückmeldung ist Lucas' Live-Abnahme des Web-App-Stands `4671f2c` erfolgreich.
+  PR #11 wurde zuerst in `main` übernommen (`d511903`). Beim anschließenden Abgleich
+  der Web-App trat nur hier ein Konflikt auf. Beide Einträge bleiben erhalten.
+- Auf dem gemeinsamen Stand geplant, ausgeführt und bestanden: 225 Python-Tests
+  mit lokalen Modelladaptern, 27 Frontend-Tests und Produktionsbuild.
+
+## 03.12.2026 – Bewertungsregeln in PR #11 aktualisiert
+
+- PR #11 mit `main` (`06053b1`) abgeglichen. Pflichtfeld `critical_findings`, die
+  Rubriken für Richter und Engel sowie die aktuelle Streamlit- und Coach-Prüfung
+  zusammengeführt. Kein Vertragswechsel.
+- Geplant, ausgeführt und bestanden: 212 Python-Tests mit Modelladaptern, einschließlich
+  der Kontrollen für fehlende, leere und belegte Befunde. Live-Prüfung mit Anbieter offen.
 
 ## 03.12.2026 mittags – Lucas (A): Mikrofon im Dauerbetrieb mit Auto-Senden
 
@@ -271,6 +281,11 @@ getestet); Streamlit mit Key-Eingabe. Tests auf `main`: 191/191 (Testadapter, oh
 - Tests geplant / ausgeführt / bestanden: 155 / 155 / 155 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieteraufrufe). Die Integration prüft für beide Fälle und Anbieter, dass der Agent frühere Beiträge erhält und die nächste Übung ohne alten Verlauf oder alten Hinweis beginnt.
 - Review PR #9 auf `bd91373`: 10 / 10 / 10 gezielte Falltests bestanden. Zwei zusätzliche Gegenproben geben zu viele Fakten frei: Claudias Hausrate bei einer Frage nach der Auszahlungshöhe, Heinrichs Angaben zur Enkelin bei einer Frage zur Widerruflichkeit. Für A sind engere Fragemuster und Negativtests offen.
 - Als Nächstes das Feedback mit echten Anbietern erneut prüfen. Vorschlag für das spätere freiwillige Lernprofil: nach Einwilligung nur Kriterien-ID und Bewertungsstufe speichern, daraus einen Übungsfokus ableiten und das Profil löschbar machen. Die Umsetzung folgt nach Textabnahme und HTTP-Schicht. Der Vertrag v0.3 bleibt unverändert.
+## 02.12.2026 – PR #11 mit dem Coach-Agenten abgeglichen
+
+- Auf `person-b/pr9-bewertung` verlangt der Bewertungs-Agent für Richter und Engel das Feld `critical_findings`. Eine ausdrücklich leere Liste ist zulässig. Fehlt das Feld, kann Streamlit das Feedback erneut anfordern. Die Rubriken `richter-bu-0.2` und `engel-pruefung-0.2` präzisieren, was im Text belegt werden kann und welche Erklärung oder Weiterleitung noch keine Zusage ist.
+- PR #11 ist mit `main` (`a6cb251`, Coach-Agent aus PR #12) abgeglichen. Der Testbericht für den Coach enthält eine ausdrücklich leere Befundliste. Die Auswertung des Pflichtfelds sowie die Coach-Pipeline behalten ihre bisherige Logik.
+- Tests geplant / ausgeführt / bestanden: 188 / 188 / 188 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieter). Offen für A und B: [kritische Modellbefunde und Coach-Tipps live prüfen](ABNAHME.md#kritische-modellbefunde-bei-richter-und-engel). Die Prüfung der Fragemuster für Claudia und Heinrich sowie die Arbeiten auf `person-b/feedback-absichern` sind separate Aufgaben.
 
 ## 02.12.2026 – Lucas (A): Coach-Agent
 
