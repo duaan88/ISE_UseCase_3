@@ -23,7 +23,7 @@ export default function App() {
           onStart={t.goHome} onScenarios={t.backToSelect} onProfile={t.openProfile} />}
       {t.screen === 'start' && <StartScreen t={t} />}
       {t.screen === 'select' && <SelectScreen t={t} />}
-      {t.screen === 'briefing' && <BriefingScreen t={t} />}
+      {t.screen === 'briefing' && <BriefingScreen key={t.selection.scenarioId} api={api} t={t} />}
       {t.screen === 'session' && <SessionScreen t={t} />}
       {(t.screen === 'overall' || t.screen === 'profile')
         && <OverallFeedbackScreen key={t.screen} api={api} t={t} personal={t.screen === 'profile'} />}

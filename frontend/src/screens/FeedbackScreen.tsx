@@ -77,9 +77,12 @@ export function FeedbackLoading({ view }: { view: SessionView }) {
 export function FeedbackScreen({ t, view, feedback }: { t: Training; view: SessionView; feedback: Feedback }) {
   const options = t.options
   const persona = personaFor(view.scenario_id)
-  const scenario = options?.scenarios.find((s) => s.scenario_id === view.scenario_id)
-  const group = groupOf(options, view.scenario_id)
-  const title = group?.main.title ?? scenario?.title ?? view.scenario_id
+  const scenarioId = t.sessionVariant?.template_id ?? view.scenario_id
+  const scenario = options?.scenarios.find((s) => s.scenario_id === scenarioId)
+  const group = groupOf(options, scenarioId)
+  const title = group?.main.title ?? scenario?.title ?? scenarioId
+  const canChooseVariant = (group?.main ?? scenario)?.supports_variants || (group?.variants.length ?? 0) > 1
+  const preparingVariant = t.busy === 'variant'
   const modeLabel = options?.training_modes[view.training_mode] ?? view.training_mode
   const presetLabel = options?.difficulty_presets[view.difficulty.preset] ?? view.difficulty.preset
   const criterionLabel = (id: string) => options?.criteria[id] ?? id
@@ -107,7 +110,8 @@ export function FeedbackScreen({ t, view, feedback }: { t: Training; view: Sessi
           {title}<span className="auswertung__modus">{modeLabel}</span>
           <span className="sr-only">Auswertung</span>
         </h1>
-        <Button className="auswertung__fortschritt" variant="text" icon={iconChart} onClick={t.openOverall}>Mein Fortschritt</Button>
+        <Button className="auswertung__fortschritt" variant="text" icon={iconChart} disabled={preparingVariant}
+          onClick={t.openOverall}>Mein Fortschritt</Button>
       </header>
 
       <section className="zusammenfassung">
@@ -203,11 +207,13 @@ export function FeedbackScreen({ t, view, feedback }: { t: Training; view: Sessi
         <p><img src={iconShield} alt="" width={14} height={14} />
           Das Transkript wird gelöscht, sobald du dieses Feedback schließt – spätestens 30 Minuten nach der letzten Aktion.
         </p>
-        <Button variant="text" onClick={() => void t.closeToStart()}>Zum Dashboard</Button>
-        {group && group.variants.length > 1
-          ? <Button variant="secondary" icon={iconShuffle} onClick={() => void t.newVariant()}>Neue Variante</Button>
+        {t.error?.operation === 'variant' && <p role="alert">Die Variante konnte nicht vorbereitet werden. {t.error.message}</p>}
+        <Button variant="text" disabled={preparingVariant} onClick={() => void t.closeToStart()}>Zum Dashboard</Button>
+        {canChooseVariant
+          ? <Button variant="secondary" icon={iconShuffle} disabled={preparingVariant}
+              onClick={() => void t.newVariant()}>{preparingVariant ? 'Variante wird vorbereitet …' : 'Neue Variante'}</Button>
           : <Button variant="secondary" onClick={() => void t.newExercise()}>Neue Übung</Button>}
-        <Button variant="secondary" icon={iconRefresh} onClick={() => void t.repeatExercise()}>Erneut üben</Button>
+        <Button variant="secondary" icon={iconRefresh} disabled={preparingVariant} onClick={() => void t.repeatExercise()}>Erneut üben</Button>
       </footer>
     </main>
   )

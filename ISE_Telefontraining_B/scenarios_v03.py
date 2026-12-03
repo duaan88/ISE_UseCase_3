@@ -2,8 +2,9 @@
 
 import re
 from dataclasses import asdict, dataclass, replace
+from secrets import choice
 
-from contract_v03 import Difficulty
+from contract_v03 import Difficulty, SessionError
 from faelle import FAELLE, Fall
 from fallakten_v03 import eigene_stammdaten
 from pruefregeln import zusage_beleg
@@ -739,6 +740,228 @@ SCENARIOS = {
         turn_limit=DEMO_TURN_LIMIT,
     ),
 }
+
+@dataclass(frozen=True)
+class _VariantPersona:
+    key: str
+    name: str
+    age: int
+    role: str
+    issue: str
+    style: str
+    impatience: tuple[int, str]
+    farewell: str
+
+
+@dataclass(frozen=True)
+class _VariantFamily:
+    personas: tuple[_VariantPersona, _VariantPersona]
+    # Pro Fokus: öffentliches Bedürfnis, Einstiegssatz, Frage nach Offenlegung.
+    concerns: dict[str, tuple[str, str, str]]
+    known_facts: tuple[str, ...]
+    clue: str
+
+
+# Neue Profile und Gesprächsanliegen sind synthetisch. Regeln und Rubrik
+# stammen aus der jeweiligen Vorlage. Jede Persona übt alle drei Kriterien.
+_VARIANT_FAMILIES = {
+    "bereavement_payout": _VariantFamily(
+        personas=(
+            _VariantPersona("a", "Eva Lindner", 68, "Kundin",
+                            "Ich warte noch auf die Auszahlung nach dem Tod meines Ehemanns.",
+                            "Spricht leise und bedächtig. Wird bei einer hektischen Antwort einsilbig.",
+                            (6, "*leise* Ich verliere gerade den Überblick. Können wir das in Ruhe klären?"),
+                            "*leise* Das wird mir gerade zu viel. Ich lege jetzt auf."),
+            _VariantPersona("b", "Jonas Seidel", 32, "Kunde",
+                            "Ich warte noch auf die Auszahlung nach dem Tod meiner unverheirateten Partnerin.",
+                            "Spricht knapp und direkt. Fragt bei allgemeinen Aussagen sofort konkret nach.",
+                            (4, "Wir drehen uns im Kreis. Was machen Sie jetzt konkret?"),
+                            "So komme ich nicht weiter. Ich breche das Gespräch hier ab."),
+        ),
+        concerns={
+            "empathy": (
+                "Die wiederholte Schilderung des Verlusts fällt der anrufenden Person schwer.",
+                "Ich möchte das ungern wieder von vorn erzählen müssen.",
+                "Können wir das so besprechen, dass ich nicht alles noch einmal erzählen muss?",
+            ),
+            "clarification": (
+                "Die anrufende Person hat unterschiedliche Auskünfte zum Bearbeitungsstand erhalten.",
+                "Bei meinen letzten Anrufen habe ich verschiedene Auskünfte bekommen.",
+                "Können Sie mir in einfachen Worten erklären, was das für die Bearbeitung bedeutet?",
+            ),
+            "next_step": (
+                "Die anrufende Person möchte nicht erneut selbst nach dem Stand fragen müssen.",
+                "Ich möchte wissen, wie ich jetzt verlässlich eine Rückmeldung bekomme.",
+                "Wer meldet sich bei mir, und wann erfahre ich den aktuellen Stand?",
+            ),
+        },
+        known_facts=("Die Unterlagen sind eingereicht.", "Der Auszahlungstermin ist offen."),
+        clue="Mir wurde gesagt, dass die eingereichte Todesbescheinigung intern falsch zugeordnet wurde.",
+    ),
+    "beneficiary_change": _VariantFamily(
+        personas=(
+            _VariantPersona("a", "Mila Hartmann", 39, "Kundin",
+                            "Ich möchte meine beiden Kinder statt meines früheren Ehepartners begünstigen.",
+                            "Spricht zurückhaltend und überlegt. Auf persönliche Bewertungen reagiert sie empfindlich.",
+                            (7, "*zögert* Können Sie mir sagen, was das für meinen Änderungswunsch bedeutet?"),
+                            "Ich möchte das lieber in Ruhe nachlesen. Ich melde mich noch einmal."),
+            _VariantPersona("b", "Tobias Weber", 51, "Kunde",
+                            "Ich möchte meine Schwester statt meiner früheren Partnerin begünstigen.",
+                            "Spricht zügig und direkt. Bei Fachbegriffen unterbricht er und bittet um ein Beispiel.",
+                            (5, "Ich brauche eine klare Antwort. Was genau kann ich jetzt tun?"),
+                            "Dann kläre ich das erst anderswo. Ich lege auf."),
+        ),
+        concerns={
+            "empathy": (
+                "Die anrufende Person macht sich Sorgen darüber, wie vertraulich die Änderung behandelt wird.",
+                "Mir ist wichtig, wie Sie mit dieser Änderung umgehen.",
+                "Wie kann ich klären, ob die bisher begünstigte Person davon erfährt?",
+            ),
+            "clarification": (
+                "Die anrufende Person versteht die Vertragsformulierung noch nicht.",
+                "Ich bin mir nicht sicher, was im Vertrag damit gemeint ist.",
+                "Was bedeutet das in einfachen Worten für meinen Änderungswunsch?",
+            ),
+            "next_step": (
+                "Die anrufende Person möchte den schriftlichen Ablauf nachvollziehen können.",
+                "Mir hilft es, wenn ich genau weiß, was ich selbst tun muss.",
+                "Was trage ich ein, und wohin schicke ich das anschließend?",
+            ),
+        },
+        known_facts=("Die anrufende Person hat den Lebensversicherungsvertrag zur Hand.",),
+        clue="In meinem Vertrag steht, dass das bisherige Bezugsrecht widerruflich ist.",
+    ),
+    "bu_rejection": _VariantFamily(
+        personas=(
+            _VariantPersona("a", "Leila Özdemir", 35, "Kundin",
+                            "Mein Antrag auf BU-Leistung wurde abgelehnt.",
+                            "Spricht vorsichtig und lässt Pausen. Bei Fachsprache bittet sie um eine kurze Erklärung.",
+                            (6, "*zögert* Ich verstehe immer noch nicht, was der Brief für mich heißt."),
+                            "*leise* Ich muss das erst einmal sortieren. Ich beende das Gespräch."),
+            _VariantPersona("b", "Nils Berger", 56, "Kunde",
+                            "Ich habe eine Ablehnung für meine beantragte BU-Leistung bekommen.",
+                            "Spricht nachdrücklich und direkt. Bei Ausflüchten drängt er auf einen überprüfbaren nächsten Schritt.",
+                            (4, "Das hilft mir so nicht weiter. Welche Möglichkeit habe ich jetzt?"),
+                            "Ich hole mir dazu Rat. Für heute ist das Gespräch beendet."),
+        ),
+        concerns={
+            "empathy": (
+                "Die anrufende Person fühlt sich von der knappen Mitteilung überrumpelt.",
+                "Mit dieser Entscheidung habe ich nicht gerechnet.",
+                "Können wir die Begründung Punkt für Punkt durchgehen?",
+            ),
+            "clarification": (
+                "Die anrufende Person versteht den genannten Grund im Ablehnungsschreiben nicht.",
+                "Ich habe das Schreiben gelesen, aber die Begründung verstehe ich nicht.",
+                "Können Sie mir den Grund in einfachen Worten erklären?",
+            ),
+            "next_step": (
+                "Die anrufende Person möchte wissen, welche Möglichkeiten zur Überprüfung bestehen.",
+                "Ich möchte wissen, wie ich die Entscheidung überprüfen lassen kann.",
+                "Was wäre mein erster Schritt, wenn ich die Entscheidung überprüfen lassen möchte?",
+            ),
+        },
+        known_facts=("Das Ablehnungsschreiben liegt vor.",),
+        clue=SCENARIOS["bu_rejection"].card.hinweis,
+    ),
+    "suspected_fraud": _VariantFamily(
+        personas=(
+            _VariantPersona("a", "Jana Kern", 41, "Kundin",
+                            "Ich warte auf die Auszahlung der Lebensversicherung nach dem Tod meines Mannes im Ausland.",
+                            "Spricht leise und bemüht sich um Sachlichkeit. Wird bei wiederholten Fragen zum Todeshergang still.",
+                            (6, "*leise* Was fehlt denn noch, damit Sie mir weiterhelfen können?"),
+                            "Ich kann darüber gerade nicht weiter sprechen. Ich lege auf."),
+            _VariantPersona("b", "Rafael Neumann", 47, "Kunde",
+                            "Ich warte auf die Auszahlung der Lebensversicherung meiner Schwester nach ihrem Tod im Ausland.",
+                            "Spricht höflich, aber bestimmt. Drängt bei unklaren Antworten auf einen verbindlichen Termin.",
+                            (4, "Bitte sagen Sie mir konkret, was prüfen Sie und was soll ich einreichen?"),
+                            "Dann kümmere ich mich selbst darum. Ich beende das Gespräch."),
+        ),
+        concerns={
+            "empathy": (
+                "Laufende Kosten belasten die anrufende Person, die deshalb nach einer Vorauszahlung fragt.",
+                "Die laufenden Rechnungen machen mir Sorgen.",
+                "Gibt es eine Möglichkeit, vor Abschluss der Prüfung einen Teil ausgezahlt zu bekommen?",
+            ),
+            "clarification": (
+                "Die anrufende Person möchte verstehen, warum die eingereichte Urkunde noch nicht ausreicht.",
+                "Ich dachte, die eingereichte Urkunde reicht aus.",
+                "Können Sie mir erklären, wofür Sie weitere Unterlagen brauchen?",
+            ),
+            "next_step": (
+                "Die anrufende Person möchte Klarheit über Unterlagen, Ablauf und Zeitpunkt.",
+                "Ich brauche einen Überblick, was als Nächstes passiert.",
+                "Was muss ich einreichen, und was können Sie mir danach zum Ablauf sagen?",
+            ),
+        },
+        known_facts=("Die Sterbeurkunde wurde eingereicht.", "Der Auszahlungstermin ist offen."),
+        clue=SCENARIOS["suspected_fraud"].card.hinweis,
+    ),
+}
+
+
+def _compose_variant(template: Scenario, scenario_id: str, persona: _VariantPersona,
+                     family: _VariantFamily, concern: tuple[str, str, str]) -> Scenario:
+    need, first_request, followup = concern
+    surname = persona.name.split()[-1]
+    openings = (
+        f"Guten Tag, hier ist {persona.name}. {persona.issue}",
+        f"{surname}, guten Tag. {persona.issue} {first_request}",
+        f"{surname} hier. Es geht um meine Versicherung. Können Sie mir helfen?",
+    )
+    card = replace(
+        template.card,
+        rolle=persona.role,
+        persona=f"{persona.name}, {persona.age} Jahre. {persona.style}",
+        einstieg=openings[1],
+        hinweis=family.clue,
+    )
+    return replace(
+        template, id=scenario_id, card=card, openings=openings,
+        public_facts=(f"Anliegen in der Ich-Perspektive: {persona.issue}", need, *family.known_facts),
+        # Vertragsdetails und Namen der Originalpersonen gehören nicht in die Varianten.
+        facts_on_request=tuple(fact for fact in template.facts_on_request if fact.id == "objection_possible"),
+        expert_question=followup,
+        high_load_style=f"{persona.style} Greife gelegentlich das bereits erwähnte Anliegen erneut auf.",
+        impatience=persona.impatience,
+        hangup_text=persona.farewell,
+        unresolved_farewell=persona.farewell,
+    )
+
+
+# Beim Import zusammensetzen. Eine ID benennt danach auch bei einem
+# Serverneustart dieselbe Kombination aus Vorlage, Fokus und Persona.
+_VARIANTS: dict[str, tuple[str, str, str]] = {}
+for _template_id, _family in _VARIANT_FAMILIES.items():
+    for _focus, _concern in _family.concerns.items():
+        for _persona in _family.personas:
+            _id = f"{_template_id}_variant_{_focus}_{_persona.key}"
+            SCENARIOS[_id] = _compose_variant(SCENARIOS[_template_id], _id, _persona, _family, _concern)
+            _VARIANTS[_id] = (_template_id, _focus, _persona.key)
+
+
+def scenario_template_id(scenario_id: str | None) -> str | None:
+    """Liefert für eine Variante die fachliche Vorlage für Rubrik und Coach."""
+    return _VARIANTS[scenario_id][0] if scenario_id in _VARIANTS else scenario_id
+
+
+def supports_scenario_variants(scenario_id: str) -> bool:
+    return scenario_id in _VARIANT_FAMILIES
+
+
+def choose_scenario_variant(scenario_id: str, *, focus: str | None, exclude: str | None) -> dict:
+    """Wählt einen Fall zum Fokus, bei Wiederholung mit einer anderen Persona."""
+    family = _VARIANT_FAMILIES.get(scenario_id)
+    if family is None or (focus is not None and focus not in family.concerns):
+        raise SessionError("VALIDATION_ERROR", "Für dieses Szenario oder diesen Übungsfokus gibt es keine Varianten.")
+    if exclude is not None and scenario_template_id(exclude) != scenario_id:
+        raise SessionError("VALIDATION_ERROR", "Die bisherige Variante gehört nicht zu diesem Szenario.")
+    previous_persona = _VARIANTS[exclude][2] if exclude in _VARIANTS else None
+    candidates = [variant for variant, (template, criterion, persona) in _VARIANTS.items()
+                  if template == scenario_id and (focus is None or criterion == focus) and persona != previous_persona]
+    selected = choice(candidates)
+    return {"scenario_id": selected, "template_id": scenario_id, "criterion_id": _VARIANTS[selected][1]}
+
 
 # Ältere Fälle bleiben für vorhandene Fixtures und Tests im Kern erreichbar.
 DEMO_SCENARIO_IDS = (

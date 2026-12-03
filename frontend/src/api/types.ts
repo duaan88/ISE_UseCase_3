@@ -119,6 +119,7 @@ export interface ScenarioOption {
   critical_rule: string | null
   /** Höchstzahl der Gesprächsrunden des Falls (fehlt bei älterem Backend). */
   turn_limit?: number
+  supports_variants?: boolean
   /** Szenario-Karte, zu der diese Persona-Variante gehört (Figma 06 „+N Personas“). */
   group?: string
   /** Trainingsfokus der Szenario-Karte (Figma 08). */
@@ -137,6 +138,12 @@ export interface CaseFile {
   meine_allianz: boolean
 }
 
+export interface ScenarioVariant {
+  scenario_id: string
+  template_id: string
+  criterion_id: string
+}
+
 export interface Options {
   contract_version: string
   scenarios: ScenarioOption[]
@@ -144,6 +151,8 @@ export interface Options {
   training_modes: Record<TrainingMode, string>
   dimensions: Record<string, string>
   criteria: Record<string, string>
+  /** Kuratierte Übungsfälle je Kriterium. */
+  practice_cases?: Record<string, { scenario_id: string; reason: string }>
   critical_rules: Record<string, { label: string; none_found: string }>
   /** Sprachmodus Stufe 2: ElevenLabs-Stimme im Backend eingerichtet (fehlt bei älterem Backend). */
   cloud_voice?: boolean

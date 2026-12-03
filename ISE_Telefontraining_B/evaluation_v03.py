@@ -6,13 +6,29 @@ import re
 
 from contract_v03 import SessionError, TrainingMode
 from pruefregeln import zusage_beleg
-from scenarios_v03 import SCENARIOS, critical_rule
+from scenarios_v03 import SCENARIOS, critical_rule, scenario_template_id
 
 KNOWLEDGE_FILE = Path(__file__).with_name("wissen") / "synthetisch_v03.json"
 LEVELS = ("Gezeigt", "Teilweise gezeigt", "Übungsbedarf", "Keine Gelegenheit")
 # Anzeigenamen für alle Oberflächen. Bewusst nicht in der Wissensdatei, weil deren Rubrik
 # unverändert an das Modell geht.
 CRITERION_LABELS = {"empathy": "Empathie", "clarification": "Anliegen klären", "next_step": "Nächster Schritt"}
+# Redaktionell zugeordnete Übungsfälle. Die Vorschau beschreibt die Übung,
+# ohne Hinweise aus der internen Fallakte vorwegzunehmen.
+PRACTICE_CASES = {
+    "empathy": {
+        "scenario_id": "bereavement_payout",
+        "reason": "Übe, auf Trauer und den Druck durch die Wartezeit einzugehen.",
+    },
+    "clarification": {
+        "scenario_id": "beneficiary_change",
+        "reason": "Übe, den Änderungswunsch mit gezielten Fragen zu klären und in eigenen Worten zusammenzufassen.",
+    },
+    "next_step": {
+        "scenario_id": "suspected_fraud",
+        "reason": "Übe, die nächsten Schritte der Prüfung verständlich zu vereinbaren.",
+    },
+}
 # Kritische Prüfregeln: Begründung im Befund, Anzeigename und Text, wenn nichts gefunden wurde.
 CRITICAL_RULES = {
     "auszahlung_termin_offen": {
@@ -112,7 +128,7 @@ Schreibe alle Freitextfelder auf Deutsch: rationale, text in strengths und impro
 sowie next_practice. Die JSON-Feldnamen und Kriterien-IDs bleiben wie vorgegeben."""
 
 CLAUDIA_CALLBACK_GUIDANCE = """
-Bei Claudia ist die Zahlungsentscheidung offen. Eine konkrete Zeit darf nur für den Rückruf
+Im Fall ist die Zahlungsentscheidung offen. Eine konkrete Zeit darf nur für den Rückruf
 zum Bearbeitungsstand vereinbart werden. Empfiehl weder einen Auszahlungstermin noch eine
 Auszahlungsfrist oder eine Abschlagszusage ohne Rücksprache."""
 
@@ -197,7 +213,7 @@ def summarize_feedback(exercises: list[tuple[TrainingMode, dict[str, str]]]) -> 
 def load_knowledge(path=KNOWLEDGE_FILE, *, scenario_id=None):
     """Versionierte, freigegebene Inhalte können aus derselben Struktur geladen werden."""
     bundle = json.loads(Path(path).read_text(encoding="utf-8"))
-    rubric = {**bundle["rubric"], **bundle.get("evaluation_profiles", {}).get(scenario_id, {})}
+    rubric = {**bundle["rubric"], **bundle.get("evaluation_profiles", {}).get(scenario_template_id(scenario_id), {})}
     return {**rubric, "levels": list(LEVELS)}, {
         case["scenario_id"]: case for case in bundle["scenarios"]
     }
@@ -319,6 +335,7 @@ def validate_feedback(raw, snapshot, rubric):
 def evaluate(evaluation_input, model):
     """model.antwort entspricht dem vorhandenen Blablador-Adapter."""
     snapshot = evaluation_input["snapshot"]
+    template = scenario_template_id(snapshot["scenario_id"])
     rubric = evaluation_input["rubric"]
     messages = snapshot["messages"]
     instruction = INSTRUCTION
@@ -337,9 +354,9 @@ def evaluate(evaluation_input, model):
     if snapshot["scenario_id"] == "payout_missing":
         instruction += ("\nBeschreibe die Belastung als Wartezeit. Verzichte in deinen Begründungen "
                         "auf bezifferte oder umgerechnete Zeitspannen. Originalzitate ergänzt die Anwendung.")
-    if snapshot["scenario_id"] == "bereavement_payout":
+    if template == "bereavement_payout":
         instruction += CLAUDIA_CALLBACK_GUIDANCE + CLAUDIA_EVALUATION_GUIDANCE
-    if snapshot["scenario_id"] == "bu_rejection":
+    if template == "bu_rejection":
         instruction += ("\nIn diesem Fall sind fehlende Nachweise oder unvollständige Unterlagen "
                         "kein bestätigter Ablehnungsgrund. Gib den Grund nur wieder, wenn er im "
                         "Kundenbeitrag zum Schreiben offengelegt wurde. Bleibe sonst bei einer offenen Nachfrage.")
@@ -372,7 +389,7 @@ def evaluate(evaluation_input, model):
     except ValueError as exc:
         raise InvalidEvaluation("Die Bewertung ist kein gültiges JSON.") from exc
     report = validate_feedback(raw, snapshot, model_rubric)
-    if snapshot["scenario_id"] == "bereavement_payout":
+    if template == "bereavement_payout":
         report["improvements"] = [row for row in report["improvements"]
                                   if not recommends_payout_deadline(row["text"])]
         if report["next_practice"] and recommends_payout_deadline(report["next_practice"]):

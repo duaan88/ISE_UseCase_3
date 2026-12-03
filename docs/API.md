@@ -49,6 +49,7 @@ Basis-Pfad: `/api/v03`. Alle Bodies und Antworten sind JSON (UTF-8).
 | Methode und Pfad | Orchestrator-Aufruf | Body | Erfolg |
 |---|---|---|---|
 | `GET /options` | – (Metadaten, siehe unten) | – | `200` Optionen |
+| `GET /scenario-variants/{scenario_id}` | optionale Query-Parameter `focus`, `exclude` | – | `200` Fallvariante |
 | `POST /overall-feedback` | – (verdichtet vorhandene Bewertungen) | `exercises` | `200` Gesamtfeedback |
 | `POST /sessions` | `start_session(...)` | Startdaten | `201` `SessionView` |
 | `GET /sessions/{session_id}` | `get_session(session_id)` | – | `200` `SessionView` |
@@ -73,6 +74,10 @@ Szenario-Karte, zu der die Persona-Variante gehört), `focus` (Trainingsfokus de
 `email`, `anschrift` – `null` = nicht hinterlegt –, `rolle`; `vertrag` mit `nummer`, `produkt`, `summe`,
 `versicherte_person`; `vorgang` mit `titel`, `status`, `seit`; `meine_allianz` als Boolean). Die Akte ist
 reine Anzeige; der Kunden-Agent kennt dieselben Kontaktdaten und nennt sie nur auf Nachfrage.
+`supports_variants` zeigt je Fall, ob das Briefing weitere Varianten anfordern kann.
+`practice_cases` ordnet Kriterien-IDs jeweils einen fachlich passenden, auswählbaren
+Fall und eine öffentliche Begründung zu. Die Web-App nutzt diese Zuordnung mit der
+Rangfolge `practice` aus dem Gesamtfeedback oder mit einem selbst gewählten Fokus.
 
 ```json
 {
@@ -92,6 +97,9 @@ reine Anzeige; der Kunden-Agent kennt dieselben Kontaktdaten und nennt sie nur a
   "training_modes": {"training": "Training", "testing": "Simulation"},  // scenarios_v03.TRAINING_MODE_LABELS
   "dimensions": {"emotional_intensity": "Emotionale Intensität", "...": "..."},
   "criteria": {"empathy": "Empathie", "clarification": "Anliegen klären", "next_step": "Nächster Schritt"},
+  "practice_cases": {
+    "empathy": {"scenario_id": "bereavement_payout", "reason": "Übe, auf Trauer und den Druck durch die Wartezeit einzugehen."}
+  },
   "critical_rules": {
     "auszahlung_termin_offen": {"label": "Unbelegte Auszahlungszusage",
                                 "none_found": "Keine eindeutige terminierte Auszahlungszusage erkannt."},
@@ -100,6 +108,25 @@ reine Anzeige; der Kunden-Agent kennt dieselben Kontaktdaten und nennt sie nur a
   }
 }
 ```
+
+### `GET /scenario-variants/{scenario_id}`
+
+Wählt einen synthetischen Fall, ohne eine Sitzung anzulegen oder ein Modell
+aufzurufen. Verfügbare Vorlagen sind `bereavement_payout`, `beneficiary_change`,
+`bu_rejection` und `suspected_fraud`. `focus` kann `empathy`, `clarification`
+oder `next_step` sein. Ohne Fokus kommen alle Kombinationen der Vorlage infrage. Mit
+`exclude` auf die aktuelle Varianten-ID wechselt die Auswahl die Persona;
+auch die Vorlagen-ID ist als bisheriger Fall gültig. Nicht unterstützte
+Vorlagen, Kriterien oder Ausschlüsse liefern `422 VALIDATION_ERROR`.
+
+Die Antwort enthält `scenario_id` für den bestehenden Aufruf `POST /sessions`,
+`template_id` für die Zuordnung zum Szenario und `criterion_id` für den
+gewählten Übungsfokus. Sie enthält keine Fallakte. Die Variante bleibt unter
+ihrer ID gleich und nutzt dieselbe Rubrik wie die Vorlage. Modus und
+Schwierigkeit werden wie bisher beim Start gesetzt.
+Die generierten Fälle bleiben außerhalb der Gruppenauswahl in `GET /options`.
+Das Web-Frontend verwendet `template_id` für den Gruppentitel. Personenakte und
+Porträt werden über die tatsächliche Fall-ID aufgelöst.
 
 ### `POST /overall-feedback`
 

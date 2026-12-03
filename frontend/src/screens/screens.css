@@ -10,6 +10,9 @@
 
 .kopf { display: flex; flex-direction: column; gap: 4px; }
 .kopf--briefing { gap: 10px; }
+.briefing__varianten { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dialog.briefing__ladefenster { width: min(520px, calc(var(--vw) - 32px)); border-radius: 36px; }
+.briefing__ladefenster .dialog__text { width: 100%; color: var(--text); }
 .titel { font-size: 30px; font-weight: 700; letter-spacing: -0.3px; }
 .untertitel { font-size: 14px; color: var(--text-2); }
 .hinweis { font-size: 14px; color: var(--text-2); }
@@ -33,7 +36,7 @@
 .gesamtfeedback__karte h2 { font-size: 19px; }
 .gesamtfeedback__karte ul { padding-inline-start: 20px; }
 .gesamtfeedback__raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
-.lernverlauf__modus, .lernverlauf__schritt, .lernverlauf__kriterium { display: grid; align-content: start; gap: 8px; }
+.lernverlauf__modus, .lernverlauf__kriterium { display: grid; align-content: start; gap: 8px; }
 .lernverlauf__modus ul { display: grid; gap: 14px; padding: 0; list-style: none; }
 .lernverlauf__zeile, .lernverlauf__messwert { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .lernverlauf__messwert { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) max-content; }
@@ -42,9 +45,12 @@
 .lernverlauf meter::-webkit-meter-bar { height: 6px; border: 0; border-radius: 3px; background: var(--linie); }
 .lernverlauf meter::-webkit-meter-optimum-value { background: var(--blau); border-radius: 3px; }
 .lernverlauf meter::-moz-meter-bar { background: var(--blau); border-radius: 3px; }
-.lernverlauf__schritt { padding: 14px 16px; border-radius: 16px; background: var(--blau-06); }
-.lernverlauf__schritt ol { display: grid; gap: 8px; padding-inline-start: 22px; }
-.lernverlauf__schritt .btn { justify-self: start; white-space: normal; }
+.uebungsvorschlaege__liste {
+  display: grid; gap: 12px; padding: 0; list-style: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.uebungsvorschlaege__fall { display: grid; align-content: start; gap: 8px; padding: 14px 16px; border-radius: 16px; background: var(--blau-06); }
+.uebungsvorschlaege .btn { justify-self: start; white-space: normal; }
 .gesamtfeedback__tabelle { overflow-x: auto; }
 .gesamtfeedback table { width: 100%; border-collapse: collapse; text-align: left; }
 .gesamtfeedback th, .gesamtfeedback td { padding: 10px 12px; border-bottom: 1px solid var(--linie); }

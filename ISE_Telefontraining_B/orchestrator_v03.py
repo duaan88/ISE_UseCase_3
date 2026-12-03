@@ -17,7 +17,7 @@ from customer_v03 import CustomerAgent, CustomerReply
 from fallakten_v03 import stimmung
 from scenarios_v03 import (
     DIFFICULTIES, SCENARIOS, VERSION, Conversation, Scenario,
-    evaluate_turn, start_context,
+    evaluate_turn, scenario_template_id, start_context,
 )
 from llm_client import Modellausgabefehler
 
@@ -195,7 +195,7 @@ class Orchestrator:
                 Message(f"{state.id}-m{2 * turn + 1:03d}", "customer", turn, customer_text),
             )
             state.context = context
-            state.moods += ((turn, stimmung(scenario.id, context.anger)),)
+            state.moods += ((turn, stimmung(scenario_template_id(scenario.id), context.anger)),)
             state.version += 1
             if escalation:
                 state.finish("escalation")

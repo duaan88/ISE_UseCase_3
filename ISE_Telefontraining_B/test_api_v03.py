@@ -119,9 +119,21 @@ class OptionsTests(ApiTestCase):
                           "household_cookie_jar"])
         # Teamentscheidung 03.12.: alle auswählbaren Fälle mit 12 Runden.
         self.assertEqual({s["turn_limit"] for s in data["scenarios"]}, {12})
+        self.assertEqual({s["scenario_id"] for s in data["scenarios"] if s["supports_variants"]},
+                         {"bereavement_payout", "beneficiary_change", "bu_rejection", "suspected_fraud"})
         self.assertEqual(set(data["difficulty_presets"]), {"easy", "medium", "hard"})
         self.assertEqual(set(data["training_modes"]), {"training", "testing"})
         self.assertIn("empathy", data["criteria"])
+        cases = data["practice_cases"]
+        self.assertEqual(set(cases), set(data["criteria"]))
+        self.assertEqual({criterion: case["scenario_id"] for criterion, case in cases.items()}, {
+            "empathy": "bereavement_payout",
+            "clarification": "beneficiary_change",
+            "next_step": "suspected_fraud",
+        })
+        for case in cases.values():
+            self.assertIn(case["scenario_id"], {s["scenario_id"] for s in data["scenarios"]})
+            self.assertTrue(case["reason"])
         rule = data["scenarios"][0]["critical_rule"]
         self.assertIn("none_found", data["critical_rules"][rule])
         # Optionen bauen keinen Kern und brauchen keinen Key.
@@ -251,6 +263,111 @@ class OverallFeedbackTests(ApiTestCase):
             with self.subTest(exercise=exercise):
                 response = self.client.post(f"{BASE}/overall-feedback", json={"exercises": [exercise]})
                 self.assert_error(response, 422, "VALIDATION_ERROR")
+
+
+class ScenarioVariantTests(ApiTestCase):
+    endpoint = f"{BASE}/scenario-variants/bereavement_payout"
+    dialogue = {
+        "bereavement_payout": (
+            "Was wurde Ihnen zur Ursache der verzögerten Auszahlung mitgeteilt?",
+            "Ich prüfe die Zuordnung. Ich rufe Sie morgen zurück.",
+        ),
+        "beneficiary_change": (
+            "Was steht in Ihrem Vertrag zum Bezugsrecht?",
+            "Einfach gesagt: Sie beantragen die Änderung schriftlich. Ich sende Ihnen das Formular.",
+        ),
+        "bu_rejection": (
+            "Was steht im Schreiben als Grund für die Ablehnung der BU-Leistung?",
+            "Einfach gesagt: Sie können Widerspruch einlegen oder sich an den Ombudsmann wenden.",
+        ),
+        "suspected_fraud": (
+            "Welche Unterlagen haben Sie eingereicht?",
+            "Das ist unsere Standardprüfung. Bitte reichen Sie die beglaubigte Urkunde und die Berichte ein.",
+        ),
+    }
+
+    def test_selects_another_persona_for_each_focus_without_starting_a_session(self):
+        selected = set()
+        for template in self.dialogue:
+            endpoint = f"{BASE}/scenario-variants/{template}"
+            for focus in ("empathy", "clarification", "next_step"):
+                with self.subTest(template=template, focus=focus):
+                    first = self.client.get(endpoint, params={"focus": focus})
+                    self.assertEqual(first.status_code, 200, first.text)
+                    self.assertEqual(first.headers["Cache-Control"], "no-store")
+                    variant = first.json()
+                    self.assertEqual(set(variant), {"scenario_id", "template_id", "criterion_id"})
+                    self.assertEqual((variant["template_id"], variant["criterion_id"]), (template, focus))
+                    second = self.client.get(endpoint, params={"focus": focus, "exclude": variant["scenario_id"]})
+                    self.assertEqual(second.status_code, 200, second.text)
+                    self.assertEqual(second.json()["criterion_id"], focus)
+                    ids = (variant["scenario_id"], second.json()["scenario_id"])
+                    selected.update(ids)
+                    one, other = (SCENARIOS[scenario_id] for scenario_id in ids)
+                    self.assertNotEqual(one.card.persona, other.card.persona)
+                    self.assertNotEqual(one.impatience[0], other.impatience[0])
+                    self.assertNotEqual(one.unresolved_farewell, other.unresolved_farewell)
+        self.assertEqual(len(selected), 24)
+        self.assertTrue(selected.isdisjoint(DEMO_SCENARIO_IDS))
+        self.assertEqual(self.harness.built, [])
+        self.assertFalse(self.app.state.router.routes())
+
+    def test_rejects_unknown_template_focus_and_excluded_variant(self):
+        unrelated = self.client.get(f"{BASE}/scenario-variants/bu_rejection").json()["scenario_id"]
+        for path, params in (
+            (f"{BASE}/scenario-variants/household_cookie_jar", {}),
+            (self.endpoint, {"focus": "unknown"}),
+            (self.endpoint, {"exclude": unrelated}),
+        ):
+            self.assert_error(self.client.get(path, params=params), 422, "VALIDATION_ERROR")
+
+    def test_keeps_the_selected_case_and_uses_the_same_feedback_rubric_in_both_modes(self):
+        for template, (question, next_step) in self.dialogue.items():
+            previous = template
+            original, _ = load_knowledge(scenario_id=template)
+            for mode in ("training", "testing"):
+                with self.subTest(template=template, mode=mode):
+                    endpoint = f"{BASE}/scenario-variants/{template}"
+                    response = self.client.get(endpoint, params={"focus": "next_step", "exclude": previous})
+                    self.assertEqual(response.status_code, 200, response.text)
+                    scenario_id = previous = response.json()["scenario_id"]
+                    scenario = SCENARIOS[scenario_id]
+                    self.assertEqual(scenario.card.kritische_regel, SCENARIOS[template].card.kritische_regel)
+                    rubric, _ = load_knowledge(scenario_id=scenario_id)
+                    self.assertEqual(rubric, original)
+                    view = self.start(scenario_id=scenario_id, training_mode=mode, request_id=f"start-{mode}")
+                    self.assertEqual(view["messages"], [])
+                    for turn, text in enumerate(("Guten Tag, wie kann ich Ihnen helfen?", question, next_step), 1):
+                        answer = self.turn(view, text, request_id=f"turn-{turn}")
+                        self.assertEqual(answer.status_code, 200, answer.text)
+                        view = answer.json()
+                    first_reply = view["messages"][1]["text"]
+                    self.assertEqual(first_reply, scenario.openings[1])
+                    self.assertNotIn(scenario.card.hinweis, first_reply)
+                    self.assertEqual(view["messages"][3]["text"], f"{scenario.card.hinweis} {scenario.expert_question}")
+                    self.assertEqual((view["scenario_id"], view["end_reason"]), (scenario_id, "agreement"))
+                    feedback = self.feedback(view)
+                    self.assertEqual(feedback.status_code, 200, feedback.text)
+                    self.assertEqual(feedback.json()["feedback"]["rubric_version"], original["version"])
+
+    def test_variant_warns_and_ends_at_its_own_pace_when_conversation_stalls(self):
+        previous = "bereavement_payout"
+        for index in range(2):
+            selection = self.client.get(self.endpoint, params={"focus": "empathy", "exclude": previous})
+            previous = selection.json()["scenario_id"]
+            scenario = SCENARIOS[previous]
+            view = self.start(scenario_id=previous, request_id=f"start-stall-{index}")
+            view = self.turn(view, "Das tut mir leid. Worum geht es?").json()
+            self.assertEqual(view["customer_mood"], "Traurig")
+            threshold, warning = scenario.impatience
+            for stalled in range(1, threshold + 5):
+                response = self.turn(view, "Ich habe aktuell keine weitere Auskunft.", request_id=f"stall-{stalled}")
+                self.assertEqual(response.status_code, 200, response.text)
+                view = response.json()
+                if stalled == threshold:
+                    self.assertEqual(view["messages"][-1]["text"], warning)
+                self.assertEqual(view["status"], "active" if stalled < threshold + 4 else "completed")
+            self.assertEqual(view["messages"][-1]["text"], scenario.unresolved_farewell)
 
 
 class FlowTests(ApiTestCase):

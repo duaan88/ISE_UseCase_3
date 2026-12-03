@@ -1,5 +1,89 @@
 # Arbeitsstand
 
+## 03.12.2026 – Fallempfehlungen auf das neue Figma-Briefing übertragen
+
+- Review-Branch `person-b/fallempfehlungen` auf `main` (`2c3fb8e`, PR #32).
+  Vorschläge aus Gesamtfeedback und Lernprofil öffnen den konkreten Fall
+  mit dem empfohlenen Kriterium. Die freie Fallauswahl nutzt weiterhin
+  Lucas’ gruppierte Karten. Die Variantenwahl im Briefing ist freiwillig.
+- Das Briefing behält Leitfaden, Moduswahl und Mikrofonhinweis. Generierte
+  Fälle zeigen den Gruppentitel und erben Rubrik und Stimmungslogik ihres
+  Hauptfalls. Sie haben keine eigene Personenakte und kein Porträt. „Neue
+  Variante“ in der Auswertung führt mit der vorbereiteten Variante ins
+  Briefing. Das Gespräch startet erst nach Bestätigung.
+- Geplant, ausgeführt und bestanden: 270 Python-Tests und 65 Frontend-Tests
+  mit Testadaptern sowie der Produktionsbuild. Chromium mit lokaler
+  HTTP-API und Beispielkunde bei 1440 und 390 Pixel geprüft, von der
+  Empfehlung über die Variantenwahl bis zur ersten Kundenantwort.
+- Für Lucas bleiben vorhandene Personenakten und die neue Darstellung der
+  bekannten Fälle erhalten. Nächster Schritt ist Lucas’ Live-Prüfung mit
+  Blablador nach der Checkliste im Review-PR.
+
+## 03.12.2026 – Freiwillige Variantenwahl im Web-Briefing
+
+- Lokal in `person-b/fallempfehlungen`. Das Briefing zeigt „Neue Variante“
+  bei den vier Hauptszenarien. `GET /options` liefert die Verfügbarkeit.
+  Bei einem Übungsvorschlag wird der empfohlene Fokus übernommen. Ein
+  Variantenwechsel behält Fokus, Modus und Schwierigkeit bei.
+- Die Oberfläche zeigt den Trainingsfokus und eine abbrechbare Ladekarte nach
+  Figma 07d/08d. Nach einem Fehler ist ein Neuversuch möglich. Der
+  Standardfall bleibt auswählbar und die Sitzung beginnt erst bei
+  „Gespräch starten“. Die Fallakte bleibt vor Beginn verborgen.
+- Geplant, ausgeführt und bestanden: 263 Python-Tests und 58 Frontend-Tests
+  mit Testadaptern sowie der Produktionsbuild. Chromium-Prüfung bei 1440
+  und 390 Pixel mit echtem HTTP-Ablauf und lokalem Kundenmodell bis zur
+  ersten Antwort der ausgewählten Variante.
+- Für Lucas bleibt das Python-Aufrufformat v0.3 gleich. Die Live-Prüfung
+  mit Blablador steht aus.
+
+## 03.12.2026 – Fallvarianten für alle vier Hauptszenarien
+
+- Lokal in `person-b/fallempfehlungen`. `scenarios_v03.py` ergänzt je sechs
+  Varianten für Begünstigtenwechsel, abgelehnte BU-Leistung und unklaren
+  Todesfall im Ausland. Einschließlich Auszahlungsverzögerung gibt es 24.
+  `GET /scenario-variants/{scenario_id}` wählt sie nach Trainingsfokus aus.
+- `evaluation_v03.py` und `coach_v03.py` verwenden die Rubrik und Regeln der
+  Vorlage. Im BU-Fall nennt die Formulierungshilfe den Ablehnungsgrund erst,
+  wenn er im Gespräch offengelegt wurde.
+- Geplant, ausgeführt und bestanden: 263 Python-Tests und 56 Frontend-Tests
+  mit Testadaptern sowie der Produktionsbuild. Der API-Test prüft die Auswahl
+  aller 24 Varianten und je Hauptszenario einen Dialog in beiden Modi mit
+  Hinweisfreigabe, Abschluss und passender Rubrik.
+- Für Lucas bleibt das Python-Aufrufformat v0.3 gleich. Die freiwillige
+  Variantenwahl im Briefing und die Live-Prüfung mit Blablador stehen aus.
+
+## 03.12.2026 – Fallvarianten für Auszahlung nach Todesfall
+
+- Lokal in `person-b/fallempfehlungen`. `scenarios_v03.py` kombiniert zwei
+  fiktive Personas mit je einem Anliegen zu Empathie, Anliegen klären und
+  nächster Schritt. Profile variieren Beziehung, Ton, Ungeduld und Abschied.
+- `GET /scenario-variants/bereavement_payout` in `api_v03.py` liefert eine
+  stabile Fall-ID für den normalen Gesprächsstart. Bei erneutem Anfordern mit
+  der bisherigen Varianten-ID wechselt die Persona. `evaluation_v03.py` und
+  `coach_v03.py` übernehmen Rubrik und Auszahlungsregeln der Vorlage.
+- Geplant, ausgeführt und bestanden: 263 Python-Tests und 56 Frontend-Tests
+  mit Testadaptern sowie Produktionsbuild. Geprüft sind Fokuswahl, Wechsel
+  der Persona, Hinweisfreigabe, individuelle Reaktion auf Stillstand und
+  Feedback in beiden Modi. Ein externer Modelltest steht aus.
+- Für Lucas bleibt das Python-Aufrufformat v0.3 gleich. Die neue Auswahl-API
+  bereitet den nächsten Schritt vor: freiwillige Variantenwahl im Briefing.
+
+## 03.12.2026 – Freiwillige Fallempfehlungen im Gesamtfeedback
+
+- Lokal auf `person-b/fallempfehlungen` ab `main` (`069ac1a`). Gesamtfeedback
+  und Lernprofil zeigen je empfohlenem Kriterium einen passenden Fall aus
+  dem vorhandenen Pool mit Persona und Begründung. Ohne Empfehlung ist eine
+  eigene Fokuswahl möglich. Die freie Fallauswahl bleibt jederzeit verfügbar.
+- `evaluation_v03.py` pflegt die Zuordnung; `GET /options` liefert sie als
+  `practice_cases`. `OverallFeedbackScreen.tsx` verwendet die bestehende
+  Rangfolge. Die Auswahl öffnet das Briefing. Erst die Startaktion legt
+  eine Sitzung an. Empfehlungsaufrufe und Profil brauchen keine Zusatzdaten.
+- Geplant, ausgeführt und bestanden: 259 Python-Tests und 56 Frontend-Tests
+  mit Testadaptern sowie der Produktionsbuild. Die Ablauftests prüfen
+  Empfehlungen und Fokuswahl ohne automatischen Gesprächsstart.
+- Für Lucas ergeben sich zusätzliche Metadaten unter `GET /options`. Der
+  Python-Vertrag v0.3 und die Szenario-Engine wurden für Schritt 1 beibehalten.
+  Nächster Schritt im Plan sind variable Fälle für „Auszahlung nach Todesfall“.
 ## 03.12.2026 abends – Lucas (A): Web-App nach überarbeitetem Figma v6
 
 - **Backup vorher:** Tag `backup/webapp-2026-12-03` (= `origin/main` `069ac1a`, lokal), Bundle/ZIP/lauffähige
