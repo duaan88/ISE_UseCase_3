@@ -26,12 +26,13 @@ from pydantic import UUID4, BaseModel, ConfigDict, Field, SecretStr, StrictBool,
 
 from contract_v03 import CONTRACT_VERSION, SessionError, SessionView, TrainingMode
 from core_factory import build_core
-from evaluation_v03 import CRITERION_LABELS, CRITICAL_RULES, summarize_feedback
+from evaluation_v03 import CRITERION_LABELS, CRITICAL_RULES, PRACTICE_CASES, summarize_feedback
 import voice
 from fallakten_v03 import TRAININGSFOKUS, akte_fuer_oberflaeche, gruppe
 from model_access_v03 import VISIT_HEADER, RequestModel, VisitModelAccess, request_access
 from scenarios_v03 import (
-    DIFFICULTY_LABELS, DIMENSION_LABELS, SCENARIOS, TRAINING_MODE_LABELS, critical_rule, scenario_options,
+    DIFFICULTY_LABELS, DIMENSION_LABELS, SCENARIOS, TRAINING_MODE_LABELS, choose_scenario_variant,
+    critical_rule, scenario_options, supports_scenario_variants,
 )
 
 log = logging.getLogger(__name__)
@@ -195,6 +196,7 @@ class SessionRouter:
 
 def options() -> dict:
     """Auswahl und Anzeigenamen aus Fall- und Bewertungsmodul (keine festen IDs im Frontend)."""
+    scenarios = scenario_options(demo_only=True)
     return {
         "contract_version": CONTRACT_VERSION,
         # turn_limit: Rundenlimit des Falls (Teamentscheidung 03.12.: 12 Runden), damit das Briefing
@@ -206,12 +208,15 @@ def options() -> dict:
                        "group": gruppe(scenario_id),
                        "focus": TRAININGSFOKUS.get(gruppe(scenario_id), (None, None))[0],
                        "minutes": TRAININGSFOKUS.get(gruppe(scenario_id), (None, None))[1],
-                       "case_file": akte_fuer_oberflaeche(scenario_id)}
-                      for scenario_id, title in scenario_options(demo_only=True).items()],
+                       "case_file": akte_fuer_oberflaeche(scenario_id),
+                       "supports_variants": supports_scenario_variants(scenario_id)}
+                      for scenario_id, title in scenarios.items()],
         "difficulty_presets": dict(DIFFICULTY_LABELS),
         "training_modes": dict(TRAINING_MODE_LABELS),
         "dimensions": dict(DIMENSION_LABELS),
         "criteria": dict(CRITERION_LABELS),
+        "practice_cases": {criterion: case for criterion, case in PRACTICE_CASES.items()
+                           if case["scenario_id"] in scenarios},
         "critical_rules": {rule_id: {"label": rule["label"], "none_found": rule["none_found"]}
                            for rule_id, rule in CRITICAL_RULES.items()},
         # Sprachmodus Stufe 2: ElevenLabs-Key im Backend gesetzt. Ohne ihn liest das Frontend mit
@@ -300,6 +305,12 @@ def create_app(core_builder: Callable[[str], object] = build_web_core, *,
     @app.get(f"{prefix}/options")
     def get_options() -> dict:
         return options()
+
+    @app.get(prefix + "/scenario-variants/{scenario_id}")
+    def get_scenario_variant(scenario_id: str, response: Response, focus: str | None = None,
+                             exclude: str | None = None) -> dict:
+        response.headers["Cache-Control"] = "no-store"
+        return choose_scenario_variant(scenario_id, focus=focus, exclude=exclude)
 
     @app.post(f"{prefix}/overall-feedback")
     def overall_feedback(body: OverallFeedbackBody) -> dict:

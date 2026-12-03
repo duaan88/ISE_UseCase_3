@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 
 from evaluation_v03 import InvalidEvaluation, evaluate, load_knowledge, validate_feedback
 from fixture_v03 import FixtureModel, fixture_model_output, load_fixture
+from scenarios_v03 import choose_scenario_variant
 
 try:
     from streamlit.testing.v1 import AppTest
@@ -17,12 +18,10 @@ except ImportError:
 
 
 class EvaluationTests(unittest.TestCase):
-    def test_claudia_removes_payout_deadlines_from_recommendations(self):
+    def test_payout_template_and_variant_remove_payout_deadlines_from_recommendations(self):
         snapshot = load_fixture("regular")
-        snapshot["scenario_id"] = "bereavement_payout"
         callback = "Ich kläre die Zuordnung intern. Darf ich Sie morgen bis 14 Uhr zurückrufen?"
         snapshot["messages"][1]["text"] = callback
-        rubric, _ = load_knowledge(scenario_id=snapshot["scenario_id"])
         raw = fixture_model_output("regular")
         safe = "Vereinbaren Sie eine Rückrufzeit, ohne einen Termin für die Auszahlung zu versprechen."
         still_open = "Erklären Sie, dass der Auszahlungstermin noch offen ist."
@@ -36,13 +35,18 @@ class EvaluationTests(unittest.TestCase):
         model = Mock()
         model.antwort.return_value = json.dumps(raw)
 
-        report = evaluate(dict(snapshot=snapshot, rubric=rubric), model)
-        self.assertIn("Rückrufzeit", report["next_practice"])
-        self.assertNotIn("Auszahlung", report["next_practice"])
-        self.assertEqual([row["text"] for row in report["improvements"]], [safe, still_open])
-        self.assertEqual(report["improvements"][0]["evidence"][0]["quote"], callback)
-        self.assertEqual(report["critical_findings"], [])
-        self.assertIn("erst nach seiner Offenlegung", model.antwort.call_args.args[1])
+        variant = choose_scenario_variant("bereavement_payout", focus="next_step", exclude=None)
+        for scenario_id in ("bereavement_payout", variant["scenario_id"]):
+            with self.subTest(scenario_id=scenario_id):
+                snapshot["scenario_id"] = scenario_id
+                rubric, _ = load_knowledge(scenario_id=scenario_id)
+                report = evaluate(dict(snapshot=snapshot, rubric=rubric), model)
+                self.assertIn("Rückrufzeit", report["next_practice"])
+                self.assertNotIn("Auszahlung", report["next_practice"])
+                self.assertEqual([row["text"] for row in report["improvements"]], [safe, still_open])
+                self.assertEqual(report["improvements"][0]["evidence"][0]["quote"], callback)
+                self.assertEqual(report["critical_findings"], [])
+                self.assertIn("erst nach seiner Offenlegung", model.antwort.call_args.args[1])
 
     def test_heinrich_requests_german_for_all_feedback_text(self):
         snapshot = load_fixture("regular")

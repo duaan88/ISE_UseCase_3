@@ -65,9 +65,10 @@ export function SessionScreen({ api, t }: { api: ApiClient; t: Training }) {
 function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: SessionView }) {
   const options = t.options
   const persona = personaFor(view.scenario_id)
+  const scenarioId = t.sessionVariant?.template_id ?? view.scenario_id
   // Kopfzeile zeigt das Szenario der Karte (Figma 13), die Persona-Variante nennt erst das Gespräch.
   const scenario = options?.scenarios.find((s) => s.scenario_id === view.scenario_id)
-  const title = groupOf(options, view.scenario_id)?.main.title ?? scenario?.title ?? view.scenario_id
+  const title = groupOf(options, scenarioId)?.main.title ?? scenario?.title ?? scenarioId
   const active = view.status === 'active'
   const thinking = t.busy === 'turn'
   const lastCustomer = [...view.messages].reverse().find((m) => m.role === 'customer')

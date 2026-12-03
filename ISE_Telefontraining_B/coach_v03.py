@@ -5,7 +5,7 @@ Entwurf: docs/superpowers/specs/2026-12-02-coach-agent-design.md
 Ablauf im Feedback-Teilprozess: Bewertungs-Agent → Python wählt das Fokuskriterium → Coach-Agent
 → Python prüft die Antwort hart. Der Coach ist eine Ergänzung: Scheitert er, bleibt das Feedback
 gültig, nur ohne `coaching`. Das Coach-Modell sieht nur Bewertung, Rubrik und Servicebeiträge.
-Bei Richter liefert Python ein fallgeprüftes Beispiel anhand des bestätigten Verlaufs.
+Bei der BU-Ablehnung liefert Python ein fallgeprüftes Beispiel anhand des bestätigten Verlaufs.
 """
 
 import json
@@ -16,7 +16,7 @@ from contract_v03 import Coaching, Feedback
 from evaluation_v03 import CLAUDIA_CALLBACK_GUIDANCE, CRITICAL_RULES, evaluate, recommends_payout_deadline
 from llm_client import Modell
 from pruefregeln import zusage_beleg
-from scenarios_v03 import SCENARIOS, critical_rule
+from scenarios_v03 import SCENARIOS, critical_rule, scenario_template_id
 
 TIP_MAX = 300
 EXAMPLE_MAX = 250
@@ -43,14 +43,13 @@ def select_focus(report: Feedback) -> str | None:
     return None
 
 
-def _richter_coaching(focus: str, snapshot: dict) -> Coaching | None:
-    # Richter erhält fallgeprüfte Beispiele. Die interne Fallakte ist kein
-    # Gesprächsbeleg: Erst die offengelegte Kundenäußerung gibt den Grund frei.
-    clue = SCENARIOS["bu_rejection"].card.hinweis
+def _bu_rejection_coaching(focus: str, snapshot: dict) -> Coaching | None:
+    # Erst die offengelegte Kundenäußerung gibt den Grund für die Formulierungshilfe frei.
+    clue = SCENARIOS[snapshot["scenario_id"]].card.hinweis
     reason_known = any(msg["role"] == "customer" and clue in msg["text"] for msg in snapshot["messages"])
     if focus == "empathy":
-        tip = "Gib dem Kunden Raum, seine Sicht zu schildern, und greife seinen Ärger respektvoll auf."
-        example = "Ich möchte verstehen, was Sie an der Entscheidung besonders ärgert. Lassen Sie uns das gemeinsam anschauen."
+        tip = "Gib Raum für die geschilderte Sicht und gehe respektvoll auf die geäußerte Belastung ein."
+        example = "Ich möchte verstehen, was Sie an der Entscheidung besonders beschäftigt. Lassen Sie uns das gemeinsam anschauen."
     elif focus == "clarification":
         tip = "Kläre, welcher Grund im Schreiben steht, und gib ihn in einfachen Worten wieder."
         example = ("Im Schreiben steht, dass eine frühere Rückenbehandlung im Antrag nicht angegeben wurde. "
@@ -71,12 +70,14 @@ def coach(report: Feedback, snapshot: dict, rubric: dict, model: Modell) -> Coac
     focus = select_focus(report)
     if focus is None:
         return None
-    if snapshot["scenario_id"] == "bu_rejection":
-        return _richter_coaching(focus, snapshot)
+    scenario_id = snapshot["scenario_id"]
+    template = scenario_template_id(scenario_id)
+    if template == "bu_rejection":
+        return _bu_rejection_coaching(focus, snapshot)
     row = next(r for r in report["criteria"] if r["criterion_id"] == focus)
     instruction = INSTRUCTION
-    scenario_id = snapshot["scenario_id"]
-    if scenario_id == "bereavement_payout":
+    payout = template == "bereavement_payout"
+    if payout:
         instruction += CLAUDIA_CALLBACK_GUIDANCE
     rule = CRITICAL_RULES.get(critical_rule(scenario_id) or "", {})
     if rule.get("source") == "model":
@@ -100,10 +101,10 @@ def coach(report: Feedback, snapshot: dict, rubric: dict, model: Modell) -> Coac
         _log.warning("Coach-Antwort verworfen (Länge oder Zusage).")
         return None
     # Dieselbe Zeitvorgabe wie in der Bewertung gilt für beide Coaching-Textfelder.
-    if scenario_id == "bereavement_payout" and (
+    if payout and (
         zusage_beleg(tip) or any(recommends_payout_deadline(text) for text in (tip, example))
     ):
-        _log.warning("Coach-Antwort zu Claudia verworfen (Auszahlungsfrist oder Zusage).")
+        _log.warning("Coach-Antwort zur Auszahlung verworfen (Auszahlungsfrist oder Zusage).")
         return None
     return {"criterion_id": focus, "tip": tip, "example": example}
 

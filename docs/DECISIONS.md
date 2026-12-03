@@ -56,6 +56,20 @@ Umgebungsvariable. Entwurf: [specs/2026-12-03-stimme-stufe2-design.md](superpowe
 CLAUDE.md (Stufe 2 nur bei 2–3 s Blablador-Antwortzeit): gemessen 3–7 s + 3–5 s Stimme; in Kauf genommen.
 Vertrag, Orchestrator und Bewertung bleiben unverändert.
 
+## 03.12.2026 – Variable Übungsfälle für die vier Hauptszenarien
+
+Pro Szenario werden zwei synthetische Personas und drei Anliegen zu sechs
+Fällen kombiniert.
+Der Trainingsfokus steuert das Anliegen und die Fachfrage. Die Persona bestimmt
+Beziehung, Kommunikationsstil, Ungeduld und Abschied. Stabile Fall-IDs halten
+die Variante über Start, Dialog und Feedback zusammen. Der bestehende Vertrag
+v0.3 trägt die ID wie bei einem anderen Fall.
+
+Die fachliche Vorlage bestimmt Hinweisfreigabe, zulässige nächste Schritte,
+kritische Regeln sowie Rubrik und Coach-Schutz.
+Die separate Auswahl ruft kein Modell auf und gibt vor Beginn keine Fallakte aus.
+Damit können Varianten für einen Fokus vorgeführt und reproduzierbar geprüft werden.
+
 ## 03.12.2026 – Neue Persona-Varianten für Bezugsrecht und Todesfallprüfung
 
 Laura Fischer und Julia Weber variieren den Begünstigtenwechsel. Andreas Schmitt

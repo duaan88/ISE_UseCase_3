@@ -5,18 +5,21 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiClient, ApiError } from '../api/client'
-import type { ErrorCode, Options, RatedExercise, SessionView, TrainingMode } from '../api/types'
+import type { ErrorCode, Options, RatedExercise, ScenarioVariant, SessionView, TrainingMode } from '../api/types'
 import { useLearningProfile } from './useLearningProfile'
 import { groupOf, pickVariant } from '../scenarios'
 import { keepPendingAfter, newRequestId, requestIdFor, signatureOf, type PendingAction } from './requests'
 
 export type Screen = 'start' | 'select' | 'briefing' | 'session' | 'overall' | 'profile'
-export type Operation = 'start' | 'turn' | 'end' | 'feedback'
+export type Operation = 'start' | 'turn' | 'end' | 'feedback' | 'variant'
 
 export interface Selection {
+  /** Gewählter vorhandener Fall. Bei einer vorbereiteten Variante hat der Start eine eigene Fall-ID. */
   scenarioId: string
   preset: string
   mode: TrainingMode
+  focus?: string
+  variant?: ScenarioVariant
 }
 
 export interface UiError {
@@ -34,6 +37,7 @@ export function useTraining(api: ApiClient) {
   const [screen, setScreen] = useState<Screen>('start')
   const [selection, setSelection] = useState<Selection>({ scenarioId: '', preset: 'medium', mode: 'training' })
   const [view, setViewState] = useState<SessionView | null>(null)
+  const [sessionVariant, setSessionVariant] = useState<ScenarioVariant>()
   // Nur Kriterien und Stufen dieses Besuchs behalten. Die Sitzungs-ID verhindert Doppelzählung.
   const [ratedExercises, setRatedExercises] = useState<ReadonlyMap<string, RatedExercise>>(new Map())
   const seenRatings = useRef(new Set<string>())
@@ -84,6 +88,7 @@ export function useTraining(api: ApiClient) {
   const resetSession = useCallback(() => {
     pendingRef.current = null
     setView(null)
+    setSessionVariant(undefined)
     setStartedAt(null)
     setEndedAt(null)
     setLastTurnText(null)
@@ -120,9 +125,10 @@ export function useTraining(api: ApiClient) {
    * Szenario-Karte gewählt (Figma 06): Eine zufällige Persona-Variante der Karte wird der Fall
    * („Bei jedem Start erwartet dich ein neuer Fall“). Wer anruft, zeigt erst das Gespräch.
    */
-  const chooseScenario = useCallback((scenarioId: string) => {
+  const chooseScenario = useCallback((scenarioId: string, focus?: string) => {
     const group = groupOf(options, scenarioId)
-    setSelection((s) => ({ ...s, scenarioId: group ? pickVariant(group) : scenarioId }))
+    const chosen = !focus && group ? pickVariant(group) : scenarioId
+    setSelection(({ mode, preset }) => ({ mode, preset, scenarioId: chosen, focus }))
     setError(null)
     setScreen('briefing')
   }, [options])
@@ -149,6 +155,10 @@ export function useTraining(api: ApiClient) {
 
   const setPreset = useCallback((preset: string) => setSelection((s) => ({ ...s, preset })), [])
   const setMode = useCallback((mode: TrainingMode) => setSelection((s) => ({ ...s, mode })), [])
+  const setVariant = useCallback((variant?: ScenarioVariant) => {
+    setSelection((s) => ({ ...s, variant }))
+    setError(null)
+  }, [])
 
   const start = useCallback(async (override?: Selection) => {
     const chosen = override ?? selection
@@ -157,10 +167,11 @@ export function useTraining(api: ApiClient) {
     try {
       // Jeder neue Start bekommt eine neue request_id (API.md, „Bekannte Grenze“).
       const started = await api.startSession({
-        request_id: newRequestId(), scenario_id: chosen.scenarioId,
+        request_id: newRequestId(), scenario_id: chosen.variant?.scenario_id ?? chosen.scenarioId,
         difficulty_preset: chosen.preset, training_mode: chosen.mode,
       })
       resetSession()
+      setSessionVariant(chosen.variant)
       setView(started)
       setStartedAt(Date.now())
       setScreen('session')
@@ -253,26 +264,45 @@ export function useTraining(api: ApiClient) {
   const repeatExercise = useCallback(async () => {
     const current = viewRef.current
     const again: Selection = current
-      ? { scenarioId: current.scenario_id, preset: current.difficulty.preset, mode: current.training_mode }
+      ? { scenarioId: sessionVariant?.template_id ?? current.scenario_id, variant: sessionVariant,
+          preset: current.difficulty.preset, mode: current.training_mode }
       : selection
     await discard()
     setSelection(again)
     await start(again)
-  }, [discard, selection, start])
+  }, [discard, selection, sessionVariant, start])
 
-  /** Feedback „Neue Variante“ (Figma 19): andere Persona derselben Karte, gleiche Einstellungen. */
+  /** Feedback „Neue Variante“ (Figma 19): neue Variante mit gleichen Einstellungen vorbereiten. */
   const newVariant = useCallback(async () => {
     const current = viewRef.current
     if (!current) return
-    const group = groupOf(options, current.scenario_id)
+    const scenarioId = sessionVariant?.template_id ?? current.scenario_id
+    const group = groupOf(options, scenarioId)
+    const template = group?.main ?? options?.scenarios.find((s) => s.scenario_id === scenarioId)
+    const focus = sessionVariant?.criterion_id ?? selection.focus
     const next: Selection = {
-      scenarioId: group ? pickVariant(group, current.scenario_id) : current.scenario_id,
-      preset: current.difficulty.preset, mode: current.training_mode,
+      scenarioId: group ? pickVariant(group, scenarioId) : scenarioId,
+      preset: current.difficulty.preset, mode: current.training_mode, focus,
+    }
+    if (template?.supports_variants) {
+      setBusy('variant')
+      setError(null)
+      try {
+        next.variant = await api.getScenarioVariant(template.scenario_id, focus, sessionVariant?.scenario_id)
+        await discard()
+        setSelection(next)
+        setScreen('briefing')
+      } catch (e) {
+        setError(toUiError('variant', e))
+      } finally {
+        setBusy(null)
+      }
+      return
     }
     await discard()
     setSelection(next)
     await start(next)
-  }, [discard, options, start])
+  }, [api, discard, options, selection.focus, sessionVariant, start])
 
   /** Feedback „Zum Dashboard“ (Figma 19): Sitzung verwerfen, zurück zur Startseite. */
   const closeToStart = useCallback(async () => {
@@ -294,8 +324,8 @@ export function useTraining(api: ApiClient) {
   const excludePause = (ms: number) => setStartedAt((prev) => (prev === null ? prev : prev + ms))
 
   return {
-    options, screen, selection, view, busy, error, startedAt, endedAt, ratedExercises, profile,
-    chooseScenario, otherCase, newVariant, closeToStart, chooseMode, goHome, setPreset, setMode, start, sendTurn, finish, abort, requestFeedback,
+    options, screen, selection, view, sessionVariant, busy, error, startedAt, endedAt, ratedExercises, profile,
+    chooseScenario, otherCase, newVariant, closeToStart, chooseMode, goHome, setPreset, setMode, setVariant, start, sendTurn, finish, abort, requestFeedback,
     retry, newExercise, repeatExercise, backToSelect, openOverall, openProfile, closeOverall, excludePause,
     dismissError: () => setError(null),
   }

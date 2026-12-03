@@ -4,14 +4,10 @@ import iconPhoneOffRed28 from '../assets/figma/icon-phone-off-red-28.svg'
 import type { ApiClient } from '../api/client'
 import type { CriterionProgress, OverallFeedback, RatedExercise } from '../api/types'
 import { Button, Chip, Dialog, Panel } from '../components/ui'
+import { personaFor } from '../personas'
+import { PRACTICE_TIPS } from '../practice'
 import type { Training } from '../state/useTraining'
 import './screens.css'
-
-const PRACTICE_TIPS: Record<string, string> = {
-  empathy: 'Benenne, was die Kundin oder den Kunden belastet, und erkenne das Gefühl an.',
-  clarification: 'Fasse das Anliegen in eigenen Worten zusammen und kläre einen offenen Punkt gezielt.',
-  next_step: 'Vereinbare einen konkreten nächsten Schritt und sage, wer ihn bis wann übernimmt.',
-}
 
 const MODES = [['training', 'Training'], ['testing', 'Simulation']] as const
 const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 })
@@ -41,6 +37,7 @@ export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t:
   const [result, setResult] = useState<{ exercises: RatedExercise[]; summary: OverallFeedback | null } | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [chosenFocus, setChosenFocus] = useState('')
   const visit = useMemo(() => [...t.ratedExercises.values()], [t.ratedExercises])
   const exercises = personal ? t.profile.exercises : visit
   const summary = result?.exercises === exercises ? result.summary : null
@@ -58,8 +55,12 @@ export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t:
 
   const observations = Object.entries(summary?.criteria ?? {})
   const practice = summary?.practice ?? []
-  const nextPractice = practice[0]
   const label = (id: string) => t.options?.criteria[id] ?? id
+  const practiceCases = t.options?.practice_cases ?? {}
+  const focusChoices = Object.keys(practiceCases)
+  const automatic = practice.length > 0
+  // Das Backend liefert die Reihenfolge. Eine manuelle Auswahl gilt nur für diese Ansicht.
+  const suggestedFocus = automatic ? practice : chosenFocus ? [chosenFocus] : []
 
   return (
     <main className={`inhalt gesamtfeedback${personal ? ' lernprofil' : ''}`}>
@@ -116,6 +117,53 @@ export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t:
               </Button>
             </div>
           )}
+          {(!exercises?.length || summary || failed) && (
+            <Panel className="gesamtfeedback__karte uebungsvorschlaege">
+              <h2>Was du weiter üben kannst</h2>
+              <p>Die Vorschläge sind freiwillig. Du kannst jederzeit ein anderes Szenario auswählen.</p>
+              {automatic ? (
+                <p className="hinweis">Für die Empfehlung zählt je Kriterium die letzte
+                  bewertbare Übung pro Modus. „Übungsbedarf“ hat Vorrang vor „Teilweise gezeigt“.
+                  Bei Gleichstand zählen bis zu drei Bewertungen pro Modus.</p>
+              ) : focusChoices.length > 0 && (
+                <>
+                  <p>{observations.length ? 'Aktuell ist kein Übungsbedarf erkennbar. Wenn du möchtest, wähle selbst einen Fokus.'
+                    : 'Wähle einen Übungsfokus, um einen passenden Fall zu sehen.'}</p>
+                  <div className="chips" role="group" aria-label="Übungsfokus wählen">
+                    {focusChoices.map((id) => (
+                      <Button key={id} variant={chosenFocus === id ? 'primary' : 'secondary'}
+                        aria-pressed={chosenFocus === id} onClick={() => setChosenFocus(id)}>{label(id)}</Button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {suggestedFocus.length > 0 && (
+                <ol className="uebungsvorschlaege__liste">
+                  {suggestedFocus.map((id) => {
+                    const match = practiceCases[id]
+                    const scenario = t.options?.scenarios.find(({ scenario_id }) => scenario_id === match?.scenario_id)
+                    const persona = scenario && personaFor(scenario.scenario_id)
+                    return (
+                      <li key={id} className="uebungsvorschlaege__fall">
+                        <strong>{label(id)}</strong>
+                        {PRACTICE_TIPS[id] && <p>{PRACTICE_TIPS[id]}</p>}
+                        {scenario && (
+                          <>
+                            <h3>{scenario.title}</h3>
+                            {persona && <p>{persona.name}</p>}
+                            <p>{match.reason}</p>
+                            <Button variant="secondary" icon={iconPlayBlue} aria-label={`Fall üben: ${scenario.title}`}
+                              onClick={() => t.chooseScenario(scenario.scenario_id, id)}>Fall üben</Button>
+                          </>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ol>
+              )}
+              <Button variant="text" onClick={t.backToSelect}>Szenario zum Üben auswählen</Button>
+            </Panel>
+          )}
           {summary && (
             <>
               <Panel className="gesamtfeedback__karte">
@@ -125,20 +173,12 @@ export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t:
                   <Chip tone="blue">Simulation · {summary.by_mode.testing}</Chip>
                 </div>
               </Panel>
-              <div className="gesamtfeedback__raster">
-                <Panel className="gesamtfeedback__karte">
-                  <h2>Wiederkehrende Stärken</h2>
-                  {summary.strengths.length > 0
-                    ? <ul>{summary.strengths.map((id) => <li key={id}>{label(id)}</li>)}</ul>
-                    : <p>Bisher zeigen die Bewertungen keine wiederkehrende Stärke.</p>}
-                </Panel>
-                {!personal && <Panel className="gesamtfeedback__karte">
-                  <h2>Nächster Übungsfokus</h2>
-                  <p>{summary.focus ? label(summary.focus) : observations.length
-                    ? 'Aus den bisherigen Bewertungen ergibt sich kein Übungsbedarf.'
-                    : 'Noch keine Grundlage für einen Übungsfokus.'}</p>
-                </Panel>}
-              </div>
+              <Panel className="gesamtfeedback__karte">
+                <h2>Wiederkehrende Stärken</h2>
+                {summary.strengths.length > 0
+                  ? <ul>{summary.strengths.map((id) => <li key={id}>{label(id)}</li>)}</ul>
+                  : <p>Bisher zeigen die Bewertungen keine wiederkehrende Stärke.</p>}
+              </Panel>
               {personal && (
                 <Panel className="gesamtfeedback__karte lernverlauf">
                   <h2>Mein Fortschritt</h2>
@@ -163,24 +203,6 @@ export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t:
                       )
                     })}
                   </div>
-                  <section className="lernverlauf__schritt">
-                    <h3>Was du weiter üben kannst</h3>
-                    <p className="hinweis">Für die Empfehlung zählt je Kriterium die letzte
-                      bewertbare Übung pro Modus. „Übungsbedarf“ hat Vorrang vor „Teilweise gezeigt“.
-                      Bei Gleichstand zählen bis zu drei Bewertungen pro Modus.</p>
-                    {nextPractice ? (
-                      <>
-                        <ol>{practice.map((id) => (
-                          <li key={id}><strong>{label(id)}</strong>{PRACTICE_TIPS[id] && <p>{PRACTICE_TIPS[id]}</p>}</li>
-                        ))}</ol>
-                        <Button variant="secondary" icon={iconPlayBlue} onClick={t.backToSelect}>
-                          Szenario zum Üben auswählen
-                        </Button>
-                      </>
-                    ) : <p>{observations.length
-                      ? 'Die letzten bewertbaren Übungen zeigen derzeit keinen Übungsbedarf.'
-                      : 'Sobald bewertbare Kriterien vorliegen, erscheinen hier Übungsempfehlungen.'}</p>}
-                  </section>
                 </Panel>
               )}
               <Panel className="gesamtfeedback__karte">

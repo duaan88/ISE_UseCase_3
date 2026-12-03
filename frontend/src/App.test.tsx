@@ -29,12 +29,17 @@ const PERSONAS = [
 
 const OPTIONS = {
   contract_version: '0.3',
-  scenarios: PERSONAS.map(([scenario_id, title]) => ({ scenario_id, title, critical_rule: null, turn_limit: 12 })),
+  scenarios: PERSONAS.map(([scenario_id, title], index) =>
+    ({ scenario_id, title, critical_rule: null, turn_limit: 12, supports_variants: index < 4 })),
   // Wie GET /options des Backends: Die Figma-Namen kommen aus scenarios_v03 (keine Umbenennung im Frontend).
   difficulty_presets: { easy: 'Einsteiger', medium: 'Fortgeschritten', hard: 'Experte' },
   training_modes: { training: 'Training', testing: 'Simulation' },
   dimensions: { emotional_intensity: 'Emotionale Intensität' },
-  criteria: { empathy: 'Empathie' },
+  criteria: { empathy: 'Empathie', next_step: 'Nächster Schritt' },
+  practice_cases: {
+    empathy: { scenario_id: 'bereavement_payout', reason: 'Übe, auf Trauer und den Druck durch die Wartezeit einzugehen.' },
+    next_step: { scenario_id: 'suspected_fraud', reason: 'Übe, die nächsten Schritte der Prüfung verständlich zu vereinbaren.' },
+  },
   critical_rules: {},
 }
 
@@ -57,7 +62,8 @@ const FEEDBACK = {
   strengths: [], improvements: [], critical_findings: [],
 }
 
-type Handler = (url: string, init: RequestInit) => [number, unknown]
+type MockResponse = [number, unknown]
+type Handler = (url: string, init: RequestInit) => MockResponse | Promise<MockResponse>
 let handler: Handler
 let calls: { url: string; body: Record<string, unknown> | null; visit: string | null }[]
 let options: Record<string, unknown>
@@ -70,7 +76,7 @@ beforeEach(() => {
     calls.push({ url, body: init.body ? JSON.parse(String(init.body)) : null,
       visit: new Headers(init.headers).get('X-ISE-Visit') })
     if (url.endsWith('/options')) return new Response(JSON.stringify(options), { status: 200 })
-    const [status, body] = handler(url, init)
+    const [status, body] = await handler(url, init)
     return new Response(body === undefined ? null : JSON.stringify(body), { status })
   }))
 })
@@ -145,6 +151,9 @@ describe('App', () => {
     handler = (url) => {
       if (url.endsWith('/sessions')) return [201, sessionView()]
       if (url.endsWith('/sessions/s1')) return [204, undefined]
+      if (url.includes('/scenario-variants/')) return [200, {
+        template_id: 'bereavement_payout', criterion_id: 'empathy', scenario_id: 'bereavement_payout_variant_empathy_a',
+      }]
       if (url.endsWith('/overall-feedback')) return [200, {
         total: 1, by_mode: { training: 1, testing: 0 },
         criteria: { empathy: { Gezeigt: 1, 'Teilweise gezeigt': 0, Übungsbedarf: 0 } },
@@ -179,7 +188,11 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: '1 bewertete Übung' })).toBeTruthy()
     expect(screen.getByRole('rowheader', { name: 'Empathie' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Zurück zur Auswertung' }))
-    await user.click(screen.getByRole('button', { name: 'Neue Übung' }))
+    await user.click(screen.getByRole('button', { name: 'Neue Variante' }))
+    expect(await screen.findByRole('heading', { name: 'Szenario: Auszahlung nach Todesfall' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Andere Variante' })).toBeTruthy()
+    expect(calls.filter(({ url }) => url.endsWith('/sessions'))).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: 'Zurück zu den Szenarien' }))
     await user.click(await screen.findByRole('button', { name: 'Gesamtfeedback' }))
     expect(await screen.findByRole('heading', { name: '1 bewertete Übung' })).toBeTruthy()
     expect(calls.filter(({ url }) => url.endsWith('/overall-feedback')).map(({ body }) => body))
@@ -357,8 +370,110 @@ describe('App', () => {
       .toEqual(['2', '1'])
     expect(screen.getByText('Benenne, was die Kundin oder den Kunden belastet, und erkenne das Gefühl an.')).toBeTruthy()
     expect(calls.at(-1)?.body).toEqual({ exercises: saved })
-    await user.click(screen.getByRole('button', { name: 'Szenario zum Üben auswählen' }))
+    const suggested = screen.getByRole('button', { name: 'Fall üben: Auszahlung nach Todesfall' })
+    expect(screen.getByText('Übe, auf Trauer und den Druck durch die Wartezeit einzugehen.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Fall üben: Unklarer Todesfall im Ausland' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Szenario zum Üben auswählen' })).toBeTruthy()
+    await user.click(suggested)
+    expect(screen.getByRole('heading', { name: 'Szenario: Auszahlung nach Todesfall' })).toBeTruthy()
+    expect(calls.some(({ url }) => url.endsWith('/sessions'))).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Zurück zu den Szenarien' }))
     expect(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' })).toBeTruthy()
+  })
+
+  it('lässt den Übungsfokus im Gesamtfeedback ohne Profil oder Bewertungen frei wählen', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Training starten' }))
+    await user.click(await screen.findByRole('button', { name: 'Gesamtfeedback' }))
+    expect(screen.queryByRole('button', { name: /^Fall üben/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Nächster Schritt' }))
+    expect(screen.getByText('Markus Engel')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Fall üben: Unklarer Todesfall im Ausland' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Szenario zum Üben auswählen' }))
+    expect(await screen.findByRole('button', { name: 'Begünstigten ändern' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Gesamtfeedback' }))
+    await user.click(screen.getByRole('button', { name: 'Nächster Schritt' }))
+    await user.click(screen.getByRole('button', { name: 'Fall üben: Unklarer Todesfall im Ausland' }))
+    expect(screen.getByRole('heading', { name: 'Szenario: Unklarer Todesfall im Ausland' })).toBeTruthy()
+    expect(calls.every(({ url }) => url.endsWith('/options'))).toBe(true)
+    expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBeNull()
+  })
+
+  it('übernimmt Fokus, Schwierigkeit und Modus beim freiwilligen Variantenwechsel', async () => {
+    const first = 'suspected_fraud_variant_next_step_a'
+    const second = 'suspected_fraud_variant_next_step_b'
+    handler = (url) => {
+      if (url.includes('/scenario-variants/')) return [200, {
+        template_id: 'suspected_fraud', criterion_id: 'next_step',
+        scenario_id: url.includes('exclude=') ? second : first,
+      }]
+      if (url.endsWith('/sessions')) return [201, sessionView({ scenario_id: second, training_mode: 'testing',
+        difficulty: { ...sessionView().difficulty, preset: 'hard' } })]
+      return [500, undefined]
+    }
+
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Simulation starten' }))
+    await user.click(await screen.findByRole('button', { name: /Schwierigkeit/ }))
+    await user.click(screen.getByRole('button', { name: 'Experte' }))
+    await user.click(screen.getByRole('button', { name: 'Gesamtfeedback' }))
+    await user.click(screen.getByRole('button', { name: 'Nächster Schritt' }))
+    await user.click(screen.getByRole('button', { name: 'Fall üben: Unklarer Todesfall im Ausland' }))
+    await user.click(screen.getByRole('button', { name: 'Neue Variante' }))
+    await screen.findByRole('button', { name: 'Andere Variante' })
+    expect(screen.queryByText('Markus Engel')).toBeNull()
+    expect(screen.getByText('Experte')).toBeTruthy()
+    expect(screen.getByText('Nächster Schritt')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /Simulation/ }).getAttribute('aria-checked')).toBe('true')
+
+    await user.click(screen.getByRole('button', { name: 'Andere Variante' }))
+    expect(calls.filter(({ url }) => url.includes('/scenario-variants/')).map(({ url }) => url.split('?')[1]))
+      .toEqual(['focus=next_step', `focus=next_step&exclude=${first}`])
+    expect(calls.some(({ url }) => url.endsWith('/sessions'))).toBe(false)
+
+    await user.click(await screen.findByRole('button', { name: 'Gespräch starten' }))
+    expect(await screen.findByText('Unklarer Todesfall im Ausland')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /^Akte$/ }))
+    expect(screen.getByText('Für diesen Fall gibt es keine Personenakte.')).toBeTruthy()
+    expect(calls.at(-1)?.body).toMatchObject({
+      scenario_id: second, training_mode: 'testing', difficulty_preset: 'hard',
+    })
+  })
+
+  it('ignoriert verspätete Varianten nach Abbruch und bietet bei Fehler einen Neuversuch an', async () => {
+    const selection = { scenario_id: 'bereavement_payout_variant_empathy_a',
+      template_id: 'bereavement_payout', criterion_id: 'empathy' }
+    let respond!: (result: MockResponse) => void
+    let variants = 0
+    handler = (url) => {
+      if (!url.includes('/scenario-variants/')) return [500, undefined]
+      variants += 1
+      if (variants === 1) return new Promise((resolve) => { respond = resolve })
+      if (variants === 2) return [503, { error: { code: 'MODEL_UNAVAILABLE', message: 'Dienst nicht erreichbar' } }]
+      return [200, selection]
+    }
+
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Training starten' }))
+    await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
+    await user.click(screen.getByRole('button', { name: 'Neue Variante' }))
+    const dialog = screen.getByRole('dialog', { name: 'Neue Variante wird vorbereitet' })
+    expect((screen.getByRole('button', { name: 'Gespräch starten' }) as HTMLButtonElement).disabled).toBe(true)
+    await user.click(within(dialog).getByRole('button', { name: 'Abbrechen' }))
+    await act(async () => { respond([200, selection]) })
+    expect(screen.getByRole('button', { name: 'Neue Variante' })).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Neue Variante' }))
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent',
+      expect.stringContaining('Dienst nicht erreichbar'))
+    await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }))
+    await user.click(await screen.findByRole('button', { name: 'Zum Standardfall' }))
+    expect(screen.getByRole('button', { name: 'Neue Variante' })).toBeTruthy()
+    expect(calls.some(({ url }) => url.endsWith('/sessions'))).toBe(false)
   })
 
   it('zeigt die Figma-Bezeichnungen und startet eine Simulation mit den API-IDs', async () => {

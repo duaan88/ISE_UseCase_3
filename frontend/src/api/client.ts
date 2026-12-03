@@ -2,7 +2,10 @@
 // Keine Fachlogik: Der Client schickt Aktionen, liefert die SessionView zurück und übersetzt
 // Fehler in ApiError. Wann eine request_id wiederverwendet wird, regelt src/state/requests.ts.
 
-import type { ErrorCode, ModelAccessStatus, ModelProvider, Options, OverallFeedback, RatedExercise, SessionView, TrainingMode } from './types'
+import type {
+  ErrorCode, ModelAccessStatus, ModelProvider, Options, OverallFeedback, RatedExercise, ScenarioVariant, SessionView,
+  TrainingMode,
+} from './types'
 
 /** Basis-URL der API; im Dev-Server leitet Vite /api an das Backend weiter (vite.config.ts). */
 export const API_BASE: string = import.meta.env.VITE_API_BASE_URL ?? '/api/v03'
@@ -57,6 +60,13 @@ export class ApiClient {
 
   getOverallFeedback(exercises: RatedExercise[]): Promise<OverallFeedback> {
     return this.request('POST', '/overall-feedback', { exercises })
+  }
+
+  getScenarioVariant(scenarioId: string, focus?: string, exclude?: string): Promise<ScenarioVariant> {
+    const query = new URLSearchParams()
+    if (focus) query.set('focus', focus)
+    if (exclude) query.set('exclude', exclude)
+    return this.request('GET', `/scenario-variants/${encodeURIComponent(scenarioId)}${query.size ? `?${query}` : ''}`)
   }
 
   getModelAccess(): Promise<ModelAccessStatus> {

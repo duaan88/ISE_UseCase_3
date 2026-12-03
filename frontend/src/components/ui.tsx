@@ -59,7 +59,7 @@ export function Button({ variant = 'primary', icon, wide, className = '', childr
   )
 }
 
-export function Chip({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'blue' }) {
+export function Chip({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'blue' | 'green' }) {
   return <span className={`chip chip--${tone}`}>{children}</span>
 }
 
@@ -69,10 +69,11 @@ export function Panel({ children, className = '', as: Tag = 'section', ...rest }
 }
 
 /** Modaler Dialog auf Basis von <dialog>; Escape ruft `onClose`, falls vorhanden. */
-export function Dialog({ open, title, children, actions, onClose, image, icon, className = '' }: {
+export function Dialog({ open, title, children, actions, onClose, image, icon, leading, className = '' }: {
   open: boolean; title: string; children?: ReactNode; actions: ReactNode; onClose?: () => void
   /** Zusätzliche Klasse, z. B. für linksbündige Overlays (Figma 08h). */
   className?: string
+  leading?: ReactNode
   /** Illustration 150 px (Figma 15) */
   image?: string
   /** Icon 28 px in roter Kachel 64 px (Figma 17/17c) */
@@ -90,6 +91,7 @@ export function Dialog({ open, title, children, actions, onClose, image, icon, c
   return (
     <dialog ref={ref} className={`dialog ${className}`} aria-labelledby={titleId}
       onCancel={(e) => { e.preventDefault(); onClose?.() }}>
+      {leading}
       {image && <img className="dialog__bild" src={image} alt="" width={150} height={150} />}
       {icon && <span className="dialog__icon"><img src={icon} alt="" width={28} height={28} /></span>}
       <h2 id={titleId} className="dialog__titel">{title}</h2>
