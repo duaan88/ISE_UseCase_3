@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import iconPhoneOffRed28 from '../assets/figma/icon-phone-off-red-28.svg'
 import type { ApiClient } from '../api/client'
 import type { OverallFeedback, RatedExercise } from '../api/types'
 import { Button, Chip, Dialog, Panel } from '../components/ui'
@@ -46,7 +47,7 @@ export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t:
               dieses Browsers sichtbar. Du kannst es jederzeit löschen.</p>
             {t.profile.error && <p role="alert">{t.profile.error}</p>}
             <Dialog open={confirmDelete && !!exercises} title="Lernprofil löschen?"
-              tone="danger" onClose={() => setConfirmDelete(false)}
+              icon={iconPhoneOffRed28} onClose={() => setConfirmDelete(false)}
               actions={<>
                 <Button variant="danger-soft" onClick={() => { t.profile.remove(); setConfirmDelete(false) }}>
                   Profil und Daten löschen

@@ -9,6 +9,10 @@ import thomas from './assets/figma/person-thomas-richter.png'
 
 export interface Persona {
   name: string
+  /** Anrede für Dialoge (Figma 17/17c, z. B. „Frau Meier hat aufgelegt“). */
+  anrede: string
+  /** „Kundin“ oder „Kunde“ für Texte über die Person. */
+  rolle: 'Kundin' | 'Kunde'
   image: string
   color: string
   topic: string
@@ -17,13 +21,13 @@ export interface Persona {
 }
 
 export const PERSONAS: Record<string, Persona> = {
-  bereavement_payout: { name: 'Claudia Meier', image: claudia, color: '#f9d3d3',
+  bereavement_payout: { name: 'Claudia Meier', anrede: 'Frau Meier', rolle: 'Kundin', image: claudia, color: '#f9d3d3',
     topic: 'Lebensversicherung · Trauer', product: 'Lebensversicherung', bereavement: true },
-  bu_rejection: { name: 'Thomas Richter', image: thomas, color: '#fbe2cc',
+  bu_rejection: { name: 'Thomas Richter', anrede: 'Herr Richter', rolle: 'Kunde', image: thomas, color: '#fbe2cc',
     topic: 'Lebensversicherung mit BU-Zusatz', product: 'Lebensversicherung mit BU-Zusatz' },
-  beneficiary_change: { name: 'Heinrich Braun', image: heinrich, color: '#f5e8c6',
+  beneficiary_change: { name: 'Heinrich Braun', anrede: 'Herr Braun', rolle: 'Kunde', image: heinrich, color: '#f5e8c6',
     topic: 'Risikolebensversicherung · Bezugsrecht', product: 'Risikolebensversicherung' },
-  suspected_fraud: { name: 'Markus Engel', image: markus, color: '#e1e5ef',
+  suspected_fraud: { name: 'Markus Engel', anrede: 'Herr Engel', rolle: 'Kunde', image: markus, color: '#e1e5ef',
     topic: 'Risikolebensversicherung · Prüfung', product: 'Risikolebensversicherung', bereavement: true },
 }
 

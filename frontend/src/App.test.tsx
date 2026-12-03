@@ -2,7 +2,7 @@
 // Prüft: Fallwahl → Briefing → Start → Runde → Beenden mit Feedback → Auswertung,
 // sowie Abbruch ohne Feedback und den Fehlerdialog mit „Erneut versuchen“ (gleiche request_id).
 
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -203,6 +203,7 @@ describe('App', () => {
     await screen.findByText('„Meier hier.“')
     expect(screen.getByLabelText('Deine Antwort')).toBeTruthy()
     expect(screen.queryByRole('complementary', { name: 'Gesprächsverlauf' })).toBeNull()
+    expect(screen.queryByAltText('Claudia Meier')).toBeNull()
     expect(calls.at(-1)?.body).toMatchObject({
       scenario_id: 'bereavement_payout', training_mode: 'testing', difficulty_preset: 'hard',
     })
@@ -232,7 +233,10 @@ describe('App', () => {
     const user = await startConversation()
     await user.type(screen.getByLabelText('Deine Antwort'), 'Die Bearbeitung läuft noch.')
     await user.click(screen.getByRole('button', { name: 'Senden' }))
-    expect(await screen.findByRole('heading', { name: 'Claudia Meier hat aufgelegt' })).toBeTruthy()
+    const hangup = await screen.findByRole('dialog', { name: 'Frau Meier hat aufgelegt' })
+    expect(within(hangup).getByRole('button', { name: 'Zur Auswertung' })).toBeTruthy()
+    await user.click(within(hangup).getByRole('button', { name: 'Ohne Feedback schließen' }))
+    expect(screen.queryByRole('dialog', { name: 'Frau Meier hat aufgelegt' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Feedback ansehen' })).toBeTruthy()
     expect(calls.some(({ url }) => url.endsWith('/feedback'))).toBe(false)
   })

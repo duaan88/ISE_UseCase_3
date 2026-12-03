@@ -1,5 +1,18 @@
 # Arbeitsstand
 
+## 03.12.2026 – Web-App mit main nach PR #16 abgeglichen
+
+- `person-b/webapp-figma-abgleich` mit `main` (`b9cbbcb`) zusammengeführt. Fünf Konflikte
+  in `App.test.tsx`, `ui.tsx`, `personas.ts`, `SessionScreen.tsx` und `session.css` gelöst.
+  Die Simulation verwendet Lucas’ Atemkreis und Hintergrund. Persona-Namen, freiwilliges
+  Feedback beim Auflegen, Neuversuch, Gesamtfeedback und Lernprofil bleiben im gemeinsamen Stand.
+- Tests geplant, ausgeführt und bestanden: 221 Python-Tests und 18 Frontend-Tests mit
+  Testadaptern, Produktionsbuild und Chromium bei 1440 × 900 und 390 × 844 mit API-Testdaten.
+  Die Browserläufe prüften Training, Simulation, Abschluss, Auswertung und Lernprofil.
+- Vor Merge nach `main`: Lucas prüft Windows-Start, einen Dialog samt Feedback mit echtem
+  Modell, Simulation, Auflegen, Neuversuch und Lernprofil. Kein Vertragswechsel. PR #11
+  ist ein separater Abgleich.
+
 ## 02.12.2026 – Vorabnahme: Gesprächsende und Wiederholung in der Web-App
 
 - Auf `person-b/webapp-figma-abgleich` zuerst acht freie Dialogverläufe mit lokalem
@@ -134,6 +147,9 @@
 - Tests: Vitest geplant/ausgeführt/bestanden 11/11 (Client, request_id, Ablauf mit nachgebildetem Backend);
   Python 212/212 unverändert. Browser: gegen `api_v03` mit lokalem Kunden Start → Runde → Beenden → Feedback-Fehler
   (kein Key) ok; Auswertung mit Beispiel-Bewerter (nur Scratch, nicht im Repo) ok; Abbruch, Erneut üben, Testing ok.
+- 03.12.: Frames nachgezogen – Beenden-Dialog 17/17b (plus „ohne Feedback“/Abbruch nach W5), „… hat aufgelegt“
+  17c bei `end_reason = escalation` (Feedback freiwillig), Briefing 08b (Icon), Testing-Ansicht nach 14 (Atem-Kreis,
+  letzte Äußerung, kein Verlauf/Avatar). Vitest 13/13 (2 neu); Browser: 08b, 14, 17b geprüft, 17c nur per Test.
 - Nächster Schritt: Commit/PR auf Auftrag; Sprachmodus Stufe 1 (Mikrofon füllt Textfeld); Anzeigenamen W2–W4 mit Pauline;
   README „So starten“. Live-Test mit Blablador-Key steht aus.
 

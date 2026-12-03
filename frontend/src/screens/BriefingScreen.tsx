@@ -7,6 +7,7 @@ import iconBell from '../assets/figma/icon-bell.svg'
 import iconCaptionsBlue from '../assets/figma/icon-captions-blue.svg'
 import iconCaptions from '../assets/figma/icon-captions.svg'
 import iconChevronLeft from '../assets/figma/icon-chevron-left.svg'
+import iconHeadphonesWhite from '../assets/figma/icon-headphones-white.svg'
 import iconHeadphones from '../assets/figma/icon-headphones.svg'
 import iconPlay from '../assets/figma/icon-play-white.svg'
 import radioOff from '../assets/figma/radio-off.svg'
@@ -29,11 +30,10 @@ const MODUS_TEXT: Record<TrainingMode, string> = {
   training: 'Gesprächsverlauf bleibt sichtbar',
   testing: 'Nur die letzte Kundenäußerung – keine Hilfen',
 }
-// Icon je Modus: [aktiv, inaktiv]. Für „Kopfhörer“ gibt es in Figma nur die blaue Fassung,
-// daher bleibt dessen Kachel auch ausgewählt hell (Klasse modus__icon--hell).
+// Icon je Modus: [ausgewählt (weiß auf Blau), nicht ausgewählt (blau)] – Figma 08 und 08b.
 const MODUS_ICON: Record<TrainingMode, [string, string]> = {
   training: [iconCaptions, iconCaptionsBlue],
-  testing: [iconHeadphones, iconHeadphones],
+  testing: [iconHeadphonesWhite, iconHeadphones],
 }
 
 export function BriefingScreen({ t }: { t: Training }) {
@@ -93,7 +93,7 @@ export function BriefingScreen({ t }: { t: Training }) {
               return (
                 <button key={mode} type="button" role="radio" aria-checked={active}
                   className={`modus${active ? ' modus--aktiv' : ''}`} onClick={() => t.setMode(mode)}>
-                  <span className={`modus__icon${mode === 'testing' ? ' modus__icon--hell' : ''}`}>
+                  <span className="modus__icon">
                     <img src={MODUS_ICON[mode][active ? 0 : 1]} alt="" width={20} height={20} />
                   </span>
                   <span className="modus__text">
