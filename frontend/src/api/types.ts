@@ -3,6 +3,12 @@
 
 export type EndReason = 'agreement' | 'user_finished' | 'turn_limit' | 'escalation' | 'user_aborted'
 export type TrainingMode = 'training' | 'testing'
+export type ModelProvider = 'blablador' | 'groq'
+export interface ModelAccessStatus {
+  provider: ModelProvider
+  status: 'missing' | 'configured' | 'verified'
+}
+
 export type FeedbackStatus = 'not_requested' | 'running' | 'ready' | 'failed'
 export type SessionStatus = 'active' | 'completed' | 'aborted'
 

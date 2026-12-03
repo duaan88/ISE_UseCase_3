@@ -10,6 +10,8 @@ fehlende Pakete, startet Backend (`api_v03`, Port 8000) und Frontend (Port 5173)
 und öffnet danach http://localhost:5173 im Browser. Beenden: die Fenster „Backend“ und „Frontend“ schließen.
 
 **Modus:**
+- Über das **Schlüsselsymbol** im Training oder in der Simulation lässt sich der Modellzugang für den
+  aktuellen App-Besuch prüfen oder wechseln. Ein bestätigter Zugang gilt auch für neue Übungen bis zum Neuladen.
 - Ohne Modell-Key antwortet der Kunde lokal mit Beispieltexten; Feedback ist dann nicht verfügbar.
 - Mit `BLABLADOR_API_KEY` (oder `GROQ_API_KEY`) als Umgebungsvariable laufen Kunde und Feedback über das
   Sprachmodell (nur Groq-Key: die Startdatei setzt `ISE_LLM_PROVIDER=groq`). Der Key bleibt im Backend

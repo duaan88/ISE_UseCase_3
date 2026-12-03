@@ -1,5 +1,17 @@
 # Entscheidungen
 
+## 03.12.2026 – Modellzugang während Training und Simulation
+
+Der Schlüssel-Dialog öffnet sich über dem Gespräch. Ein bestätigter Blablador-
+oder Groq-Zugang gilt für den App-Besuch und seine weiteren Übungen. Das
+Backend bewahrt ihn vorübergehend im Arbeitsspeicher auf. Diese Entscheidung
+ergänzt den Standardzugang aus der Backend-Umgebung vom 02.12.
+
+Ein Anbieterwechsel ist unabhängig von der Sitzungsversion. Der bestätigte
+Verlauf bleibt im Orchestrator. Kundenrunde, Bewertung und Coach nutzen die
+beim jeweiligen Aufruf ausgewählten Adapter. Die Zugangsprüfung sendet eine
+kurze Modellprobe ohne Gesprächsdaten.
+
 ## 03.12.2026 – Überarbeitetes Figma v6: Personenakte, Verlauf, Stimmung
 **Entscheidungen (Lucas):**
 - **Personenakte** mit fiktiven Daten im Backend (`fallakten_v03`, über `/options`); der Kunden-Agent kennt

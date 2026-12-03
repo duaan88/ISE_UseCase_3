@@ -16,18 +16,20 @@ import logging
 import os
 from contextlib import asynccontextmanager
 from threading import Lock
-from typing import Callable, Literal
+from typing import Annotated, Callable, Literal
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
+from pydantic import UUID4, BaseModel, ConfigDict, Field, SecretStr, StrictBool, StrictInt, StrictStr
 
 from contract_v03 import CONTRACT_VERSION, SessionError, SessionView, TrainingMode
+from core_factory import build_core
 from evaluation_v03 import CRITERION_LABELS, CRITICAL_RULES, PRACTICE_CASES, summarize_feedback
 import voice
 from fallakten_v03 import TRAININGSFOKUS, akte_fuer_oberflaeche, gruppe
+from model_access_v03 import VISIT_HEADER, RequestModel, VisitModelAccess, request_access
 from scenarios_v03 import (
     DIFFICULTY_LABELS, DIMENSION_LABELS, SCENARIOS, TRAINING_MODE_LABELS, choose_scenario_variant,
     critical_rule, scenario_options, supports_scenario_variants,
@@ -85,6 +87,11 @@ class FeedbackBody(_Body):
     request_id: StrictStr
 
 
+class ModelAccessBody(_Body):
+    provider: Literal["blablador", "groq"]
+    api_key: SecretStr | None = Field(default=None, min_length=1, max_length=512)
+
+
 class RatedExercise(_Body):
     training_mode: TrainingMode
     criteria: dict[StrictStr, StrictStr] = Field(min_length=1, max_length=len(CRITERION_LABELS))
@@ -96,29 +103,9 @@ class OverallFeedbackBody(_Body):
 
 # --- Kernaufbau -------------------------------------------------------------------------------
 
-def build_core_from_environment(scenario_id: str):
-    """Baut den Orchestrator eines Falls wie Streamlit über `core_factory` (Key nur im Backend).
-
-    `ISE_LLM_PROVIDER` wählt Blablador oder Groq; `API_LOCAL_CUSTOMER=1` erzeugt Kundenantworten
-    lokal (wie „Gesprächskern“ in Streamlit), nur das Feedback geht dann an den Anbieter.
-    """
-    from core_factory import build_provider_core
-    from llm_client import selected_provider
-
-    provider = selected_provider()
-    key = provider.key_from_environment()
-    local_customer = os.environ.get("API_LOCAL_CUSTOMER", "").strip() == "1"
-    if not key and not local_customer:
-        # Ohne Key kann der Kunden-Agent nicht antworten; klare Meldung statt Fehler in Runde 1.
-        raise SessionError("MODEL_UNAVAILABLE",
-                           f"{provider.key_env} ist im Backend nicht eingerichtet.", retryable=False)
-    core = build_provider_core(provider, key, scenario_id=scenario_id, live_customer=not local_customer)
-    if not key:
-        # Lokaler Kunde ohne Key: Gespräche gehen, die Bewertung braucht aber das Modell. Statt eines
-        # wiederholbaren Modellfehlers meldet der Feedback-Endpunkt das klar (siehe request_feedback).
-        core.feedback_unavailable = (f"Feedback nicht verfügbar: {provider.key_env} ist im Backend nicht "
-                                     "eingerichtet (Gespräch läuft mit lokalem Beispielkunden).")
-    return core
+def build_web_core(scenario_id: str):
+    """Der gemeinsame Gesprächskern liest den Modellzugang je HTTP-Aufruf."""
+    return build_core(RequestModel(), RequestModel(evaluation=True), scenario_id=scenario_id)
 
 
 class SessionRouter:
@@ -248,11 +235,12 @@ def _allowed_origins() -> list[str]:
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 
-def create_app(core_builder: Callable[[str], object] = build_core_from_environment, *,
+def create_app(core_builder: Callable[[str], object] = build_web_core, *,
                sweep_interval: float | None = SWEEP_INTERVAL_S,
                speaker: Callable[[str, str], bytes | None] = voice.speak) -> FastAPI:
     """Erzeugt die App; Tests übergeben eigene `core_builder` und `speaker` (ohne Netz und Credits)."""
     router = SessionRouter(core_builder)
+    access_store = VisitModelAccess()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -267,6 +255,7 @@ def create_app(core_builder: Callable[[str], object] = build_core_from_environme
                     await asyncio.sleep(sweep_interval)
                     try:
                         await asyncio.to_thread(router.sweep)
+                        access_store.expire()
                     except Exception:  # Abgleich darf die API nie stoppen.
                         log.exception("Routing-Abgleich fehlgeschlagen")
             task = asyncio.create_task(sweep_loop())
@@ -277,7 +266,7 @@ def create_app(core_builder: Callable[[str], object] = build_core_from_environme
     app = FastAPI(title="ISE Telefontraining API", version=CONTRACT_VERSION, lifespan=lifespan)
     app.state.router = router
     app.add_middleware(CORSMiddleware, allow_origins=_allowed_origins(),
-                       allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type"])
+                       allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type", VISIT_HEADER])
 
     # Fehler immer als {"error": {code, message, retryable}, "current": SessionView|null}.
     @app.exception_handler(SessionError)
@@ -296,6 +285,23 @@ def create_app(core_builder: Callable[[str], object] = build_core_from_environme
 
     prefix = "/api/v03"
 
+    def model_call(session_id: str, operation: str, visit: UUID4 | None, **fields):
+        if core_builder is not build_web_core:
+            return router.call(session_id, operation, **fields)
+        router.core_for_session(session_id)
+        access = access_store.get(str(visit) if visit else None)
+        evaluation = operation == "request_feedback"
+        if (access.evaluation if evaluation else access.customer) is None:
+            reason = f"{access.provider.key_env} ist im Backend nicht eingerichtet."
+            if visit:
+                reason += " Öffne den Modellzugang und hinterlege einen Schlüssel."
+            raise SessionError("MODEL_UNAVAILABLE", reason, retryable=False)
+        token = request_access.set(access)
+        try:
+            return router.call(session_id, operation, **fields)
+        finally:
+            request_access.reset(token)
+
     @app.get(f"{prefix}/options")
     def get_options() -> dict:
         return options()
@@ -310,11 +316,27 @@ def create_app(core_builder: Callable[[str], object] = build_core_from_environme
     def overall_feedback(body: OverallFeedbackBody) -> dict:
         return summarize_feedback([(exercise.training_mode, exercise.criteria) for exercise in body.exercises])
 
+    @app.get(f"{prefix}/model-access")
+    def get_model_access(visit: Annotated[UUID4, Header(alias=VISIT_HEADER)]) -> Response:
+        status = access_store.get(str(visit)).public_status()
+        return JSONResponse(status, headers={"Cache-Control": "no-store"})
+
+    @app.post(f"{prefix}/model-access")
+    def update_model_access(body: ModelAccessBody, visit: Annotated[UUID4, Header(alias=VISIT_HEADER)]) -> Response:
+        key = body.api_key.get_secret_value() if body.api_key is not None else None
+        access = access_store.verify(str(visit), body.provider, key)
+        return JSONResponse(access.public_status(), headers={"Cache-Control": "no-store"})
+
     # Synchrone Endpunkte laufen in FastAPIs Threadpool: ein langer Feedbackaufruf blockiert
     # andere Sitzungen und GET-Abfragen nicht.
     @app.post(f"{prefix}/sessions", status_code=201)
-    def start_session(body: StartBody) -> dict:
+    def start_session(body: StartBody, visit: Annotated[UUID4 | None, Header(alias=VISIT_HEADER)] = None) -> dict:
         core = router.core_for_scenario(body.scenario_id)
+        if core_builder is build_web_core and visit is None:
+            access = access_store.get(None)
+            if access.customer is None:
+                raise SessionError("MODEL_UNAVAILABLE",
+                                   f"{access.provider.key_env} ist im Backend nicht eingerichtet.", retryable=False)
         view = core.start_session(**body.model_dump())
         router.remember(view["session_id"], body.scenario_id)
         return view
@@ -324,21 +346,18 @@ def create_app(core_builder: Callable[[str], object] = build_core_from_environme
         return router.call(session_id, "get_session")
 
     @app.post(prefix + "/sessions/{session_id}/turns")
-    def submit_turn(session_id: str, body: TurnBody) -> dict:
-        return router.call(session_id, "submit_turn", **body.model_dump())
+    def submit_turn(session_id: str, body: TurnBody,
+                    visit: Annotated[UUID4 | None, Header(alias=VISIT_HEADER)] = None) -> dict:
+        return model_call(session_id, "submit_turn", visit, **body.model_dump())
 
     @app.post(prefix + "/sessions/{session_id}/end")
     def end_conversation(session_id: str, body: EndBody) -> dict:
         return router.call(session_id, "end_conversation", **body.model_dump())
 
     @app.post(prefix + "/sessions/{session_id}/feedback")
-    def request_feedback(session_id: str, body: FeedbackBody) -> dict:
-        # Konfigurationsprüfung, keine Fachlogik: Ohne Modell-Key ist eine Bewertung unmöglich,
-        # ein Neuversuch hilft nicht (retryable=False).
-        reason = getattr(router.core_for_session(session_id), "feedback_unavailable", None)
-        if reason:
-            raise SessionError("MODEL_UNAVAILABLE", reason, retryable=False)
-        return router.call(session_id, "request_feedback", **body.model_dump())
+    def request_feedback(session_id: str, body: FeedbackBody,
+                         visit: Annotated[UUID4 | None, Header(alias=VISIT_HEADER)] = None) -> dict:
+        return model_call(session_id, "request_feedback", visit, **body.model_dump())
 
     @app.get(prefix + "/sessions/{session_id}/messages/{message_id}/speech")
     def speech(session_id: str, message_id: str) -> Response:

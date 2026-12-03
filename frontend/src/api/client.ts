@@ -2,7 +2,10 @@
 // Keine Fachlogik: Der Client schickt Aktionen, liefert die SessionView zurück und übersetzt
 // Fehler in ApiError. Wann eine request_id wiederverwendet wird, regelt src/state/requests.ts.
 
-import type { ErrorCode, Options, OverallFeedback, RatedExercise, ScenarioVariant, SessionView, TrainingMode } from './types'
+import type {
+  ErrorCode, ModelAccessStatus, ModelProvider, Options, OverallFeedback, RatedExercise, ScenarioVariant, SessionView,
+  TrainingMode,
+} from './types'
 
 /** Basis-URL der API; im Dev-Server leitet Vite /api an das Backend weiter (vite.config.ts). */
 export const API_BASE: string = import.meta.env.VITE_API_BASE_URL ?? '/api/v03'
@@ -43,6 +46,8 @@ type Fetch = typeof fetch
 export class ApiClient {
   private readonly base: string
   private readonly fetchImpl: Fetch
+  // Nur im Arbeitsspeicher. Ein Neuladen beginnt einen neuen Modellzugang.
+  private visitId?: string
 
   constructor(base: string = API_BASE, fetchImpl: Fetch = (...args) => fetch(...args)) {
     this.base = base.replace(/\/$/, '')
@@ -64,6 +69,16 @@ export class ApiClient {
     return this.request('GET', `/scenario-variants/${encodeURIComponent(scenarioId)}${query.size ? `?${query}` : ''}`)
   }
 
+  getModelAccess(): Promise<ModelAccessStatus> {
+    return this.request('GET', '/model-access', undefined, TIMEOUT_MS.default, true)
+  }
+
+  updateModelAccess(provider: ModelProvider, apiKey: string): Promise<ModelAccessStatus> {
+    return this.request('POST', '/model-access', {
+      provider, api_key: apiKey || null,
+    }, TIMEOUT_MS.default, true)
+  }
+
   /** Anonymer Textablauf: Nutzungsmodus, Coach, Profil und Einwilligung sind im Vertrag fest. */
   startSession(input: StartInput): Promise<SessionView> {
     return this.request('POST', '/sessions', {
@@ -73,7 +88,7 @@ export class ApiClient {
       profile_id: null,
       consent_to_store: false,
       ...input,
-    })
+    }, TIMEOUT_MS.default, true)
   }
 
   getSession(sessionId: string): Promise<SessionView> {
@@ -82,7 +97,7 @@ export class ApiClient {
 
   submitTurn(sessionId: string, expectedVersion: number, requestId: string, text: string): Promise<SessionView> {
     return this.request('POST', `/sessions/${encodeURIComponent(sessionId)}/turns`,
-      { expected_version: expectedVersion, request_id: requestId, text }, TIMEOUT_MS.turn)
+      { expected_version: expectedVersion, request_id: requestId, text }, TIMEOUT_MS.turn, true)
   }
 
   endConversation(sessionId: string, expectedVersion: number, requestId: string,
@@ -93,21 +108,25 @@ export class ApiClient {
 
   requestFeedback(sessionId: string, expectedVersion: number, requestId: string): Promise<SessionView> {
     return this.request('POST', `/sessions/${encodeURIComponent(sessionId)}/feedback`,
-      { expected_version: expectedVersion, request_id: requestId }, TIMEOUT_MS.feedback)
+      { expected_version: expectedVersion, request_id: requestId }, TIMEOUT_MS.feedback, true)
   }
 
   async discardSession(sessionId: string): Promise<void> {
     await this.request('DELETE', `/sessions/${encodeURIComponent(sessionId)}`)
   }
 
-  private async request<T>(method: string, path: string, body?: unknown, timeout = TIMEOUT_MS.default): Promise<T> {
+  private async request<T>(method: string, path: string, body?: unknown,
+    timeout = TIMEOUT_MS.default, withVisit = false): Promise<T> {
+    const headers: Record<string, string> = {}
+    if (body !== undefined) headers['Content-Type'] = 'application/json'
+    if (withVisit) headers['X-ISE-Visit'] = this.visitId ??= crypto.randomUUID()
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), timeout)
     let response: Response
     try {
       response = await this.fetchImpl(this.base + path, {
         method,
-        headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+        headers,
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
       })

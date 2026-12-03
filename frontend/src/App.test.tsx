@@ -65,7 +65,7 @@ const FEEDBACK = {
 type MockResponse = [number, unknown]
 type Handler = (url: string, init: RequestInit) => MockResponse | Promise<MockResponse>
 let handler: Handler
-let calls: { url: string; body: Record<string, unknown> | null }[]
+let calls: { url: string; body: Record<string, unknown> | null; visit: string | null }[]
 let options: Record<string, unknown>
 
 beforeEach(() => {
@@ -73,7 +73,8 @@ beforeEach(() => {
   options = OPTIONS
   localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
-    calls.push({ url, body: init.body ? JSON.parse(String(init.body)) : null })
+    calls.push({ url, body: init.body ? JSON.parse(String(init.body)) : null,
+      visit: new Headers(init.headers).get('X-ISE-Visit') })
     if (url.endsWith('/options')) return new Response(JSON.stringify(options), { status: 200 })
     const [status, body] = await handler(url, init)
     return new Response(body === undefined ? null : JSON.stringify(body), { status })
@@ -81,10 +82,10 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
-async function startConversation() {
+async function startConversation(mode: 'Training' | 'Simulation' = 'Training') {
   const user = userEvent.setup()
   render(<App />)
-  await user.click(await screen.findByRole('button', { name: 'Training starten' }))
+  await user.click(await screen.findByRole('button', { name: `${mode} starten` }))
   await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
   await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
   await screen.findByText('Begrüße die Kundin oder den Kunden und stelle dich vor.')
@@ -92,6 +93,55 @@ async function startConversation() {
 }
 
 describe('App', () => {
+  it.each(['Training', 'Simulation'] as const)('ändert den Modellzugang im Overlay während %s', async (mode) => {
+    let active = 'blablador'
+    handler = (url, init) => {
+      if (url.endsWith('/sessions')) return [201, sessionView({ training_mode: mode === 'Training' ? 'training' : 'testing' })]
+      if (url.endsWith('/model-access')) {
+        if (init.method === 'POST') {
+          const input = JSON.parse(String(init.body))
+          if (input.api_key === 'test-rejected') return [422, { error: { code: 'VALIDATION_ERROR', message: 'Zugriff abgelehnt' } }]
+          active = input.provider
+        }
+        return [200, { provider: active, status: active === 'groq' ? 'verified' : 'configured' }]
+      }
+      if (url.endsWith('/turns')) return [200, sessionView({ training_mode: mode === 'Training' ? 'training' : 'testing',
+        version: 2, messages: [
+          { id: 'm1', role: 'trainee', turn: 1, text: 'Guten Tag', assisted: false },
+          { id: 'm2', role: 'customer', turn: 1, text: 'Ich warte auf die Auszahlung.', assisted: false },
+        ],
+      })]
+      return [500, undefined]
+    }
+
+    const user = await startConversation(mode)
+    await user.type(screen.getByLabelText('Deine Antwort'), 'Guten Tag')
+    await user.click(screen.getByRole('button', { name: /^Modellzugang$/ }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Modellzugang ändern' }))
+    expect(await dialog.findByText('Aktiver Anbieter · Blablador')).toBeTruthy()
+    const key = dialog.getByLabelText('Neuer API-Key') as HTMLInputElement
+    expect(key.type).toBe('password')
+    await user.selectOptions(dialog.getByLabelText('Anbieter'), 'groq')
+    await user.type(key, 'test-rejected')
+    await user.click(dialog.getByRole('button', { name: 'Prüfen und übernehmen' }))
+    expect(await dialog.findByRole('alert')).toHaveProperty('textContent', 'Zugriff abgelehnt')
+    expect(dialog.getByText('Aktiver Anbieter · Blablador')).toBeTruthy()
+    await user.clear(key)
+    await user.type(key, 'test-accepted')
+    await user.click(dialog.getByRole('button', { name: 'Prüfen und übernehmen' }))
+    expect(await dialog.findByText('Aktiver Anbieter · Groq')).toBeTruthy()
+    expect(key.value).toBe('')
+    await user.click(dialog.getByRole('button', { name: 'Modellzugang schließen' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect((screen.getByLabelText('Deine Antwort') as HTMLTextAreaElement).value).toBe('Guten Tag')
+    await user.click(screen.getByRole('button', { name: 'Senden' }))
+    await waitFor(() => expect(calls.some(({ url }) => url.endsWith('/turns'))).toBe(true))
+    const modelCalls = calls.filter(({ url }) => /\/model-access$|\/turns$|\/sessions$/.test(url))
+    expect(modelCalls[0].visit).toMatch(/^[a-f0-9-]{36}$/)
+    expect(new Set(modelCalls.map(({ visit }) => visit)).size).toBe(1)
+    expect(calls.filter(({ url }) => url.endsWith('/sessions'))).toHaveLength(1)
+  })
+
   it('führt vom Start über eine Runde bis zur Auswertung mit Belegen', async () => {
     const turnView = sessionView({ version: 2, messages: [
       ...sessionView().messages,

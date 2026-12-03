@@ -5,15 +5,19 @@ Wiederholung mit gleicher `request_id`, Routing je Fall und Bereinigung der Zuor
 Die Fachlogik selbst ist in den Orchestrator-Tests abgedeckt.
 """
 
+import json
 import unittest
+from io import BytesIO
 from unittest.mock import patch
+from urllib.error import HTTPError
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
 import api_v03
 from customer_v03 import CustomerAgent, ExampleCustomerModel
 from evaluation_v03 import load_knowledge
-from llm_client import Modellfehler
+from llm_client import BLABLADOR_URL, GROQ_URL, Modellfehler
 from orchestrator_v03 import Orchestrator
 from scenarios_v03 import DEMO_SCENARIO_IDS, SCENARIOS, scenario_options
 
@@ -957,6 +961,126 @@ class EnvironmentCoreTests(unittest.TestCase):
         response = client.options(f"{BASE}/options", headers={
             "Origin": "http://localhost:5173", "Access-Control-Request-Method": "GET"})
         self.assertEqual(response.headers.get("access-control-allow-origin"), "http://localhost:5173")
+
+
+class ModelAccessTests(unittest.TestCase):
+    endpoint = f"{BASE}/model-access"
+
+    def setUp(self):
+        config = patch.dict("os.environ", {"ISE_LLM_PROVIDER": "blablador",
+                                          "BLABLADOR_API_KEY": "test-default", "API_LOCAL_CUSTOMER": ""})
+        config.start()
+        self.addCleanup(config.stop)
+        self.upstream = []
+        transport = patch("llm_client.urlopen", side_effect=self.answer)
+        transport.start()
+        self.addCleanup(transport.stop)
+        self.client = TestClient(api_v03.create_app(sweep_interval=None), headers={"X-ISE-Visit": str(uuid4())})
+
+    def answer(self, request, *, timeout):
+        key = request.get_header("Authorization")
+        payload = json.loads(request.data)
+        data = json.loads(payload["messages"][1]["content"])
+        self.upstream.append((request.full_url, key, data))
+        if key == "Bearer test-invalid":
+            raise HTTPError(request.full_url, 403, "Abgelehnt", {}, BytesIO(b""))
+        if "rubric" in data:
+            message_id = next(m["id"] for m in data["snapshot"]["messages"] if m["role"] == "trainee")
+            output = {"criteria": [
+                {"criterion_id": criterion, "level": "Übungsbedarf",
+                 "rationale": "Das Gespräch blieb beim Einstieg.", "evidence_ids": [message_id]}
+                for criterion in data["rubric"]["criteria"]
+            ], "strengths": [], "improvements": [], "next_practice": None}
+        elif "kriterium" in data:
+            output = {"tip": "Gehe kurz auf die Situation ein.", "example": "Was beschäftigt Sie am meisten?"}
+        elif data:
+            output = {"text": "Ich warte noch auf die Auszahlung.", "accepts_step": False}
+        else:
+            output = "OK"
+        content = output if isinstance(output, str) else json.dumps(output)
+        return BytesIO(json.dumps({"choices": [{"message": {"content": content}}]}).encode())
+
+    def test_switch_uses_new_provider_for_customer_feedback_and_next_exercise(self):
+        initial = self.client.get(self.endpoint)
+        self.assertEqual(initial.json(), {"provider": "blablador", "status": "configured"})
+        self.assertEqual(initial.headers["cache-control"], "no-store")
+        start = self.client.post(f"{BASE}/sessions", json=start_body()).json()
+        path = f"{BASE}/sessions/{start['session_id']}"
+        response = self.client.post(f"{path}/turns", json={"expected_version": start["version"],
+                                                            "request_id": "first",
+                                                            "text": "Guten Tag, wie kann ich Ihnen helfen?"})
+        self.assertEqual(response.status_code, 200, response.text)
+        first = response.json()
+        self.assertEqual(self.upstream[-1][:2], (BLABLADOR_URL, "Bearer test-default"))
+
+        updated = self.client.post(self.endpoint, json={"provider": "groq", "api_key": "test-groq"})
+        self.assertEqual(updated.json(), {"provider": "groq", "status": "verified"})
+        self.assertEqual(updated.headers["cache-control"], "no-store")
+        self.assertEqual(self.upstream[-1], (GROQ_URL, "Bearer test-groq", {}))
+        self.assertEqual(self.client.get(path).json(), first)
+
+        second = self.client.post(f"{path}/turns", json={"expected_version": first["version"],
+                                                       "request_id": "second", "text": "Ich verstehe Ihre Sorge."}).json()
+        self.assertEqual(self.upstream[-1][:2], (GROQ_URL, "Bearer test-groq"))
+        self.assertEqual(second["messages"][:2], first["messages"])
+        ended = self.client.post(f"{path}/end", json={"expected_version": second["version"],
+                                                      "request_id": "end", "action": "finish"}).json()
+        feedback = self.client.post(f"{path}/feedback",
+                                    json={"expected_version": ended["version"], "request_id": "feedback"})
+        self.assertEqual(feedback.status_code, 200, feedback.text)
+        self.assertEqual(feedback.json()["feedback_status"], "ready")
+        self.assertIsNotNone(feedback.json()["feedback"]["coaching"])
+        self.assertEqual([call[:2] for call in self.upstream[-2:]], [(GROQ_URL, "Bearer test-groq")] * 2)
+
+        another = self.client.post(f"{BASE}/sessions", json=start_body(request_id="start-2")).json()
+        next_path = f"{BASE}/sessions/{another['session_id']}/turns"
+        next_turn = self.client.post(next_path, json={"expected_version": another["version"], "request_id": "next",
+                                                     "text": "Guten Tag."})
+        self.assertEqual(next_turn.status_code, 200, next_turn.text)
+        self.assertEqual(self.upstream[-1][:2], (GROQ_URL, "Bearer test-groq"))
+        switched_back = self.client.post(self.endpoint, json={"provider": "blablador", "api_key": "test-blablador"})
+        self.assertEqual(switched_back.json(), {"provider": "blablador", "status": "verified"})
+        new_turn = self.client.post(next_path, json={"expected_version": next_turn.json()["version"],
+                                                     "request_id": "again", "text": "Ich kann Ihnen helfen."})
+        self.assertEqual(new_turn.status_code, 200, new_turn.text)
+        self.assertEqual(self.upstream[-1][:2], (BLABLADOR_URL, "Bearer test-blablador"))
+
+    def test_failed_check_and_other_visits_keep_their_own_access(self):
+        self.client.post(self.endpoint, json={"provider": "groq", "api_key": "test-groq"})
+        failed = self.client.post(self.endpoint, json={"provider": "blablador", "api_key": "test-invalid"})
+        self.assertEqual(failed.status_code, 422)
+        self.assertNotIn("test-invalid", failed.text)
+        active = self.client.get(self.endpoint).json()
+        self.assertEqual(active, {"provider": "groq", "status": "verified"})
+        self.assertEqual(self.client.post(self.endpoint, json={"provider": "groq"}).json(), active)
+        self.assertEqual(self.upstream[-1], (GROQ_URL, "Bearer test-groq", {}))
+        other_visit = {"X-ISE-Visit": str(uuid4())}
+        self.assertEqual(self.client.get(self.endpoint, headers=other_visit).json(),
+                         {"provider": "blablador", "status": "configured"})
+        other = self.client.post(f"{BASE}/sessions", json=start_body(), headers=other_visit).json()
+        response = self.client.post(f"{BASE}/sessions/{other['session_id']}/turns", headers=other_visit,
+                                    json={"expected_version": other["version"], "request_id": "other",
+                                          "text": "Guten Tag."})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(self.upstream[-1][:2], (BLABLADOR_URL, "Bearer test-default"))
+
+    def test_web_can_enter_a_key_when_environment_has_none_and_override_expires(self):
+        with patch.dict("os.environ", {"BLABLADOR_API_KEY": ""}), patch("model_access_v03.monotonic") as clock:
+            clock.return_value = 10
+            start = self.client.post(f"{BASE}/sessions", json=start_body())
+            self.assertEqual(start.status_code, 201, start.text)
+            path = f"{BASE}/sessions/{start.json()['session_id']}/turns"
+            body = {"expected_version": start.json()["version"], "request_id": "first", "text": "Guten Tag."}
+            missed = self.client.post(path, json=body)
+            self.assertEqual(missed.status_code, 503)
+            self.assertFalse(missed.json()["error"]["retryable"])
+            self.assertFalse(self.upstream)
+            saved = self.client.post(self.endpoint, json={"provider": "groq", "api_key": "test-groq"})
+            self.assertEqual(saved.status_code, 200, saved.text)
+            response = self.client.post(path, json=body)
+            self.assertEqual(response.status_code, 200, response.text)
+            clock.return_value = 1811
+            self.assertEqual(self.client.get(self.endpoint).json(), {"provider": "blablador", "status": "missing"})
 
 
 if __name__ == "__main__":

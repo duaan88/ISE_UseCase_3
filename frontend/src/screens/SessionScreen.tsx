@@ -32,16 +32,17 @@ import { anredeDativ, kundeText, personaFor, personaImage, personaInitials, type
 import { groupOf } from '../scenarios'
 import type { Training } from '../state/useTraining'
 import { useVoice, type MicState } from '../voice/useVoice'
-import { speechUrl } from '../api/client'
+import { speechUrl, type ApiClient } from '../api/client'
 import { FeedbackLoading, FeedbackScreen } from './FeedbackScreen'
 import { GuidePanel, MoodChip, RightPanel } from './SessionPanels'
+import { ModelAccessDialog } from './ModelAccessDialog'
 import './session.css'
 
 /** Sekunden bis zum einzigen automatischen Neuversuch nach einem Modellfehler (W6). */
 const AUTO_RETRY_SECONDS = 10
 const GREETING_HINT = 'Begrüße die Kundin oder den Kunden und stelle dich vor.'
 
-export function SessionScreen({ t }: { t: Training }) {
+export function SessionScreen({ api, t }: { api: ApiClient; t: Training }) {
   const view = t.view
   // Sitzung nicht mehr vorhanden (abgelaufen oder Server neu gestartet): nur noch „Neue Übung“.
   if (!view) {
@@ -58,10 +59,10 @@ export function SessionScreen({ t }: { t: Training }) {
   if (view.status !== 'active' && (t.busy === 'feedback' || view.feedback_status === 'running')) {
     return <FeedbackLoading view={view} />
   }
-  return <Conversation t={t} view={view} />
+  return <Conversation api={api} t={t} view={view} />
 }
 
-function Conversation({ t, view }: { t: Training; view: SessionView }) {
+function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: SessionView }) {
   const options = t.options
   const persona = personaFor(view.scenario_id)
   const scenarioId = t.sessionVariant?.template_id ?? view.scenario_id
@@ -73,6 +74,8 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
   const lastCustomer = [...view.messages].reverse().find((m) => m.role === 'customer')
   const [draft, setDraft] = useState('')
   const [endOpen, setEndOpen] = useState(false)
+  const [modelAccessOpen, setModelAccessOpen] = useState(false)
+  const modelAccessButton = useRef<HTMLButtonElement>(null)
   // 17c–17f: Ende-Overlay einmal zeigen, danach Abschlusskarte.
   const [endedSeen, setEndedSeen] = useState(false)
   // 13f: Klick auf das Logo während des Anrufs.
@@ -117,7 +120,7 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
     messages: view.messages, rolle: persona?.rolle ?? null, speakByDefault: simulation,
     cloudUrl: options?.cloud_voice ? cloudUrl : null,
     // Nicht zuhören, solange die Antwort entsteht, ein Dialog offen ist oder das Gespräch vorbei ist.
-    hold: !active || t.busy !== null || modelError !== null || endOpen || leaveOpen || pausedAt !== null,
+    hold: !active || t.busy !== null || modelError !== null || endOpen || leaveOpen || pausedAt !== null || modelAccessOpen,
     onTranscript, onUtterance: (text) => void onUtterance(text),
   })
   const listening = voice.mic === 'listening'
@@ -178,6 +181,17 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
             {active && <img src={dotRed} alt="" width={8} height={8} />}
             {formatDuration(elapsed)}
           </span>
+          {(active || view.snapshot_version !== null) && (
+            <button ref={modelAccessButton} type="button" className="leiste__modellzugang" aria-label="Modellzugang"
+              title="Modellzugang" aria-haspopup="dialog" disabled={t.busy !== null}
+              onClick={() => setModelAccessOpen(true)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="8" cy="15.5" r="4.5" />
+                <path d="m11.2 12.3 8-8 2.5 2.5-2.6 2.6-1.6-1.6-1.7 1.7 1.6 1.6-1.5 1.5" />
+              </svg>
+            </button>
+          )}
         </div>
       </header>
 
@@ -290,13 +304,20 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
         onContinue={() => setLeaveOpen(false)}
         onHangUp={async () => { await t.finish(true); setLeaveOpen(false) }} />
 
-      {modelError && (
+      {modelError && !modelAccessOpen && (
         <ModelErrorDialog key={`${view.version}-${modelError.code}`} retryable={modelError.retryable}
           autoRetry={autoRetriedAt !== view.version}
           onAutoRetry={() => { setAutoRetriedAt(view.version); void retryTurn() }}
           message={modelError.message} elapsed={formatDuration(elapsed)} busy={thinking}
-          onRetry={() => void retryTurn()} onEnd={() => { t.dismissError(); setEndOpen(true) }} />
+          onRetry={() => void retryTurn()} onEnd={() => { t.dismissError(); setEndOpen(true) }}
+          onModelAccess={modelError.code === 'MODEL_UNAVAILABLE' ? () => setModelAccessOpen(true) : undefined} />
       )}
+
+      {modelAccessOpen && <ModelAccessDialog api={api} onClose={() => {
+        setModelAccessOpen(false)
+        if (!modelError) requestAnimationFrame(() => modelAccessButton.current?.focus())
+      }}
+        onApplied={() => { if (modelError || t.error?.operation === 'feedback') t.dismissError() }} />}
 
       {toast && (
         <div className="toast" role="status">
@@ -515,9 +536,9 @@ function SimulationStage({ persona, lastCustomer, thinking, speaking, listening,
 }
 
 /** Figma 15: Kundenantwort fehlgeschlagen. Ein automatischer Neuversuch nach 10 s (W6). */
-function ModelErrorDialog({ retryable, autoRetry, message, elapsed, busy, onRetry, onAutoRetry, onEnd }: {
+function ModelErrorDialog({ retryable, autoRetry, message, elapsed, busy, onRetry, onAutoRetry, onEnd, onModelAccess }: {
   retryable: boolean; autoRetry: boolean; message: string; elapsed: string; busy: boolean
-  onRetry: () => void; onAutoRetry: () => void; onEnd: () => void
+  onRetry: () => void; onAutoRetry: () => void; onEnd: () => void; onModelAccess?: () => void
 }) {
   const [left, setLeft] = useState(retryable && autoRetry ? AUTO_RETRY_SECONDS : 0)
   // Aktualisierungen der Gesprächsuhr dürfen den laufenden Countdown nicht neu starten.
@@ -530,6 +551,7 @@ function ModelErrorDialog({ retryable, autoRetry, message, elapsed, busy, onRetr
   return (
     <Dialog open title="Verbindung unterbrochen" image={mitarbeiter} actions={<>
       {retryable && <Button icon={iconRefreshWhite} disabled={busy} onClick={onRetry}>{busy ? 'Wird erneut versucht …' : 'Erneut versuchen'}</Button>}
+      {onModelAccess && <Button variant="secondary" disabled={busy} onClick={onModelAccess}>Modellzugang ändern</Button>}
       <Button variant="danger-soft" icon={iconPhoneOffRed} disabled={busy} onClick={onEnd}>Gespräch beenden</Button>
     </>}>
       {retryable
