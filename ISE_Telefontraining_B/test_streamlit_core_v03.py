@@ -77,11 +77,11 @@ class CoreIntegrationTests(unittest.TestCase):
                         return ExampleCustomerModel().antwort(role, prompt, data)
                     self.assertNotIn("scenario_reference", data)
                     self.assertEqual(data["rubric"]["version"], profiles[scenario])
-                    messages = data["snapshot"]["messages"]
+                    trainees = [message for message in data["snapshot"]["messages"] if message["role"] == "trainee"]
                     criteria = [
                         {"criterion_id": criterion, "level": "Gezeigt", "rationale": "Beispielbeobachtung.",
-                         "evidence_ids": [messages[index]["id"]]}
-                        for criterion, index in (("empathy", 1), ("clarification", 1), ("next_step", -2))
+                         "evidence_ids": [trainees[index]["id"]]}
+                        for criterion, index in (("empathy", 0), ("clarification", 0), ("next_step", -1))
                     ]
                     return json.dumps(dict(criteria=criteria, strengths=[], improvements=[], next_practice=None))
 
@@ -142,5 +142,5 @@ class CoreIntegrationTests(unittest.TestCase):
                     self.assertEqual(app.text_area[0].value, "")
                     app.text_area[0].set_value("Guten Tag.")
                     button(app, "Antwort senden").click().run()
-                    self.assertEqual([message["role"] for message in customer_inputs[-1]["verlauf"]], ["customer"])
+                    self.assertEqual(customer_inputs[-1]["verlauf"], [])
                     self.assertIsNone(customer_inputs[-1]["fallhinweis"])

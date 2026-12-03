@@ -130,6 +130,10 @@ Im anonymen Textablauf sind `usage_mode`, `coach_enabled`, `profile_id` und
 
 ### Folgeaufrufe
 
+Eine neue Sitzung beginnt mit leerem Verlauf. Die Servicekraft begrüßt die Persona und
+stellt sich vor. Erst der erste Aufruf von `turns` bestätigt den Servicebeitrag und
+fügt die erste Kundenantwort hinzu. Ein Abschluss davor erzeugt keinen Feedback-Snapshot.
+
 - `turns`: `text` mit 1 bis 2 000 Zeichen. Die Antwort enthält Servicebeitrag **und**
   Kundenantwort; ein abgelehnter Beitrag ändert den Verlauf nicht.
 - `end`: `action` ist `"finish"` (Beenden) oder `"abort"` (Abbrechen).

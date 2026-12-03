@@ -49,7 +49,9 @@ def voice_offer(mode, sample):
 
 def speak_latest(state, view):
     """Spielt die neueste Kundennachricht genau einmal automatisch ab."""
-    latest = next(m for m in reversed(view["messages"]) if m["role"] == "customer")
+    latest = next((m for m in reversed(view["messages"]) if m["role"] == "customer"), None)
+    if latest is None:
+        return
     autoplay = latest["id"] != state.get("spoken_message_id")
     if autoplay:
         state.last_audio = (voice.fixture_audio(state.fixture, latest["id"]) if state.fixture_mode
@@ -310,6 +312,8 @@ def render_session(state):
                 recording = st.audio_input("Antwort sprechen")
                 if recording is not None and (warning := apply_recording(state, recording.getvalue())):
                     st.warning(warning)
+            if not messages:
+                st.caption("Begrüße die Kundin oder den Kunden und stelle dich vor.")
             with st.form("turn"):
                 text = st.text_area("Deine Antwort", key="draft", max_chars=2000)
                 send = st.form_submit_button("Antwort senden", type="primary")

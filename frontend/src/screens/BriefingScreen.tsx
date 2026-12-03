@@ -20,7 +20,7 @@ import './screens.css'
 
 /** Ablauf wie im Orchestrator (Rundenlimit 6, Abschluss, freiwilliges Feedback). */
 const SCHRITTE: [string, string][] = [
-  ['Kunde meldet sich', 'Der Anruf beginnt mit der ersten Kundenäußerung.'],
+  ['Begrüßen', 'Begrüße die Kundin oder den Kunden und stelle dich vor.'],
   ['Antworten', 'Du schreibst deine Antworten – höchstens 6 Runden.'],
   ['Beenden', 'Gespräch beenden oder abbrechen; es kann auch von selbst enden.'],
   ['Feedback', 'Freiwillig: Auswertung mit Belegen aus deinen Antworten.'],

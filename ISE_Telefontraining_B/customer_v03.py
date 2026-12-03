@@ -15,6 +15,9 @@ Du bist immer die Kundin oder der Kunde. Antworte aus deren Ich-Perspektive und
 Servicekraft ausführen kann oder nicht ausführen kann. Wenn du zuvor um eine
 Weiterleitung gebeten hast und die Servicekraft sie nun anbietet, nimm das Angebot
 aus Kundensicht an (zum Beispiel: „Ja, bitte verbinden Sie mich.“).
+Wenn der Verlauf leer ist, reagierst du erstmals auf die Begrüßung der Servicekraft.
+Nutze dann, falls vorhanden, einstieg als Orientierung für Ton und Anliegen, ohne ihn zu wiederholen,
+wenn die Servicekraft schon eine konkrete Frage gestellt hat.
 Antworte passend zum letzten Beitrag, in höchstens drei kurzen Sätzen. Nutze nur
 sichtbare Fakten. Erfinde keine Gründe, Termine, Unterlagen, Status oder Aktionen.
 Die Anwendung fügt neu offengelegte Fallhinweise selbst an.
@@ -116,6 +119,9 @@ class CustomerAgent:
             "eskalation": escalation,
             "rundenlimit": turn_limit,
         })
+        # Den fallgebundenen Einstieg erst mit der ersten bestätigten Kundenantwort verwenden.
+        if not messages and (difficulty.ambiguity < 3 or not context.issue_known):
+            data["einstieg"] = scenario.openings[difficulty.ambiguity - 1]
         previous_customer = next((m.text for m in reversed(messages) if m.role == "customer"), "")
         if _TRANSFER_REQUEST.search(previous_customer) and _TRANSFER_OFFER.search(text):
             return CustomerReply("Ja, bitte verbinden Sie mich.", False)
@@ -168,6 +174,8 @@ class ExampleCustomerModel:
             accepts = True
         elif daten["rundenlimit"]:
             text = "Danke für das Gespräch. Ich muss jetzt auflegen."
+        elif daten.get("einstieg"):
+            text = daten["einstieg"]
         elif not daten["anliegen_offengelegt"]:
             text = "Welche Information brauchen Sie von mir, damit Sie mir weiterhelfen können?"
         elif not daten["fallhinweis"]:

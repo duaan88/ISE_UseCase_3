@@ -139,9 +139,10 @@ class TextFlowTests(unittest.TestCase):
         self.assertEqual(view3["feedback_status"], "not_requested")
         self.assertEqual([role for role, _ in self.model.calls], ["Kunde"] * 3)
         self.assertEqual([data["aerger"] for _, data in self.model.calls], [2, 2, 2])
-        self.assertEqual(view0["messages"][0], view3["messages"][0])
-        self.assertEqual([m["turn"] for m in view3["messages"]], [0, 1, 1, 2, 2, 3, 3])
-        self.assertEqual(len({m["id"] for m in view3["messages"]}), 7)
+        self.assertEqual(view0["messages"], [])
+        self.assertEqual(view1["messages"], view3["messages"][:2])
+        self.assertEqual([m["turn"] for m in view3["messages"]], [1, 1, 2, 2, 3, 3])
+        self.assertEqual(len({m["id"] for m in view3["messages"]}), 6)
 
     def test_first_disclosure_uses_one_answer_even_when_model_paraphrases_it(self):
         from scenarios_v03 import SCENARIOS
@@ -160,7 +161,7 @@ class TextFlowTests(unittest.TestCase):
 
     def test_second_scenario_has_own_clue_and_agreement(self):
         view = self.run_case("missing_followup")
-        self.assertIn("alte E-Mail-Adresse", view["messages"][2]["text"])
+        self.assertIn("alte E-Mail-Adresse", view["messages"][1]["text"])
         self.assertEqual(view["end_reason"], "agreement")
         self.assertNotIn("Petra", json.dumps(self.model.calls))
         reference = self.orchestrator.get_completed_snapshot(view["session_id"])
@@ -190,7 +191,7 @@ class TextFlowTests(unittest.TestCase):
         view = self.start(difficulty_preset="hard", training_mode="testing")
         self.assertEqual(view["difficulty"]["ambiguity"], 3)
         self.assertFalse(view["coach_enabled"])
-        self.assertNotIn("Auszahlung", view["messages"][0]["text"])
+        self.assertEqual(view["messages"], [])
         view = self.turn(view, "Da müssen Sie sich gedulden.")
         self.assertEqual(view["status"], "active")
         self.assertEqual(self.model.calls[-1][1]["aerger"], 5)
@@ -291,7 +292,7 @@ class FeedbackLifecycleTests(unittest.TestCase):
         def evaluator(data):
             calls.append(data)
             if len(calls) == 1:
-                data["snapshot"]["messages"][1]["text"] = "Mutierter Übergabewert"
+                data["snapshot"]["messages"][0]["text"] = "Mutierter Übergabewert"
                 raise TimeoutError()
             return example_evaluation(data)
 
@@ -311,7 +312,7 @@ class FeedbackLifecycleTests(unittest.TestCase):
         self.assertEqual(ready["version"], 6)
         self.assertEqual(ready["feedback_status"], "ready")
         evidence = ready["feedback"]["strengths"][0]["evidence"][0]
-        self.assertEqual(evidence["message_id"], snapshot.messages[1].id)
+        self.assertEqual(evidence["message_id"], snapshot.messages[0].id)
         self.assertEqual(evidence["quote"], TURNS["payout_missing"][0])
         self.assertIn("bank_form_missing", str(calls[1]["scenario_reference"]))
         self.assertEqual(core.get_completed_snapshot(sid), snapshot)

@@ -114,11 +114,9 @@ class Orchestrator:
             else:
                 session_id = token_urlsafe(18)
                 scenario, difficulty = SCENARIOS[scenario_id], DIFFICULTIES[difficulty_preset]
-                opening = scenario.openings[difficulty.ambiguity - 1]
                 state = _Session(
                     session_id, request_id, scenario, difficulty, training_mode,
-                    (Message(f"{session_id}-m001", "customer", 0, opening),),
-                    start_context(difficulty), self._clock(),
+                    (), start_context(difficulty), self._clock(),
                 )
                 state.requests[request_id] = ("start", *fingerprint)
                 state.completed_requests.add(request_id)
@@ -141,6 +139,7 @@ class Orchestrator:
                 return state.view()
             self._require_active(state)
             context, eligible_step = evaluate_turn(state.scenario, state.difficulty, state.context, text.strip())
+            # Ein bestätigter Zug enthält immer einen Servicebeitrag und eine Kundenantwort.
             turn = len(state.messages) // 2 + 1
             # Die vier Steckbriefe verwenden Stufe 5 als Auflegen. Ältere Testfälle
             # behalten ihr bisheriges Verhalten mit zwei Runden auf Stufe 5.

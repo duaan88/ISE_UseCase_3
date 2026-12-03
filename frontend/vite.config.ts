@@ -9,7 +9,9 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     server: {
+      // Fester Port: Ein zweiter Start bricht ab, statt unbemerkt auf 5174 auszuweichen.
       port: 5173,
+      strictPort: true,
       proxy: { '/api': { target: env.VITE_BACKEND_URL || 'http://127.0.0.1:8000', timeout: 300_000, proxyTimeout: 300_000 } },
     },
     test: { environment: 'jsdom', globals: false },

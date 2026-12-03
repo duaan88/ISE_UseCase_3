@@ -2,6 +2,25 @@
 
 Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
 
+## 03.12.2026 – Web-Frontend: Sprachmodus Stufe 1 im Browser, ElevenLabs später als Stufe 2
+**Entscheidung (Lucas):** Das Web-Frontend nutzt zuerst die Web Speech API des Browsers: Das Mikrofon
+füllt das Antwortfeld (W9, gesendet wird per Klick), Kundenantworten werden auf Wunsch vorgelesen
+(im Testing-Modus standardmäßig an). Tonlage-Markierungen (`*schluchzt*` …) steuern Tempo, Tonhöhe,
+Lautstärke und Pausen und werden nicht vorgelesen. ElevenLabs (`voice.py`, bisher nur Streamlit)
+kommt später als Stufe 2 über die API-Schicht dazu; der Browser bleibt dann Rückfall.
+**Begründung:** Läuft ohne Key, Kontingent und Backend-Änderung; Orchestrator, Vertrag und Bewertung
+bleiben unberührt. Widerspricht der Sprachmodus-Spezifikation vom 02.12. (Browser-Stimme verworfen,
+weil sie nicht weinen kann) – bewusst als erster Schritt gewählt.
+**Nachtrag 03.12. (Lucas):** Mikrofon im Dauerbetrieb statt „füllt nur das Textfeld“ (W9 geändert):
+Ein Klick schaltet es ein; nach 1,5 s Sprechpause wird die Antwort automatisch gesendet. Während die
+Kundenantwort entsteht, vorgelesen wird oder ein Dialog offen ist, ruht die Erkennung (sonst würde sie
+die Vorlese-Stimme mitschreiben) und läuft danach weiter. Nur ein erneuter Klick schaltet es aus.
+Begründung: natürlicheres Telefonat ohne Klick je Antwort. Folge: Ein Versprecher wird mitgesendet;
+wer prüfen will, nutzt das Textfeld.
+**Folgen:** Spracheingabe nur in Chrome/Edge (Firefox: stummes Mikrofon, Text bleibt). Datenschutz:
+Chrome/Edge senden die Aufnahme zur Erkennung an Google bzw. Microsoft; Hinweis vor der ersten
+Aufnahme, nur fiktive Angaben (README, „Sprachmodus“). Stimme, Pausen, Sprechtempo bleiben
+„nicht bewertbar“, weil nur der Text bewertet wird.
 ## 02.12.2026 – Freiwilliges Lernprofil im Browser
 
 Das Web-Frontend speichert nach ausdrücklicher Zustimmung nur Modus, Kriterien-IDs und

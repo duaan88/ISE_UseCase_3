@@ -1,5 +1,42 @@
 # Arbeitsstand
 
+## 03.12.2026 – Web-App abgeglichen, Servicekraft eröffnet das Gespräch
+
+- `person-b/webapp-gespraechsdynamik` mit `main` (`06053b1`, einschließlich PR #19)
+  abgeglichen. Der Sprachmodus mit Mikrofon-Dauerbetrieb bleibt verfügbar. In Training
+  und Simulation startet die Sitzung mit leerem Verlauf. Die Web-App fordert die
+  Servicekraft zur Begrüßung und Vorstellung auf. Erst der erste Servicebeitrag
+  löst eine Kundenantwort aus. Der Orchestrator sorgt für dieselbe Reihenfolge
+  in Web-App, Streamlit und Terminal-Demo. Die Sitzungsschnittstelle hat dieselben Felder.
+- Geplant, ausgeführt und bestanden: 225 Python-Tests mit Testadaptern, 27 Frontend-Tests,
+  Produktionsbuild und Browserprüfung mit lokalem Kundenmodell im Training und in der Simulation.
+- Für Lucas offen: Windows-Start, Begrüßung per Mikrofon und die erste Kundenreaktion
+  mit echtem Modell in beiden Modi prüfen. PR #11 separat mit den Fällen Richter und Engel
+  abnehmen.
+
+## 03.12.2026 mittags – Lucas (A): Mikrofon im Dauerbetrieb mit Auto-Senden
+
+- Branch `person-a/api-v03`, noch nicht committet. `frontend/src/voice/useVoice.ts`: Mikrofon bleibt nach
+  einem Klick an, sendet nach 1,5 s Sprechpause automatisch, ruht während Kundenantwort/Vorlesen/Dialog
+  und hört danach weiter zu; Aus nur per Klick. Knopf: an = Figma 13 (blau), aus = Figma 13c (stumm).
+  W9 geändert (ENTSCHEIDUNGEN_FRONTEND.md, DECISIONS.md, README).
+- Vorher: PR #17 (Layout + Sprachmodus) und #18 (Startdatei) gemergt.
+- Tests: Vitest 22/22 (Mikrofon-Test auf Auto-Senden und Weiterhören umgestellt). Echte Erkennung nur
+  manuell in Chrome/Edge prüfbar.
+- Auswirkungen auf B: keine.
+
+
+## 03.12.2026 – Lucas (A): Sprachmodus Stufe 1 im Web-Frontend, bildschirmfüllendes Layout
+
+- Branch `person-a/api-v03` (PR #15). Neu `frontend/src/voice/` (`speech.ts`, `useVoice.ts`): Mikrofon füllt
+  das Antwortfeld (Figma 13/13c), Vorlesen per Browser-Stimme mit Tonlage aus Markierungen, Zustände
+  „hört zu“/„denkt nach“/„spricht“, Datenschutzhinweis vor der ersten Aufnahme. Entscheidung siehe
+  [DECISIONS.md](DECISIONS.md) (03.12.). Vorher: Layout skaliert mit der Fenstergröße (`uiScale.ts`).
+- Tests: Vitest 22/22 (7 neu: Markierungen, Stimmenwahl, Erkennung, Mikrofon-Ablauf, fehlende Erkennung).
+  Kein Backend-Test nötig (keine Backend-Änderung). Echte Spracherkennung/-ausgabe nur manuell prüfbar.
+- Nächster Schritt: Live-Test mit Mikrofon in Chrome/Edge; optional Stufe 2 (ElevenLabs über API-Schicht).
+- Auswirkungen auf B: keine.
+
 ## 03.12.2026 – Kundenreaktion bei Beleidigungen und variable Informationslast
 
 - `person-b/webapp-gespraechsdynamik` basiert auf dem Abnahmestand `6899140`. Eindeutig

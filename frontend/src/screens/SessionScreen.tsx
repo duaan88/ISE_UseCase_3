@@ -2,10 +2,11 @@
 // Beenden-Dialog (Figma 17/17b), „hat aufgelegt“ bei Eskalation (Figma 17c, 281:3802),
 // Fehlerdialog (Figma 15, 278:3341) und Abschlusskarte. Alle Zustände (status, end_reason, feedback_status) kommen aus der SessionView;
 // die Oberfläche entscheidet nur, wie sie angezeigt werden.
-// Nicht umgesetzt (Gruppe C): Leitfaden-Leiste, Personenakte, Stimmungs-Badge, Pause, Moduswechsel
-// im Gespräch. Das Mikrofon folgt mit dem Sprachmodus (Stufe 1) und füllt dann das Textfeld (W9).
+// Sprachmodus Stufe 1 (src/voice): Mikrofon füllt das Textfeld (W9, Figma 13/13c), Kundenantworten
+// werden auf Wunsch vorgelesen; Zustände „hört zu“, „denkt nach“, „spricht“. Text bleibt immer möglich.
+// Nicht umgesetzt (Gruppe C): Leitfaden-Leiste, Personenakte, Stimmungs-Badge, Pause, Moduswechsel.
 
-import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import atemKreis from '../assets/figma/atem-kreis.svg'
 import glow from '../assets/figma/buehne-glow.svg'
 import farbfleck1 from '../assets/figma/farbfleck-sim-1.svg'
@@ -14,6 +15,8 @@ import farbfleck3 from '../assets/figma/farbfleck-sim-3.svg'
 import dotRed from '../assets/figma/dot-red.svg'
 import iconCaptionsBlue from '../assets/figma/icon-captions-blue.svg'
 import iconHeadphones from '../assets/figma/icon-headphones.svg'
+import iconMicRed from '../assets/figma/icon-mic-red.svg'
+import iconMic from '../assets/figma/icon-mic.svg'
 import iconPhoneOffRed28 from '../assets/figma/icon-phone-off-red-28.svg'
 import iconPhoneOffRed from '../assets/figma/icon-phone-off-red.svg'
 import iconPhoneOff from '../assets/figma/icon-phone-off.svg'
@@ -26,11 +29,13 @@ import { END_REASON_TEXT, formatDuration } from '../format'
 import { Button, Dialog } from '../components/ui'
 import { personaFor, type Persona } from '../personas'
 import type { Training } from '../state/useTraining'
+import { useVoice, type MicState } from '../voice/useVoice'
 import { FeedbackLoading, FeedbackScreen } from './FeedbackScreen'
 import './session.css'
 
 /** Sekunden bis zum einzigen automatischen Neuversuch nach einem Modellfehler (W6). */
 const AUTO_RETRY_SECONDS = 10
+const GREETING_HINT = 'Begrüße die Kundin oder den Kunden und stelle dich vor.'
 
 export function SessionScreen({ t }: { t: Training }) {
   const view = t.view
@@ -76,10 +81,33 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
   const toast = t.error && ['VERSION_CONFLICT', 'INVALID_STATE'].includes(t.error.code) ? t.error : null
   const endError = t.error?.operation === 'end' && !toast ? t.error : null
 
+  // Sprachmodus (Dauerbetrieb): Erkannter Text erscheint live im Antwortfeld, angehängt an bereits
+  // Getipptes, und wird nach einer Sprechpause automatisch gesendet.
+  const micBase = useRef('')
+  const onTranscript = useCallback((text: string) => {
+    setDraft(micBase.current ? `${micBase.current} ${text}` : text)
+  }, [])
+  const onUtterance = useCallback(async (text: string) => {
+    const full = micBase.current ? `${micBase.current} ${text}` : text
+    micBase.current = ''
+    setDraft(full)
+    if (await t.sendTurn(full)) setDraft('')
+  }, [t])
+  const voice = useVoice({
+    messages: view.messages, rolle: persona?.rolle ?? null, speakByDefault: simulation,
+    // Nicht zuhören, solange die Antwort entsteht, ein Dialog offen ist oder das Gespräch vorbei ist.
+    hold: !active || t.busy !== null || modelError !== null || endOpen,
+    onTranscript, onUtterance: (text) => void onUtterance(text),
+  })
+  const listening = voice.mic === 'listening'
+  const { turnOff } = voice
+  useEffect(() => { if (!active) turnOff() }, [active, turnOff])
+
   async function send(e?: FormEvent) {
     e?.preventDefault()
     const text = draft.trim()
     if (!text || thinking || !active) return
+    micBase.current = ''
     if (await t.sendTurn(text)) setDraft('')
   }
 
@@ -114,6 +142,12 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
           ))}
         </div>
         <div className="leiste__rechts">
+          {voice.canSpeak && (
+            <button type="button" className={`vorlesen${voice.speakOn ? ' vorlesen--an' : ''}`} aria-pressed={voice.speakOn}
+              onClick={voice.toggleSpeak} title="Kundenantworten mit der Browser-Stimme vorlesen">
+              Vorlesen {voice.speakOn ? 'an' : 'aus'}
+            </button>
+          )}
           <span className="timer" aria-label="Gesprächsdauer">
             {active && <img src={dotRed} alt="" width={8} height={8} />}
             {formatDuration(elapsed)}
@@ -122,20 +156,17 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
       </header>
 
       {simulation ? (
-        <SimulationStage persona={persona} lastCustomer={lastCustomer?.text ?? null} thinking={thinking} />
+        <SimulationStage persona={persona} lastCustomer={lastCustomer?.text ?? null} thinking={thinking}
+          speaking={voice.speaking} listening={listening} active={active} />
       ) : (
         <div className="gespraech__mitte">
           <section className="buehne" style={{ background: persona?.color ?? '#e1e5ef' }} aria-label="Kunde">
             <img className="buehne__glow" src={glow} alt="" width={412} height={412} />
             {persona && <img className="buehne__person" src={persona.image} alt={persona.name} />}
-            {thinking && (
-              <span className="badge-spricht" role="status">
-                <Pegel /> {persona?.name ?? 'Kunde'} denkt nach …
-              </span>
-            )}
+            <VoiceBadge thinking={thinking} speaking={voice.speaking} listening={listening} name={persona?.anrede ?? 'Kunde'} />
             <div className="untertitel-karte">
               <p className="untertitel-karte__label">Untertitel</p>
-              <p className="untertitel-karte__text">{lastCustomer ? `„${lastCustomer.text}“` : '…'}</p>
+              <p className="untertitel-karte__text">{lastCustomer ? `„${lastCustomer.text}“` : active && !thinking ? GREETING_HINT : '…'}</p>
             </div>
           </section>
 
@@ -158,9 +189,11 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
 
       {active ? (
         <form className="steuerung" onSubmit={(e) => void send(e)}>
+          <MicButton state={voice.mic}
+            onClick={() => { if (voice.mic === 'idle') micBase.current = draft.trim(); voice.toggleMic() }} />
           <div className="steuerung__feld">
             <label htmlFor="antwort" className="sr-only">Deine Antwort</label>
-            <textarea id="antwort" rows={2} value={draft} placeholder="Deine Antwort an die Kundin bzw. den Kunden …"
+            <textarea id="antwort" rows={2} value={draft} placeholder={view.messages.length ? 'Deine Antwort an die Kundin bzw. den Kunden …' : 'Guten Tag, mein Name ist …'}
               disabled={thinking} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey}
               aria-invalid={validation ? true : undefined} aria-describedby={validation ? 'antwort-fehler' : undefined} />
             {validation && <p id="antwort-fehler" className="steuerung__fehler" role="alert">{validation.message}</p>}
@@ -174,6 +207,16 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
       ) : (
         <ClosingCard t={t} view={view} elapsed={elapsed} />
       )}
+
+      <Dialog open={voice.privacyOpen} title="Spracheingabe" onClose={voice.cancelPrivacy} actions={<>
+        <Button onClick={voice.acceptPrivacy}>Verstanden, Aufnahme starten</Button>
+        <Button variant="text" onClick={voice.cancelPrivacy}>Lieber tippen</Button>
+      </>}>
+        Das Mikrofon bleibt an, bis du es wieder anklickst. Nach einer kurzen Sprechpause wird deine
+        Antwort automatisch gesendet; den erkannten Text siehst du dabei im Antwortfeld. Die Erkennung
+        übernimmt dein Browser – Chrome und Edge senden die Aufnahme dafür an Google bzw. Microsoft; das
+        Training speichert sie nicht. Bitte nur fiktive Angaben sprechen.
+      </Dialog>
 
       <EndDialog open={endOpen && active} busy={t.busy === 'end'} error={endError?.message ?? null}
         elapsed={formatDuration(elapsed)} persona={persona}
@@ -225,6 +268,41 @@ function History({ messages, pending }: { messages: Message[]; pending: string |
       )}
       <div ref={end} />
     </ol>
+  )
+}
+
+/** Zustand auf der Bühne (Figma 13 „… spricht“): hört zu / denkt nach / spricht. */
+function VoiceBadge({ thinking, speaking, listening, name }: { thinking: boolean; speaking: boolean; listening: boolean; name: string }) {
+  const text = listening ? 'Hört zu …' : thinking ? `${name} denkt nach …` : speaking ? `${name} spricht` : null
+  if (!text) return null
+  return <span className="badge-spricht" role="status"><Pegel /> {text}</span>
+}
+
+/**
+ * Mikrofon im Dauerbetrieb: an = Figma 13 (68 px, blau; pulsiert, solange es zuhört),
+ * aus bzw. nicht verfügbar = Figma 13c „stumm“ (weiß, rot, durchgestrichen).
+ */
+const MIC_TEXT: Record<MicState, [label: string, hint: string]> = {
+  idle: ['Mikrofon aus', 'Mikrofon einschalten – es hört dann durchgehend zu und sendet nach einer Sprechpause'],
+  listening: ['Hört zu …', 'Mikrofon ausschalten'],
+  paused: ['Mikrofon an', 'Wartet, bis die Antwort da ist – Klick schaltet das Mikrofon aus'],
+  unavailable: ['Nicht verfügbar', 'Spracheingabe gibt es in diesem Browser nicht (z. B. Chrome oder Edge nutzen). Bitte die Antwort tippen.'],
+  denied: ['Kein Zugriff', 'Der Browser hat den Mikrofonzugriff verweigert. Bitte die Antwort tippen.'],
+}
+
+function MicButton({ state, onClick }: { state: MicState; onClick: () => void }) {
+  const on = state === 'listening' || state === 'paused'
+  const unusable = state === 'unavailable' || state === 'denied'
+  const [label, hint] = MIC_TEXT[state]
+  return (
+    <button type="button" className={`mikro mikro--${on ? state : 'aus'}`} onClick={onClick}
+      disabled={unusable} aria-pressed={on} title={hint} aria-label={`Mikrofon: ${label}`}>
+      <span className="mikro__kreis">
+        <img src={on ? iconMic : iconMicRed} alt="" width={27.2} height={27.2} />
+        {!on && <i className="mikro__strich" aria-hidden />}
+      </span>
+      <span className="mikro__label">{label}</span>
+    </button>
   )
 }
 
@@ -286,13 +364,15 @@ function SimulationBackdrop() {
  * Simulation (Figma 14): kein Avatar, kein Verlauf, keine Hilfen. Im Textmodus steht unter dem
  * Atem-Kreis die letzte Kundenäußerung (W3); der Kreis pulsiert, solange die Antwort entsteht.
  */
-function SimulationStage({ persona, lastCustomer, thinking }: {
-  persona: Persona | null; lastCustomer: string | null; thinking: boolean
+function SimulationStage({ persona, lastCustomer, thinking, speaking, listening, active }: {
+  persona: Persona | null; lastCustomer: string | null; thinking: boolean; speaking: boolean; listening: boolean; active: boolean
 }) {
+  const customerText = lastCustomer ? `„${lastCustomer}“` : active ? GREETING_HINT : '…'
   const wer = persona?.anrede ?? 'Kunde'
+  const zustand = listening ? 'hört zu …' : speaking ? `${wer} spricht …` : `${wer} · nur die letzte Äußerung, keine Hilfen`
   return (
     <section className="sim-buehne" aria-label="Kunde">
-      <img className={`sim-buehne__kreis${thinking ? ' sim-buehne__kreis--aktiv' : ''}`} src={atemKreis} alt=""
+      <img className={`sim-buehne__kreis${thinking || speaking ? ' sim-buehne__kreis--aktiv' : ''}`} src={atemKreis} alt=""
         width={520} height={520} />
       <div className="sim-buehne__status" role="status" aria-live="polite">
         {thinking ? (
@@ -302,8 +382,8 @@ function SimulationStage({ persona, lastCustomer, thinking }: {
           </>
         ) : (
           <>
-            <p className="sim-buehne__titel">{lastCustomer ? `„${lastCustomer}“` : '…'}</p>
-            <p className="sim-buehne__sub">{wer} · nur die letzte Äußerung, keine Hilfen</p>
+            <p className="sim-buehne__titel">{customerText}</p>
+            <p className="sim-buehne__sub">{zustand}</p>
           </>
         )}
       </div>

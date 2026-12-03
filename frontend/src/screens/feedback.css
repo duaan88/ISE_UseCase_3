@@ -2,7 +2,7 @@
    190-px-Label und fünf Balken 32×5, Akkordeons Radius 16 mit 40-px-Icon-Kachel. */
 
 /* Ladekarte */
-.laden { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.laden { min-height: var(--vh); display: flex; align-items: center; justify-content: center; padding: 24px; }
 .ladekarte {
   width: min(520px, 100%); display: flex; flex-direction: column; align-items: center; gap: 16px;
   padding: 36px 36px 32px; border-radius: 36px; text-align: center;
@@ -28,7 +28,9 @@
 .ladekarte__dauer { font-size: 13px; font-weight: 500; color: var(--text-2); }
 
 /* Auswertung */
-.auswertung { min-height: 100vh; padding: 20px 28px; display: flex; flex-direction: column; gap: 16px; }
+/* Volle Fensterhöhe; Kriterien und Weiterlernen scrollen intern (Figma 19). */
+.auswertung { height: var(--vh); min-height: 640px; padding: 20px 28px; display: flex; flex-direction: column; gap: 16px; }
+.auswertung > :not(.auswertung__spalten) { flex-shrink: 0; }
 .auswertung__kopf, .zusammenfassung, .karte {
   background: #fff; box-shadow: 0 8px 28px rgba(23, 33, 59, 0.06);
 }
@@ -61,8 +63,8 @@
   background: rgba(30, 123, 69, 0.08); border-color: rgba(30, 123, 69, 0.2);
 }
 
-.auswertung__spalten { display: flex; gap: 20px; align-items: flex-start; }
-.karte { border-radius: 24px; padding: 24px 28px 16px; }
+.auswertung__spalten { flex: 1; min-height: 0; display: flex; gap: 20px; align-items: stretch; }
+.karte { border-radius: 24px; padding: 24px 28px 16px; overflow-y: auto; }
 .karte__kopf { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; }
 .karte__kopf h2, .karte__titel { font-size: 19px; font-weight: 700; }
 .karte__kopf span { font-size: 13px; color: var(--text-2); }
@@ -132,7 +134,8 @@
 .fusszeile { display: flex; align-items: center; gap: 12px; }
 .fusszeile p { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
 
-@media (max-width: 1100px) {
+@media (max-width: 825px) /* = 1100 Design-px bei Mindestskalierung 0,75 */ {
+  .auswertung { height: auto; }
   .auswertung__spalten { flex-direction: column; }
   .weiterlernen { width: 100%; }
 }

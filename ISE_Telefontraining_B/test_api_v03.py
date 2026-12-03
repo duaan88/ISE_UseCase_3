@@ -129,7 +129,12 @@ class OptionsTests(ApiTestCase):
             with self.subTest(scenario=scenario_id):
                 view = self.start(scenario_id=scenario_id, request_id=scenario_id)
                 self.assertEqual(view["scenario_id"], scenario_id)
-                opening = view["messages"][0]
+                self.assertEqual(view["messages"], [])
+                greeting = "Guten Tag, hier ist Anna vom Kundenservice. Wie kann ich Ihnen helfen?"
+                response = self.turn(view, text=greeting)
+                self.assertEqual(response.status_code, 200)
+                employee, opening = response.json()["messages"]
+                self.assertEqual((employee["role"], employee["text"]), ("trainee", greeting))
                 self.assertEqual(opening["role"], "customer")
                 self.assertIn(surname, opening["text"])
 
@@ -180,12 +185,12 @@ class FlowTests(ApiTestCase):
     def test_vollstaendiger_ablauf_start_runde_beenden_feedback_verwerfen(self):
         view = self.start()
         self.assertEqual(view["status"], "active")
-        self.assertEqual(len(view["messages"]), 1)
+        self.assertEqual(view["messages"], [])
 
         response = self.turn(view)
         self.assertEqual(response.status_code, 200, response.text)
         view = response.json()
-        self.assertEqual([m["role"] for m in view["messages"]], ["customer", "trainee", "customer"])
+        self.assertEqual([m["role"] for m in view["messages"]], ["trainee", "customer"])
 
         view = self.end(view).json()
         self.assertEqual((view["status"], view["end_reason"]), ("completed", "user_finished"))
@@ -233,18 +238,18 @@ class RetryTests(ApiTestCase):
         first = self.turn(view).json()
         again = self.turn(view).json()
         self.assertEqual(first, again)
-        self.assertEqual(len(again["messages"]), 3)
+        self.assertEqual(len(again["messages"]), 2)
 
     def test_modellfehler_bei_runde_ist_wiederholbar_und_aendert_nichts(self):
         view = self.start()
         self.harness.customer_failures = 1
         data = self.assert_error(self.turn(view), 503, "MODEL_UNAVAILABLE", retryable=True)
         self.assertEqual(data["current"]["version"], view["version"])
-        self.assertEqual(len(data["current"]["messages"]), 1)
+        self.assertEqual(data["current"]["messages"], [])
         # Identischer Beitrag mit derselben ID und Version gelingt jetzt.
         response = self.turn(view)
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertEqual(len(response.json()["messages"]), 3)
+        self.assertEqual(len(response.json()["messages"]), 2)
 
     def test_feedbackfehler_und_neuer_versuch_mit_neuer_id(self):
         view = self.end(self.turn(self.start()).json()).json()

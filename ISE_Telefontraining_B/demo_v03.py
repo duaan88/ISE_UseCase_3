@@ -56,7 +56,6 @@ def demo(customer: CustomerAgent, scenario_id: str) -> None:
     )
     session_id = view["session_id"]
     print(f"Fall: {view['scenario_id']} ({view['difficulty']['preset']})")
-    print(f"Kunde: {view['messages'][0]['text']}")
     for number, text in enumerate(TURNS[scenario_id], 1):
         view = orchestrator.submit_turn(
             session_id, expected_version=view["version"], request_id=f"demo-turn-{number}", text=text,

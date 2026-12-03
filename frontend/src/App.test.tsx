@@ -2,10 +2,11 @@
 // Prüft: Fallwahl → Briefing → Start → Runde → Beenden mit Feedback → Auswertung,
 // sowie Abbruch ohne Feedback und den Fehlerdialog mit „Erneut versuchen“ (gleiche request_id).
 
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { PAUSE_MS, resetPrivacyForTests } from './voice/useVoice'
 import { LEARNING_PROFILE_KEY } from './state/useLearningProfile'
 
 const PERSONAS = [
@@ -32,7 +33,7 @@ function sessionView(over: Record<string, unknown> = {}) {
     difficulty: { preset: 'medium', emotional_intensity: 2, technical_complexity: 2, ambiguity: 2, conversational_dynamics: 2, information_load: 2 },
     coach_enabled: false, profile_id: null, consent_to_store: false, status: 'active', end_reason: null,
     snapshot_version: null, feedback_status: 'not_requested', feedback: null,
-    messages: [{ id: 'm1', role: 'customer', turn: 0, text: 'Meier hier.', assisted: false }],
+    messages: [],
     ...over,
   }
 }
@@ -65,7 +66,7 @@ async function startConversation() {
   render(<App />)
   await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
   await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
-  await screen.findByText('„Meier hier.“')
+  await screen.findByText('Begrüße die Kundin oder den Kunden und stelle dich vor.')
   return user
 }
 
@@ -156,7 +157,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Zurück zu den Szenarien' }))
     await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
     await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
-    await screen.findByText('„Meier hier.“')
+    await screen.findByText('Begrüße die Kundin oder den Kunden und stelle dich vor.')
     await user.type(screen.getByLabelText('Deine Antwort'), 'Mein Beileid')
     await user.click(screen.getByRole('button', { name: 'Senden' }))
     await user.click(await screen.findByRole('button', { name: 'Beenden' }))
@@ -200,13 +201,67 @@ describe('App', () => {
     await user.click(screen.getByRole('radio', { name: /Simulation/ }))
     expect(screen.queryByText('So läuft jedes Gespräch ab')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
-    await screen.findByText('„Meier hier.“')
+    await screen.findByText('Begrüße die Kundin oder den Kunden und stelle dich vor.')
     expect(screen.getByLabelText('Deine Antwort')).toBeTruthy()
     expect(screen.queryByRole('complementary', { name: 'Gesprächsverlauf' })).toBeNull()
     expect(screen.queryByAltText('Claudia Meier')).toBeNull()
     expect(calls.at(-1)?.body).toMatchObject({
       scenario_id: 'bereavement_payout', training_mode: 'testing', difficulty_preset: 'hard',
     })
+  })
+
+  it('Mikrofon im Dauerbetrieb: zeigt Text live, sendet nach der Sprechpause und hört danach weiter zu', async () => {
+    resetPrivacyForTests()
+    const instances: { onresult: ((e: unknown) => void) | null; onend: (() => void) | null }[] = []
+    class FakeRecognition {
+      lang = ''; continuous = false; interimResults = false
+      onresult: ((e: unknown) => void) | null = null
+      onerror = null
+      onend: (() => void) | null = null
+      start() {}
+      stop() { this.onend?.() }
+      abort() { this.onend?.() }
+      constructor() { instances.push(this) }
+    }
+    vi.stubGlobal('webkitSpeechRecognition', FakeRecognition)
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/turns')) return [200, sessionView({ version: 2, messages: [
+        ...sessionView().messages,
+        { id: 'm2', role: 'trainee', turn: 1, text: 'Guten Tag, mein Beileid', assisted: false },
+        { id: 'm3', role: 'customer', turn: 1, text: 'Danke.', assisted: false },
+      ] })]
+      return [500, undefined]
+    }
+    const user = await startConversation()
+    await user.type(screen.getByLabelText('Deine Antwort'), 'Guten Tag,')
+    await user.click(screen.getByRole('button', { name: 'Mikrofon: Mikrofon aus' }))
+    expect(screen.getByText('Spracheingabe')).toBeTruthy()
+    expect(instances).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Verstanden, Aufnahme starten' }))
+    expect(instances).toHaveLength(1)
+
+    const result = Object.assign([{ transcript: 'mein Beileid' }], { isFinal: true })
+    act(() => instances[0].onresult?.({ resultIndex: 0, results: [result] }))
+    expect((screen.getByLabelText('Deine Antwort') as HTMLTextAreaElement).value).toBe('Guten Tag, mein Beileid')
+
+    // Nach der Sprechpause (PAUSE_MS) wird automatisch gesendet – ohne Klick auf „Senden“.
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/turns'))).toBe(true), { timeout: PAUSE_MS + 1500 })
+    expect(calls.find((c) => c.url.endsWith('/turns'))?.body).toMatchObject({ text: 'Guten Tag, mein Beileid' })
+    expect(await screen.findByText('„Danke.“')).toBeTruthy()
+
+    // Danach hört es von selbst weiter zu; nur ein Klick schaltet es aus.
+    await waitFor(() => expect(instances.length).toBeGreaterThanOrEqual(2))
+    await user.click(screen.getByRole('button', { name: /^Mikrofon: (Hört zu …|Mikrofon an)$/ }))
+    expect(screen.getByRole('button', { name: 'Mikrofon: Mikrofon aus' })).toBeTruthy()
+  })
+
+  it('zeigt ohne Spracherkennung im Browser das stumme Mikrofon, Text bleibt nutzbar', async () => {
+    handler = (url) => (url.endsWith('/sessions') ? [201, sessionView()] : [500, undefined])
+    await startConversation()
+    const mic = screen.getByRole('button', { name: 'Mikrofon: Nicht verfügbar' }) as HTMLButtonElement
+    expect(mic.disabled).toBe(true)
+    expect((screen.getByLabelText('Deine Antwort') as HTMLTextAreaElement).disabled).toBe(false)
   })
 
   it.each(PERSONAS)('startet %s mit der ausgewählten Persona', async (scenarioId, title, persona) => {
