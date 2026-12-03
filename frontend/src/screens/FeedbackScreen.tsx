@@ -48,12 +48,13 @@ export function FeedbackLoading({ view }: { view: SessionView }) {
         </div>
         <h1 className="ladekarte__titel">Dein Feedback wird erstellt</h1>
         <p className="ladekarte__text">
-          Der Bewertungs-Agent wertet deine Antworten aus und belegt jede Einschätzung mit Zitaten.
+          Der Feedback-Coach wertet das Transkript aus und formuliert konkrete Tipps für dein nächstes Gespräch.
         </p>
         <ol className="ladekarte__schritte">
-          <li><span className="haken"><img src={iconCheckWeiss} alt="" width={13} height={13} /></span>Gespräch abgeschlossen</li>
-          <li><span className="haken"><img src={iconCheckWeiss} alt="" width={13} height={13} /></span>{rounds} {rounds === 1 ? 'Antwort' : 'Antworten'} zur Auswertung übergeben</li>
-          <li className="aktiv"><img className="ladekarte__drehen" src={ladeRingKlein} alt="" width={22} height={22} />Kriterien prüfen und Tipps formulieren</li>
+          {/* Figma 18; „Noch etwa 10 Sekunden“ entfällt (W8), weil die Dauer stark schwankt. */}
+          <li><span className="haken"><img src={iconCheckWeiss} alt="" width={13} height={13} /></span>Transkript temporär gesichert</li>
+          <li><span className="haken"><img src={iconCheckWeiss} alt="" width={13} height={13} /></span>{rounds} {rounds === 1 ? 'Gesprächsrunde' : 'Gesprächsrunden'} übergeben</li>
+          <li className="aktiv"><img className="ladekarte__drehen" src={ladeRingKlein} alt="" width={22} height={22} />Kriterien prüfen · Feedback-Coach</li>
         </ol>
         <div className="ladekarte__fortschritt" aria-hidden="true" />
         <p className="ladekarte__dauer">Das kann bis zu 2 Minuten dauern.</p>

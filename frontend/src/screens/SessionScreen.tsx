@@ -9,9 +9,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import atemKreis from '../assets/figma/atem-kreis.svg'
 import glow from '../assets/figma/buehne-glow.svg'
-import farbfleck1 from '../assets/figma/farbfleck-sim-1.svg'
-import farbfleck2 from '../assets/figma/farbfleck-sim-2.svg'
-import farbfleck3 from '../assets/figma/farbfleck-sim-3.svg'
 import dotRed from '../assets/figma/dot-red.svg'
 import iconCaptionsBlue from '../assets/figma/icon-captions-blue.svg'
 import iconHeadphones from '../assets/figma/icon-headphones.svg'
@@ -20,6 +17,8 @@ import iconMic from '../assets/figma/icon-mic.svg'
 import iconPhoneOffRed28 from '../assets/figma/icon-phone-off-red-28.svg'
 import iconPhoneOffRed from '../assets/figma/icon-phone-off-red.svg'
 import iconPhoneOff from '../assets/figma/icon-phone-off.svg'
+import iconPause from '../assets/figma/icon-pause.svg'
+import iconPlayWhite from '../assets/figma/icon-play-white.svg'
 import iconRefreshWhite from '../assets/figma/icon-refresh-white.svg'
 import iconSparklesWhite from '../assets/figma/icon-sparkles-white.svg'
 import logo from '../assets/figma/logo-allianz.svg'
@@ -27,7 +26,7 @@ import mitarbeiter from '../assets/figma/person-mitarbeiter-leer.png'
 import type { Message, SessionView } from '../api/types'
 import { END_REASON_TEXT, formatDuration } from '../format'
 import { Button, Dialog } from '../components/ui'
-import { personaFor, personaInitials, type Persona } from '../personas'
+import { anredeDativ, kundeText, personaFor, personaInitials, type Persona } from '../personas'
 import type { Training } from '../state/useTraining'
 import { useVoice, type MicState } from '../voice/useVoice'
 import { speechUrl } from '../api/client'
@@ -73,7 +72,15 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
   // Version, für die der automatische Neuversuch schon lief (W6: genau einer je Runde).
   const [autoRetriedAt, setAutoRetriedAt] = useState<number | null>(null)
   const now = useNow(active)
-  const elapsed = (t.endedAt ?? now) - (t.startedAt ?? now)
+  // Pause (Figma 16, Training) bzw. Halten (Figma 16b, Simulation): reine Anzeige im Frontend.
+  // Im Training steht die Gesprächszeit still, in der Simulation läuft sie weiter.
+  const [pausedAt, setPausedAt] = useState<number | null>(null)
+  const runningElapsed = (t.endedAt ?? now) - (t.startedAt ?? now)
+  const elapsed = pausedAt !== null && !simulation ? pausedAt - (t.startedAt ?? pausedAt) : runningElapsed
+  const resume = () => {
+    if (pausedAt !== null && !simulation) t.excludePause(Date.now() - pausedAt)
+    setPausedAt(null)
+  }
 
   const turnError = t.error?.operation === 'turn' ? t.error : null
   const validation = turnError?.code === 'VALIDATION_ERROR' ? turnError : null
@@ -101,10 +108,12 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
     messages: view.messages, rolle: persona?.rolle ?? null, speakByDefault: simulation,
     cloudUrl: options?.cloud_voice ? cloudUrl : null,
     // Nicht zuhören, solange die Antwort entsteht, ein Dialog offen ist oder das Gespräch vorbei ist.
-    hold: !active || t.busy !== null || modelError !== null || endOpen,
+    hold: !active || t.busy !== null || modelError !== null || endOpen || pausedAt !== null,
     onTranscript, onUtterance: (text) => void onUtterance(text),
   })
   const listening = voice.mic === 'listening'
+  const [micUsed, setMicUsed] = useState(false)
+  useEffect(() => { if (voice.mic === 'listening') setMicUsed(true) }, [voice.mic])
   const { turnOff } = voice
   useEffect(() => { if (!active) turnOff() }, [active, turnOff])
 
@@ -128,7 +137,6 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
 
   return (
     <div className={`gespraech${simulation ? ' gespraech--simulation' : ''}`}>
-      {simulation && <SimulationBackdrop />}
       <header className="leiste">
         <div className="leiste__links">
           <img src={logo} alt="Allianz" width={93.5385} height={24} />
@@ -162,7 +170,7 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
 
       {simulation ? (
         <SimulationStage persona={persona} lastCustomer={lastCustomer?.text ?? null} thinking={thinking}
-          speaking={voice.speaking} listening={listening} active={active} />
+          speaking={voice.speaking} speakOn={voice.speakOn} listening={listening} active={active} />
       ) : (
         <div className="gespraech__mitte">
           <section className="buehne" style={{ background: persona?.color ?? '#e1e5ef' }} aria-label="Kunde">
@@ -196,6 +204,17 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
 
       {active ? (
         <form className="steuerung" onSubmit={(e) => void send(e)}>
+          {micUsed && voice.mic === 'idle' && (
+            <p className="mikro-stumm" role="status">
+              <strong>Dein Mikrofon ist stumm – {persona?.anrede ?? 'die Kundin bzw. der Kunde'} hört dich nicht.</strong>
+              <span>Zum Sprechen erneut auf das Mikrofon klicken</span>
+            </p>
+          )}
+          <button type="button" className="rundknopf rundknopf--pause" onClick={() => setPausedAt(Date.now())}
+            disabled={t.busy !== null}>
+            <span className="rundknopf__kreis"><img src={iconPause} alt="" width={20.8} height={20.8} /></span>
+            <span className="rundknopf__label">{simulation ? 'Halten' : 'Pause'}</span>
+          </button>
           <MicButton state={voice.mic}
             onClick={() => { if (voice.mic === 'idle') micBase.current = draft.trim(); voice.toggleMic() }} />
           <div className="steuerung__feld">
@@ -232,7 +251,11 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
         onAbort={async () => { await t.abort(); setEndOpen(false) }}
         onContinue={() => { setEndOpen(false); t.dismissError() }} />
 
-      <HungUpDialog open={view.end_reason === 'escalation' && !hungUpSeen} persona={persona}
+      <PauseDialog open={pausedAt !== null && active} simulation={simulation} persona={persona}
+        stoppedAt={formatDuration(elapsed)} waiting={formatDuration(pausedAt === null ? 0 : now - pausedAt)}
+        onResume={resume} onEnd={() => { resume(); setEndOpen(true) }} />
+
+      <HungUpDialog open={view.end_reason === 'escalation' && !hungUpSeen} persona={persona} simulation={simulation}
         feedbackPossible={view.snapshot_version !== null}
         onFeedback={() => { setHungUpSeen(true); void t.requestFeedback() }}
         onClose={() => setHungUpSeen(true)} />
@@ -325,7 +348,7 @@ function EndDialog({ open, busy, error, elapsed, persona, onFeedback, onNoFeedba
   open: boolean; busy: boolean; error: string | null; elapsed: string; persona: Persona | null
   onFeedback: () => void; onNoFeedback: () => void; onAbort: () => void; onContinue: () => void
 }) {
-  const wer = persona?.anrede ?? 'der Kundin bzw. dem Kunden'
+  const wer = anredeDativ(persona)
   return (
     <Dialog open={open} title="Gespräch beenden?" icon={iconPhoneOffRed28} onClose={onContinue} actions={<>
       <Button icon={iconSparklesWhite} disabled={busy} onClick={onFeedback}>Beenden &amp; Feedback erhalten</Button>
@@ -340,30 +363,56 @@ function EndDialog({ open, busy, error, elapsed, persona, onFeedback, onNoFeedba
   )
 }
 
-/** Figma 17c: Der Orchestrator hat das Gespräch wegen Eskalation beendet. Feedback bleibt freiwillig. */
-function HungUpDialog({ open, persona, feedbackPossible, onFeedback, onClose }: {
-  open: boolean; persona: Persona | null; feedbackPossible: boolean; onFeedback: () => void; onClose: () => void
+/**
+ * Figma 16 „Gespräch pausiert“ (Training, Zeit steht) bzw. 16b „in der Warteschleife“ (Simulation,
+ * Zeit läuft). Abweichung von 16b: kein Satz über wachsende Ungeduld, weil der Kern die Wartezeit
+ * nicht kennt (Gruppe C19).
+ */
+function PauseDialog({ open, simulation, persona, stoppedAt, waiting, onResume, onEnd }: {
+  open: boolean; simulation: boolean; persona: Persona | null; stoppedAt: string; waiting: string
+  onResume: () => void; onEnd: () => void
 }) {
+  const k = kundeText(persona)
+  const wer = persona?.anrede ?? 'Die Kundin bzw. der Kunde'
+  const rolle = persona?.rolle ?? 'Kundin bzw. Kunde'
+  return (
+    <Dialog open={open} title={simulation ? `${rolle} in der Warteschleife` : 'Gespräch pausiert'} image={mitarbeiter}
+      onClose={onResume} actions={<>
+        <Button icon={simulation ? iconMic : iconPlayWhite} onClick={onResume}>
+          {simulation ? `Zurück ${k.zur}` : 'Fortsetzen'}
+        </Button>
+        <Button variant="danger-soft" icon={iconPhoneOffRed} onClick={onEnd}>Gespräch beenden</Button>
+      </>}>
+      {simulation
+        ? `${wer} hört Wartemusik. Die Gesprächszeit läuft weiter.`
+        : `${wer} wartet auf dich. Nutz die Pause, um kurz durchzuatmen – das Gespräch geht genau hier weiter.`}
+      <p className="dialog__auto">
+        {simulation ? `In der Warteschleife seit ${waiting}` : `Gesprächszeit angehalten bei ${stoppedAt}`}
+      </p>
+    </Dialog>
+  )
+}
+
+/** Figma 17c: Der Orchestrator hat das Gespräch wegen Eskalation beendet. Feedback bleibt freiwillig. */
+function HungUpDialog({ open, persona, simulation, feedbackPossible, onFeedback, onClose }: {
+  open: boolean; persona: Persona | null; simulation: boolean; feedbackPossible: boolean
+  onFeedback: () => void; onClose: () => void
+}) {
+  const k = kundeText(persona)
+  const die = k.die.charAt(0).toUpperCase() + k.die.slice(1)
+  // Figma 17c (Training) bzw. 17f (Simulation).
+  const satz = simulation
+    ? `${die} war so aufgebracht, dass ${k.sie} das Gespräch abgebrochen hat – wie es auch im echten Anruf passieren kann.`
+    : `${die} war so aufgebracht, dass ${k.sie} das Gespräch abgebrochen hat. Das passiert im Training – genau dafür ist es da.`
   return (
     <Dialog open={open} title={`${persona?.anrede ?? 'Die Kundin bzw. der Kunde'} hat aufgelegt`} icon={iconPhoneOffRed28}
       onClose={onClose} actions={<>
         {feedbackPossible && <Button icon={iconSparklesWhite} onClick={onFeedback}>Zur Auswertung</Button>}
         <Button variant="text" onClick={onClose}>{feedbackPossible ? 'Ohne Feedback schließen' : 'Schließen'}</Button>
       </>}>
-      Das Gespräch wurde beendet. Du kannst dir anschauen, wie du reagiert hast.
+      {satz}
       {feedbackPossible && ' Dein Feedback zeigt, woran es lag.'}
     </Dialog>
-  )
-}
-
-/** Hintergrund der Simulation (Figma 14): Verlauf und drei Farbflecken. */
-function SimulationBackdrop() {
-  return (
-    <div className="sim-hintergrund" aria-hidden>
-      <img src={farbfleck1} alt="" width={1000} height={1000} style={{ left: -350, top: -350 }} />
-      <img src={farbfleck2} alt="" width={940} height={940} style={{ left: 800, top: 300 }} />
-      <img src={farbfleck3} alt="" width={800} height={800} style={{ left: 850, top: -300 }} />
-    </div>
   )
 }
 
@@ -371,12 +420,14 @@ function SimulationBackdrop() {
  * Simulation (Figma 14): kein Avatar, kein Verlauf, keine Hilfen. Im Textmodus steht unter dem
  * Atem-Kreis die letzte Kundenäußerung (W3); der Kreis pulsiert, solange die Antwort entsteht.
  */
-function SimulationStage({ persona, lastCustomer, thinking, speaking, listening, active }: {
-  persona: Persona | null; lastCustomer: string | null; thinking: boolean; speaking: boolean; listening: boolean; active: boolean
+function SimulationStage({ persona, lastCustomer, thinking, speaking, speakOn, listening, active }: {
+  persona: Persona | null; lastCustomer: string | null; thinking: boolean; speaking: boolean; speakOn: boolean
+  listening: boolean; active: boolean
 }) {
   const customerText = lastCustomer ? `„${lastCustomer}“` : active ? GREETING_HINT : '…'
   const wer = persona?.anrede ?? 'Kunde'
-  const zustand = listening ? 'hört zu …' : speaking ? `${wer} spricht …` : `${wer} · nur die letzte Äußerung, keine Hilfen`
+  const zustand = listening ? 'hört zu …' : speaking ? `${wer} spricht …`
+    : speakOn ? 'Nur Audio – hör aufmerksam zu' : `${wer} · nur die letzte Äußerung, keine Hilfen`
   return (
     <section className="sim-buehne" aria-label="Kunde">
       <img className={`sim-buehne__kreis${thinking || speaking ? ' sim-buehne__kreis--aktiv' : ''}`} src={atemKreis} alt=""
@@ -427,13 +478,15 @@ function ModelErrorDialog({ retryable, autoRetry, message, elapsed, busy, onRetr
 /** Abschlusskarte je end_reason, mit freiwilligem Feedback, Ladezustand und Fehlerfall. */
 function ClosingCard({ t, view, elapsed }: { t: Training; view: SessionView; elapsed: number }) {
   const reason = view.end_reason ? END_REASON_TEXT[view.end_reason] : { title: 'Gespräch beendet', text: '' }
-  const persona = view.end_reason === 'escalation' ? personaFor(view.scenario_id) : null
+  const persona = personaFor(view.scenario_id)
   const feedbackPossible = view.snapshot_version !== null
   const feedbackError = t.error?.operation === 'feedback' ? t.error : null
   return (
     <section className="abschluss" aria-live="polite">
       <div className="abschluss__text">
-        <h2>{persona ? `${persona.anrede} hat aufgelegt` : reason.title}</h2>
+        <h2>{persona && view.end_reason === 'escalation' ? `${persona.anrede} hat aufgelegt`
+          : persona && view.end_reason === 'agreement' ? `Ziel erreicht – ${persona.anrede} hat sich verabschiedet`
+          : reason.title}</h2>
         <p>{reason.text} Dauer {formatDuration(elapsed)}.</p>
         {(view.feedback_status === 'failed' || feedbackError) && (
           <p className="abschluss__fehler" role="alert">

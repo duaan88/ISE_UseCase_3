@@ -1,5 +1,24 @@
 # Arbeitsstand
 
+## 03.12.2026 abends – Lucas (A): Web-App näher an Figma v6 (Texte, Pause, Simulationshintergrund)
+
+- Branch `person-a/figma-abgleich` (Worktree `../ISE_UseCase_3-figma`, von `main` = `467d51f`). Nur Frontend.
+- Simulation (Figma 14): eine ruhige Grundfarbe statt rosa Farbflecken (wirkten wie Emotionshinweis; Wunsch Lucas).
+  Training behält die farbige Bühne der Persona. `farbfleck-sim-*.svg` entfernt.
+- Texte nach Figma: Beenden-Dialog mit Dativ („mit Herrn Richter“, vorher „mit Herr“), Simulation „Nur Audio – hör
+  aufmerksam zu“ bei eingeschalteter Stimme, Hinweis „Dein Mikrofon ist stumm – … hört dich nicht.“ (13c/14b),
+  Aufgelegt-Text je Modus (17c/17f), „Ziel erreicht – … hat sich verabschiedet“ (17d), „Gesprächslimit erreicht“ (17e),
+  Ladekarte mit „Feedback-Coach“ (18), Briefing mit Figma-Leitfaden (6 Schritte, auch in der Simulation) und
+  Figma-Modustexten (08/08b), ohne Personenakte/Fallinfos, die es nicht gibt.
+- Neu: Pause (Figma 16, Training, Zeit steht) bzw. Halten (Figma 16b, Simulation, Zeit läuft) mit Dialog,
+  „Fortsetzen“/„Zurück zur Kundin“ und „Gespräch beenden“. Reine Anzeige; ohne Ungeduld-Satz aus 16b (Kern kennt die
+  Wartezeit nicht).
+- Bewusst weiter weggelassen (Gruppe C): Personenakte, Leitfaden-Leiste, Stimmungs-Chip, Fallinfos, Lernpfad u. a.
+- Tests: Vitest geplant/ausgeführt/bestanden **51/51** (2 neu: Pause/Training, Halten/Simulation mit Dativ; 2 angepasst:
+  Aufgelegt-Text, Leitfaden im Simulations-Briefing), Build ok. Browser (lokaler Kunde): Simulationshintergrund,
+  Briefing, Pause und Beenden-Dialog geprüft. Python nicht betroffen.
+- Auswirkungen auf B: keine Backend-Änderung; Paulines Test zum Simulations-Briefing an Figma 08b angepasst.
+
 ## 03.12.2026 abends – Lucas (A): Spaß-Fall „Keksdose nach Einbruch gestohlen“ (Karl Krümel)
 
 - Branch `person-a/keksdose` (Worktree `../ISE_UseCase_3-keks`, von `main` = `180353a`).

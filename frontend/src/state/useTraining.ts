@@ -255,11 +255,15 @@ export function useTraining(api: ApiClient) {
   const openOverall = () => setScreen('overall')
   const openProfile = () => setScreen('profile')
   const closeOverall = () => setScreen(viewRef.current?.feedback_status === 'ready' ? 'session' : 'select')
+  // Pause im Training (Figma 16): Die angehaltene Zeit zählt nicht zur Gesprächsdauer. Reine Anzeige,
+  // der Orchestrator kennt keine Uhr pro Runde.
+  const excludePause = (ms: number) => setStartedAt((prev) => (prev === null ? prev : prev + ms))
 
   return {
     options, screen, selection, view, busy, error, startedAt, endedAt, ratedExercises, profile,
     chooseScenario, chooseMode, goHome, setPreset, setMode, start, sendTurn, finish, abort, requestFeedback,
-    retry, newExercise, repeatExercise, backToSelect, openOverall, openProfile, closeOverall, dismissError: () => setError(null),
+    retry, newExercise, repeatExercise, backToSelect, openOverall, openProfile, closeOverall, excludePause,
+    dismissError: () => setError(null),
   }
 }
 
