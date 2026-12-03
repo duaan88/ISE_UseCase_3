@@ -1,0 +1,120 @@
+"""Flüchtiger Modellzugang eines Web-Besuchs. Keine Schlüssel in SessionView oder Feedback."""
+
+import os
+from contextvars import ContextVar
+from dataclasses import dataclass, field, replace
+from threading import Lock
+from time import monotonic
+from urllib.error import HTTPError
+
+from contract_v03 import SessionError
+from core_factory import provider_models
+from customer_v03 import ExampleCustomerModel
+from llm_client import Blablador, Groq, Modell, Modellfehler, OpenAIChat, selected_provider
+
+PROVIDERS = {"blablador": Blablador, "groq": Groq}
+VISIT_IDLE_SECONDS = 1800
+VISIT_HEADER = "X-ISE-Visit"
+
+
+@dataclass(frozen=True)
+class ModelAccess:
+    provider: type[OpenAIChat]
+    key: str = field(repr=False)
+    customer: Modell | None = field(repr=False)
+    evaluation: Modell | None = field(repr=False)
+    verified: bool = False
+
+    def public_status(self) -> dict:
+        return {
+            "provider": self.provider.provider_name.casefold(),
+            "status": "verified" if self.verified else "configured" if self.key else "missing",
+        }
+
+
+def environment_access() -> ModelAccess:
+    provider = selected_provider()
+    key = provider.key_from_environment()
+    local = os.environ.get("API_LOCAL_CUSTOMER", "").strip() == "1"
+    if key:
+        customer, evaluation = provider_models(provider, key, live_customer=not local)
+    else:
+        customer, evaluation = ExampleCustomerModel() if local else None, None
+    return ModelAccess(provider, key, customer, evaluation)
+
+
+# Jeder HTTP-Modellaufruf friert das Adapterpaar ein. Auch Bewertung und Coach
+# verwenden dadurch denselben Zugang, falls sich die Auswahl nebenläufig ändert.
+request_access: ContextVar[ModelAccess | None] = ContextVar("request_access", default=None)
+
+
+class RequestModel:
+    def __init__(self, *, evaluation: bool = False):
+        self.evaluation = evaluation
+
+    def antwort(self, rolle: str, auftrag: str, daten: dict) -> str:
+        access = request_access.get()
+        model = (access.evaluation if self.evaluation else access.customer) if access else None
+        if model is None:
+            raise Modellfehler("Kein Modellzugang eingerichtet.")
+        return model.antwort(rolle, auftrag, daten)
+
+
+class VisitModelAccess:
+    def __init__(self):
+        self._lock = Lock()
+        self._entries: dict[str, tuple[float, ModelAccess]] = {}
+        self._checking: set[str] = set()
+
+    def _expire(self, now: float) -> None:
+        for visit in [visit for visit, (expires, _) in self._entries.items() if expires <= now]:
+            del self._entries[visit]
+
+    def expire(self) -> None:
+        with self._lock:
+            self._expire(monotonic())
+
+    def get(self, visit: str | None) -> ModelAccess:
+        if visit:
+            with self._lock:
+                now = monotonic()
+                self._expire(now)
+                entry = self._entries.get(visit)
+                if entry:
+                    self._entries[visit] = (now + VISIT_IDLE_SECONDS, entry[1])
+                    return entry[1]
+        return environment_access()
+
+    def verify(self, visit: str, provider_name: str, key: str | None) -> ModelAccess:
+        with self._lock:
+            if visit in self._checking:
+                raise SessionError("INVALID_STATE", "Für diesen Besuch läuft bereits eine Zugangsprüfung.")
+            self._checking.add(visit)
+        try:
+            provider = PROVIDERS[provider_name]
+            if key is None:
+                candidate = self.get(visit)
+                if candidate.provider is not provider or not candidate.key:
+                    raise SessionError("VALIDATION_ERROR", "Gib einen API-Key für den ausgewählten Anbieter ein.")
+            else:
+                if not all(33 <= ord(char) <= 126 for char in key):
+                    raise SessionError("VALIDATION_ERROR", "Der API-Key enthält ungültige Zeichen.")
+                customer, evaluation = provider_models(provider, key)
+                candidate = ModelAccess(provider, key, customer, evaluation)
+            # Nur der konfigurierte Modellendpunkt erhält eine kurze Probe, ohne Dialogdaten.
+            try:
+                provider(candidate.key, timeout=10).antwort("Zugangsprüfung", "Antworte nur mit OK.", {})
+            except Modellfehler as exc:
+                cause = exc.__cause__
+                if isinstance(cause, HTTPError) and cause.code in (401, 403):
+                    raise SessionError("VALIDATION_ERROR",
+                                       "Der Anbieter hat den Schlüssel oder den Modellzugriff abgelehnt.") from None
+                raise SessionError("MODEL_UNAVAILABLE", "Das Modell konnte gerade nicht geprüft werden.",
+                                   retryable=True) from None
+            result = replace(candidate, verified=True)
+            with self._lock:
+                self._entries[visit] = (monotonic() + VISIT_IDLE_SECONDS, result)
+            return result
+        finally:
+            with self._lock:
+                self._checking.remove(visit)

@@ -15,6 +15,24 @@
 }
 .leiste__links, .leiste__rechts { flex: 1; display: flex; align-items: center; gap: 16px; }
 .leiste__rechts { justify-content: flex-end; }
+.leiste__modellzugang, .modellzugang__schliessen {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 40px; height: 40px; border-radius: 12px;
+  border: 1px solid var(--glas-kante); background: var(--glas-stark); color: var(--blau); cursor: pointer;
+}
+.leiste__modellzugang:disabled, .modellzugang__schliessen:disabled { opacity: 0.55; cursor: default; }
+.modellzugang .dialog__titel { padding-inline: 24px; }
+.modellzugang .dialog__text { width: 100%; text-align: left; }
+.modellzugang::backdrop { background: rgba(11, 26, 51, 0.24); backdrop-filter: blur(2px); }
+.modellzugang__schliessen { position: absolute; top: 10px; right: 12px; }
+.modellzugang__formular, .modellzugang__formular label, .modellzugang__status { display: grid; gap: 6px; }
+.modellzugang__formular { gap: 14px; }
+.modellzugang__status { padding: 10px 12px; border-radius: 12px; background: var(--blau-06); color: var(--blau); }
+.modellzugang__formular select, .modellzugang__formular input {
+  width: 100%; min-height: 42px; padding: 8px 10px;
+  border: 1px solid var(--linie); border-radius: 10px; background: white; color: var(--text); font: inherit;
+}
+.modellzugang__fehler { margin-top: 10px; color: #b42318; }
 .leiste__trenner { width: 1px; height: 28px; background: #c9d1df; }
 .leiste__titel { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; }
 .leiste__modus { padding: 4px 10px; border-radius: 8px; background: #e3ecf8; color: var(--blau); font-size: 12px; font-weight: 500; }
@@ -224,6 +242,11 @@
   .steuerung .btn { margin: 0; }
   .abschluss { flex-direction: column; align-items: stretch; padding: 16px; }
   .abschluss__aktionen { justify-content: flex-start; }
+}
+
+@media (max-width: 480px) {
+  .leiste:has(.leiste__modellzugang) .leiste__links { grid-column: 1 / -1; }
+  .leiste:has(.leiste__modellzugang) .leiste__rechts { grid-column: 1 / -1; grid-row: 2; gap: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
