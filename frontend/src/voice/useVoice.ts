@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Message } from '../api/types'
-import { recognitionCtor, speak, startRecognition, synthesisAvailable, type BrowserRecognition, type Rolle } from './speech'
+import { recognitionCtor, speak, speakCloud, startRecognition, synthesisAvailable, type BrowserRecognition, type Rolle } from './speech'
 
 /** Sprechpause in Millisekunden, nach der die erkannte Antwort automatisch gesendet wird. */
 export const PAUSE_MS = 1500
@@ -22,7 +22,7 @@ export type MicState = 'idle' | 'listening' | 'paused' | 'unavailable' | 'denied
 let privacyAcknowledged = false
 export function resetPrivacyForTests() { privacyAcknowledged = false }
 
-export function useVoice({ messages, rolle, speakByDefault, hold, onTranscript, onUtterance }: {
+export function useVoice({ messages, rolle, speakByDefault, hold, onTranscript, onUtterance, cloudUrl = null }: {
   messages: Message[]
   rolle: Rolle | null
   /** Testing/Simulation ist „nur Stimme“ (Figma 14): dort ist Vorlesen standardmäßig an. */
@@ -33,9 +33,12 @@ export function useVoice({ messages, rolle, speakByDefault, hold, onTranscript, 
   onTranscript: (text: string) => void
   /** Fertige Antwort nach der Sprechpause – der Aufrufer sendet sie. */
   onUtterance: (text: string) => void
+  /** Stufe 2: Audio-Adresse je Kundennachricht, wenn das Backend eine Cloud-Stimme hat; sonst null. */
+  cloudUrl?: ((messageId: string) => string) | null
 }) {
   const canListen = recognitionCtor() !== null
-  const canSpeak = synthesisAvailable()
+  const canSynth = synthesisAvailable()
+  const canSpeak = canSynth || cloudUrl !== null
   const [micOn, setMicOn] = useState(false)
   const [hearing, setHearing] = useState(false)
   const [denied, setDenied] = useState(false)
@@ -126,8 +129,15 @@ export function useVoice({ messages, rolle, speakByDefault, hold, onTranscript, 
     spokenId.current = lastCustomer.id
     cancelSpeech()
     setSpeaking(true)
-    stopSpeaking.current = speak(lastCustomer.text, rolle, () => setSpeaking(false))
-  }, [lastCustomer, speakOn, rolle, cancelSpeech])
+    const done = () => setSpeaking(false)
+    // Rückfall auf die Browser-Stimme (Stufe 1); ohne sie bleibt nur der Text.
+    const browser = () => {
+      if (canSynth) stopSpeaking.current = speak(lastCustomer.text, rolle, done)
+      else done()
+    }
+    if (cloudUrl) stopSpeaking.current = speakCloud(cloudUrl(lastCustomer.id), done, browser)
+    else browser()
+  }, [lastCustomer, speakOn, rolle, cancelSpeech, cloudUrl, canSynth])
 
   // Beim Verlassen des Gesprächs nichts weiterlaufen lassen.
   useEffect(() => () => { micOnRef.current = false; halt(); cancelSpeech() }, [halt, cancelSpeech])

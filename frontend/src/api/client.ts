@@ -11,6 +11,11 @@ export const API_BASE: string = import.meta.env.VITE_API_BASE_URL ?? '/api/v03'
 // (API.md, „Zeitverhalten“). Der Client darf nicht früher abbrechen als das Backend.
 export const TIMEOUT_MS = { default: 15_000, turn: 60_000, feedback: 260_000 }
 
+/** Audio-Adresse einer Kundennachricht (Sprachmodus Stufe 2); das Audio-Element lädt sie selbst. */
+export function speechUrl(sessionId: string, messageId: string, base: string = API_BASE): string {
+  return `${base.replace(/\/$/, '')}/sessions/${encodeURIComponent(sessionId)}/messages/${encodeURIComponent(messageId)}/speech`
+}
+
 export class ApiError extends Error {
   readonly code: ErrorCode
   readonly retryable: boolean

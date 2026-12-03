@@ -1,6 +1,6 @@
 // Sprachmodus Stufe 1: Tonlage-Markierungen, Stimmenwahl und Spracherkennung (ohne echten Browser).
 import { describe, expect, it, vi } from 'vitest'
-import { pickVoice, speechPlan, startRecognition, type BrowserRecognition } from './speech'
+import { pickVoice, speakCloud, speechPlan, startRecognition, type BrowserRecognition } from './speech'
 
 describe('speechPlan', () => {
   it('liest Markierungen nicht vor, sondern übersetzt sie in Sprechweise', () => {
@@ -55,5 +55,57 @@ describe('startRecognition', () => {
     rec.onerror?.({ error: 'not-allowed' })
     rec.onend?.()
     expect(onEnd).toHaveBeenCalledWith('not-allowed')
+  })
+})
+
+// Stufe 2: Cloud-Stimme über die API-Schicht, Browser-Stimme als Rückfall.
+describe('speakCloud', () => {
+  class FakeAudio {
+    static last: FakeAudio
+    onended: (() => void) | null = null
+    onerror: (() => void) | null = null
+    paused = false
+    src: string
+    constructor(src: string) { this.src = src; FakeAudio.last = this }
+    play() { return FakeAudio.reject ? Promise.reject(new Error('autoplay')) : Promise.resolve() }
+    pause() { this.paused = true }
+    static reject = false
+  }
+  const win = { Audio: FakeAudio } as unknown as Window
+
+  it('spielt das MP3 der API und meldet das Ende', async () => {
+    FakeAudio.reject = false
+    const done = vi.fn(); const fail = vi.fn()
+    speakCloud('/api/v03/sessions/s1/messages/m3/speech', done, fail, win)
+    expect(FakeAudio.last.src).toBe('/api/v03/sessions/s1/messages/m3/speech')
+    FakeAudio.last.onended?.()
+    expect(done).toHaveBeenCalledOnce()
+    expect(fail).not.toHaveBeenCalled()
+  })
+
+  it('fällt bei Ladefehler oder blockiertem Abspielen genau einmal zurück', async () => {
+    FakeAudio.reject = false
+    const fail = vi.fn()
+    speakCloud('/x', vi.fn(), fail, win)
+    FakeAudio.last.onerror?.()
+    FakeAudio.last.onerror?.()
+    expect(fail).toHaveBeenCalledOnce()
+
+    FakeAudio.reject = true
+    const fail2 = vi.fn()
+    speakCloud('/y', vi.fn(), fail2, win)
+    await Promise.resolve(); await Promise.resolve()
+    expect(fail2).toHaveBeenCalledOnce()
+  })
+
+  it('Abbrechen stoppt die Stimme und löst keinen Rückfall mehr aus', () => {
+    FakeAudio.reject = false
+    const done = vi.fn(); const fail = vi.fn()
+    const cancel = speakCloud('/z', done, fail, win)
+    cancel()
+    FakeAudio.last.onerror?.()
+    expect(FakeAudio.last.paused).toBe(true)
+    expect(done).toHaveBeenCalledOnce()
+    expect(fail).not.toHaveBeenCalled()
   })
 })

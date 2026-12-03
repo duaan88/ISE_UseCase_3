@@ -56,6 +56,7 @@ Basis-Pfad: `/api/v03`. Alle Bodies und Antworten sind JSON (UTF-8).
 | `POST /sessions/{session_id}/end` | `end_conversation(session_id, ...)` | `expected_version`, `request_id`, `action` | `200` `SessionView` |
 | `POST /sessions/{session_id}/feedback` | `request_feedback(session_id, ...)` | `expected_version`, `request_id` | `200` `SessionView` |
 | `DELETE /sessions/{session_id}` | `discard_session(session_id)` | – | `204` |
+| `GET /sessions/{session_id}/messages/{message_id}/speech` | `get_session` + `voice.speak` (Sprachmodus Stufe 2) | – | `200` `audio/mpeg` |
 
 `get_completed_snapshot` und `cleanup_expired` sind interne Aufrufe und werden nicht angeboten.
 
@@ -216,6 +217,7 @@ Alle Fehler kommen als `SessionError` aus dem Kern und werden so ausgeliefert:
 | `INVALID_STATE` | 409 | Aktion im aktuellen Zustand nicht erlaubt | `current` übernehmen, Meldung |
 | `MODEL_UNAVAILABLE` | 503 | Modell nicht erreichbar | „Erneut versuchen“ gemäß der Regel für `turns` oder `feedback` |
 | `MODEL_OUTPUT_INVALID` | 502 | Modellantwort unbrauchbar | „Erneut versuchen“ gemäß der Regel für `turns` oder `feedback` |
+| `VOICE_UNAVAILABLE` | 503 | Nur `…/speech`: keine Cloud-Stimme (Key, Stimme oder ElevenLabs fehlt) | Kein Dialog: Browser-Stimme liest vor |
 
 Andere Ausnahmen werden nicht weitergereicht: `500` mit `code = "INTERNAL_ERROR"`,
 `retryable = false`, ohne technische Details. Request-Validierung durch FastAPI
@@ -231,7 +233,8 @@ Andere Ausnahmen werden nicht weitergereicht: `500` mit `code = "INTERNAL_ERROR"
 | `BLABLADOR_FALLBACK_MODEL` | Backend | Optional, Ausweichmodell, Standard `alias-qwen38-quick`; leer = aus |
 | `GROQ_API_KEY` | Backend | Key für Groq |
 | `GROQ_MODEL` | Backend | Optional, Standard `openai/gpt-oss-20b` |
-| `ELEVENLABS_API_KEY` | Backend | Optional, Sprachmodus (`voice.py`); weitere `ELEVENLABS_*`-Variablen siehe Sprachmodus-Entwurf |
+| `ELEVENLABS_API_KEY` | Backend | Optional, Sprachmodus Stufe 2 (`voice.py`). Ohne Key meldet `/options` `cloud_voice: false` |
+| `ELEVENLABS_VOICE_<FALL>` / `ELEVENLABS_VOICE_DEFAULT` | Backend | Voice-ID je Fall (z. B. `ELEVENLABS_VOICE_BU_REJECTION`), sonst Standard. Im kostenlosen Tarif nur Standardstimmen (premade), Library-Stimmen liefern `paid_plan_required` |
 | `API_LOCAL_CUSTOMER` | Backend | `1` = lokales Kundenmodell, nur Feedback über den gewählten Anbieter (wie „Gesprächskern“) |
 | `API_ALLOWED_ORIGINS` | Backend | Kommagetrennte Origins für CORS, z. B. `http://localhost:5173` |
 | Backend-URL | Frontend | Basis-URL der API; Name der Variable je nach Frontend-Framework |
@@ -246,6 +249,15 @@ Start: `python -m uvicorn api_v03:app --reload` in `ISE_Telefontraining_B/` (ein
   ein weiterer Aufruf für den Coach-Agenten mit denselben Limits. Ladezustand zeigen; der
   HTTP-Client darf nicht früher abbrechen.
 - Messwerte 02.12. (Blablador, Live-Demo): Runde 1,5 s mit `alias-fast`, 13–18 s mit Ausweichmodell.
+- Messwerte 03.12.: Runde 3–7 s (`alias-fast`), Feedback 21–37 s; `…/speech` (ElevenLabs Eleven v3) 3–5 s.
+
+### Sprachmodus Stufe 2 (`GET …/messages/{message_id}/speech`)
+
+`/options` enthält `cloud_voice` (`true`, wenn `ELEVENLABS_API_KEY` gesetzt ist). Dann lädt das Frontend je
+Kundennachricht das MP3 über diesen Endpunkt. Er spricht nur vorhandene Kundennachrichten der Sitzung
+(keinen frei übergebenen Text) und nutzt `get_session`, das die Inaktivitätsfrist nicht verlängert.
+Andere IDs → `VALIDATION_ERROR`; keine Stimme → `VOICE_UNAVAILABLE`. Bei jedem Fehler liest die
+Browser-Stimme (Stufe 1) vor; der Text bleibt immer sichtbar. Der Key verlässt das Backend nie.
 
 ## Geplant, noch nicht Teil von v0.3
 

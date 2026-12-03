@@ -159,3 +159,18 @@ export function speak(text: string, rolle: Rolle | null, onDone: () => void, win
     onDone()
   }
 }
+
+/**
+ * Sprachmodus Stufe 2: spielt die ElevenLabs-Stimme ab, die die API-Schicht je Kundennachricht
+ * liefert (GET …/messages/{id}/speech). Der Key bleibt im Backend. Kann die Stimme nicht geladen
+ * oder abgespielt werden, ruft `onFail` genau einmal den Rückfall auf (Browser-Stimme, Stufe 1).
+ */
+export function speakCloud(url: string, onDone: () => void, onFail: () => void, win: Window = window): () => void {
+  const audio = new (win as Window & { Audio: typeof Audio }).Audio(url)
+  let finished = false
+  const finish = (next: () => void) => { if (!finished) { finished = true; next() } }
+  audio.onended = () => finish(onDone)
+  audio.onerror = () => finish(onFail)
+  audio.play().catch(() => finish(onFail))
+  return () => { audio.pause(); finish(onDone) }
+}
