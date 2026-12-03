@@ -105,6 +105,37 @@ describe('App', () => {
     expect(calls.at(-1)?.body).toMatchObject({ action: 'abort' })
   })
 
+  it('zeigt bei Eskalation „hat aufgelegt“ (Figma 17c) und lässt das Feedback freiwillig', async () => {
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/turns')) return [200, sessionView({ version: 2, status: 'completed', end_reason: 'escalation', snapshot_version: 2 })]
+      return [500, undefined]
+    }
+    const user = await startConversation()
+    await user.type(screen.getByLabelText('Deine Antwort'), 'Das ist nicht mein Problem.')
+    await user.click(screen.getByRole('button', { name: 'Senden' }))
+    expect(await screen.findByText('Frau Meier hat aufgelegt')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Ohne Feedback schließen' }))
+    expect(screen.getByText('Gespräch eskaliert')).toBeTruthy()
+    expect(calls.some((c) => c.url.endsWith('/feedback'))).toBe(false)
+  })
+
+  it('blendet im Testing-Modus Verlauf und Avatar aus (Figma 14)', async () => {
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView({ training_mode: 'testing' })]
+      return [500, undefined]
+    }
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: /Auszahlungsverzögerung/ }))
+    await user.click(screen.getByRole('radio', { name: /Testing/ }))
+    await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
+    expect(await screen.findByText('„Meier hier.“')).toBeTruthy()
+    expect(screen.queryByText('Gesprächsverlauf')).toBeNull()
+    expect(screen.queryByAltText('Claudia Meier')).toBeNull()
+    expect(calls[1].body).toMatchObject({ training_mode: 'testing' })
+  })
+
   it('wiederholt eine fehlgeschlagene Runde mit derselben request_id', async () => {
     let attempts = 0
     handler = (url) => {

@@ -58,8 +58,13 @@ export function Panel({ children, className = '', as: Tag = 'section', ...rest }
 }
 
 /** Modaler Dialog auf Basis von <dialog>; Escape ruft `onClose`, falls vorhanden. */
-export function Dialog({ open, title, children, actions, onClose, image }:
-  { open: boolean; title: string; children?: ReactNode; actions: ReactNode; onClose?: () => void; image?: string }) {
+export function Dialog({ open, title, children, actions, onClose, image, icon }: {
+  open: boolean; title: string; children?: ReactNode; actions: ReactNode; onClose?: () => void
+  /** Illustration 150 px (Figma 15) */
+  image?: string
+  /** Icon 28 px in roter Kachel 64 px (Figma 17/17c) */
+  icon?: string
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = ref.current
@@ -72,6 +77,7 @@ export function Dialog({ open, title, children, actions, onClose, image }:
     <dialog ref={ref} className="dialog" aria-labelledby="dialog-titel"
       onCancel={(e) => { e.preventDefault(); onClose?.() }}>
       {image && <img className="dialog__bild" src={image} alt="" width={150} height={150} />}
+      {icon && <span className="dialog__icon"><img src={icon} alt="" width={28} height={28} /></span>}
       <h2 id="dialog-titel" className="dialog__titel">{title}</h2>
       {children && <div className="dialog__text">{children}</div>}
       <div className="dialog__aktionen">{actions}</div>
