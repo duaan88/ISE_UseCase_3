@@ -18,17 +18,24 @@ import { Button, Chip, Panel } from '../components/ui'
 import type { Training } from '../state/useTraining'
 import './screens.css'
 
-/** Ablauf wie im Orchestrator (Rundenlimit, Abschluss, freiwilliges Feedback). */
+/**
+ * Gesprächsleitfaden aus Figma 08/08b (statischer Hinweis, keine Schrittverfolgung). Schritt 3 ohne
+ * Personenakte, die es im Programm nicht gibt (Gruppe C14).
+ */
 const SCHRITTE: [string, string][] = [
-  ['Begrüßen', 'Begrüße die Kundin oder den Kunden und stelle dich vor.'],
-  ['Antworten', 'Du kannst deine Antworten schreiben oder das Mikrofon nutzen.'],
-  ['Beenden', 'Gespräch beenden oder abbrechen; es kann auch von selbst enden.'],
-  ['Feedback', 'Freiwillig: Auswertung mit Belegen aus deinen Antworten.'],
+  ['Begrüßen', 'Allianz, dein Name, Tagesgruß'],
+  ['Wer ruft an?', 'Name und ggf. Vertragsnummer merken'],
+  ['Daten abgleichen', 'Mobilnummer und E-Mail mit der Kundin bzw. dem Kunden prüfen'],
+  ['Anliegen klären', 'Zuhören, nachfragen, Lösung anbieten'],
+  ['meineAllianz anbieten', 'Passend zum Anliegen – der Kunde entscheidet'],
+  ['Zusammenfassen', 'Lösung und nächste Schritte, dann Kundenbefragung'],
 ]
 
+// Figma 08: „Avatar, Untertitel, Leitfaden & Fallinfos“ / „Nur Stimme und Personenakte – keine Hilfen“,
+// angepasst an das, was das Programm zeigt (kein Leitfaden im Gespräch, keine Personenakte).
 const MODUS_TEXT: Record<TrainingMode, string> = {
-  training: 'Gesprächsverlauf bleibt sichtbar',
-  testing: 'Nur die letzte Kundenäußerung – keine Hilfen',
+  training: 'Avatar, Untertitel und Gesprächsverlauf',
+  testing: 'Nur Stimme – keine Hilfen',
 }
 // Icon je Modus: [ausgewählt (weiß auf Blau), nicht ausgewählt (blau)] – Figma 08 und 08b.
 const MODUS_ICON: Record<TrainingMode, [string, string]> = {
@@ -68,11 +75,11 @@ export function BriefingScreen({ t }: { t: Training }) {
             <div>
               <h2 className="auftrag__titel">Gleich klingelt das Telefon</h2>
               <p className="auftrag__text">
-                Was die Person braucht und welche Details relevant sind, klärst du im Gespräch.
+                Wer anruft und warum, erfährst du erst im Gespräch – wie im echten Kundenservice.
               </p>
             </div>
           </div>
-          {t.selection.mode === 'training' && <div className="leitfaden">
+          <div className="leitfaden">
             <h3 className="leitfaden__titel">So läuft jedes Gespräch ab</h3>
             <ol className="leitfaden__schritte">
               {SCHRITTE.map(([titel, text], i) => (
@@ -82,7 +89,7 @@ export function BriefingScreen({ t }: { t: Training }) {
                 </li>
               ))}
             </ol>
-          </div>}
+          </div>
         </Panel>
 
         <Panel as="aside" className="einrichten" aria-label="Gespräch einrichten">

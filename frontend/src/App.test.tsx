@@ -326,7 +326,8 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'Szenario: Auszahlung nach Todesfall' })).toBeTruthy()
     expect(screen.getByText('Experte')).toBeTruthy()
     expect(screen.getByRole('radio', { name: /Simulation/ }).getAttribute('aria-checked')).toBe('true')
-    expect(screen.queryByText('So läuft jedes Gespräch ab')).toBeNull()
+    // Figma 08b: Der Gesprächsleitfaden steht auch im Simulations-Briefing.
+    expect(screen.getByText('So läuft jedes Gespräch ab')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
     await screen.findByText('Begrüße die Kundin oder den Kunden und stelle dich vor.')
     expect(screen.getByLabelText('Deine Antwort')).toBeTruthy()
@@ -417,6 +418,8 @@ describe('App', () => {
     await user.type(screen.getByLabelText('Deine Antwort'), 'Die Bearbeitung läuft noch.')
     await user.click(screen.getByRole('button', { name: 'Senden' }))
     const hangup = await screen.findByRole('dialog', { name: 'Frau Meier hat aufgelegt' })
+    // Figma 17c (Training).
+    expect(within(hangup).getByText(/Die Kundin war so aufgebracht, dass sie das Gespräch abgebrochen hat\. Das passiert im Training/)).toBeTruthy()
     expect(within(hangup).getByRole('button', { name: 'Zur Auswertung' })).toBeTruthy()
     await user.click(within(hangup).getByRole('button', { name: 'Ohne Feedback schließen' }))
     expect(screen.queryByRole('dialog', { name: 'Frau Meier hat aufgelegt' })).toBeNull()
@@ -445,5 +448,39 @@ describe('App', () => {
     await waitFor(() => expect(attempts).toBe(2))
     const turns = calls.filter((c) => c.url.endsWith('/turns'))
     expect(turns[1].body?.request_id).toBe(turns[0].body?.request_id)
+  })
+
+  // Figma 16: Pause im Training hält die Gesprächszeit an; „Gespräch beenden“ führt zum Beenden-Dialog (17).
+  it('pausiert das Training mit angehaltener Zeit und führt aus der Pause zum Beenden', async () => {
+    handler = (url) => (url.endsWith('/sessions') ? [201, sessionView()] : [500, undefined])
+    const user = await startConversation()
+    await user.click(screen.getByRole('button', { name: 'Pause' }))
+    const pause = await screen.findByRole('dialog', { name: 'Gespräch pausiert' })
+    expect(within(pause).getByText(/Frau Meier wartet auf dich/)).toBeTruthy()
+    expect(within(pause).getByText(/Gesprächszeit angehalten bei \d\d:\d\d/)).toBeTruthy()
+    await user.click(within(pause).getByRole('button', { name: 'Fortsetzen' }))
+    expect(screen.queryByRole('dialog', { name: 'Gespräch pausiert' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Pause' }))
+    await user.click(within(await screen.findByRole('dialog', { name: 'Gespräch pausiert' }))
+      .getByRole('button', { name: 'Gespräch beenden' }))
+    const end = await screen.findByRole('dialog', { name: 'Gespräch beenden?' })
+    expect(within(end).getByText(/Minuten mit Frau Meier gesprochen/)).toBeTruthy()
+  })
+
+  // Figma 16b: In der Simulation heißt der Knopf „Halten“; Anrede im Dativ (Figma 17: „mit Herrn …“).
+  it('hält in der Simulation in der Warteschleife und nennt Herrn Richter im Dativ', async () => {
+    handler = (url) => (url.endsWith('/sessions')
+      ? [201, sessionView({ scenario_id: 'bu_rejection', training_mode: 'testing' })] : [500, undefined])
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Simulation starten' }))
+    await user.click(await screen.findByRole('button', { name: 'Abgelehnte BU-Leistung' }))
+    await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
+    await user.click(await screen.findByRole('button', { name: 'Halten' }))
+    const hold = await screen.findByRole('dialog', { name: 'Kunde in der Warteschleife' })
+    expect(within(hold).getByText(/Herr Richter hört Wartemusik/)).toBeTruthy()
+    await user.click(within(hold).getByRole('button', { name: 'Gespräch beenden' }))
+    const end = await screen.findByRole('dialog', { name: 'Gespräch beenden?' })
+    expect(within(end).getByText(/Minuten mit Herrn Richter gesprochen/)).toBeTruthy()
   })
 })

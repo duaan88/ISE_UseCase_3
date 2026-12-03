@@ -50,6 +50,19 @@ export const PERSONAS: Record<string, Persona> = {
     topic: 'Hausratversicherung · Einbruch', product: 'Hausratversicherung' },
 }
 
+/** Anrede im Dativ für Sätze wie „mit Herrn Braun gesprochen“ (Figma 17). */
+export function anredeDativ(persona: Persona | null): string {
+  return persona ? persona.anrede.replace(/^Herr /, 'Herrn ') : 'der Kundin bzw. dem Kunden'
+}
+
+/** „die Kundin“ / „der Kunde“ und das passende Pronomen für Figma-Texte (17c, 17f, 16b). */
+export function kundeText(persona: Persona | null): { die: string; sie: string; zur: string } {
+  if (!persona) return { die: 'die Kundin bzw. der Kunde', sie: 'sie bzw. er', zur: 'zur Kundin bzw. zum Kunden' }
+  return persona.rolle === 'Kundin'
+    ? { die: 'die Kundin', sie: 'sie', zur: 'zur Kundin' }
+    : { die: 'der Kunde', sie: 'er', zur: 'zum Kunden' }
+}
+
 export function personaInitials(persona: Persona): string {
   return persona.name.split(' ').map((part) => part[0]).join('')
 }
