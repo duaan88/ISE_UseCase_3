@@ -1,5 +1,24 @@
 # Arbeitsstand
 
+## 03.12.2026 – Kundenreaktion bei Beleidigungen und variable Informationslast
+
+- `person-b/webapp-gespraechsdynamik` basiert auf dem Abnahmestand `6899140`. Eindeutig
+  an die Kundenperson gerichtete Beleidigungen erhöhen den Ärger und senken Vertrauen.
+  Unterhalb der Eskalationsschwelle setzt die Persona eine Grenze. Auf Stufe 5 gilt die
+  Auflegeregel der vier Demo-Fälle. Zitierte und klar verneinte Formulierungen sollen
+  keine Eskalation auslösen. Keine zusätzlichen Kundenmodellaufrufe und kein Vertragswechsel.
+- Der Kunden-Agent unterscheidet die Informationslast deutlicher. Bei hoher Last bekommen
+  die vier Personas unterschiedliche Spielanweisungen. Bekannte Nebenaspekte können
+  gelegentlich ablenken. Gezielte Rückfragen führen zurück zum Thema. Verdeckte Fakten
+  bleiben bis zur regulären Freigabe geschützt.
+- Geplant, ausgeführt und bestanden: 225 Python-Tests mit lokalen Modelladaptern. Damit
+  geprüft sind Erkennung, Deeskalation, Auflegen und der übergebene Modellkontext.
+  Für A offen: Live-Test der Antwortvariation. Ein separater, einmaliger Systemhinweis
+  im Training ist ein Vorschlag. Anzeige und Sitzungsvertrag vor Umsetzung gemeinsam
+  abstimmen. Lernprofil und Trainingsfokus fließen hier noch nicht in die Eingabe ein.
+- Der neuere Sprachmodus aus PR #17 liegt auf `main` und wird beim späteren
+  Zusammenführen mit diesem Arbeitsstand geprüft.
+
 ## 03.12.2026 – Web-App mit main nach PR #16 abgeglichen
 
 - `person-b/webapp-figma-abgleich` mit `main` (`b9cbbcb`) zusammengeführt. Fünf Konflikte

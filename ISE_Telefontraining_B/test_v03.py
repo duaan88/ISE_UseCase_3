@@ -83,6 +83,48 @@ class TextFlowTests(unittest.TestCase):
             view = self.turn(view, text)
         return view
 
+    def test_personal_attack_sets_boundary_and_second_attack_ends_demo_case(self):
+        view = self.start(scenario_id="bereavement_payout")
+        attack = "Sie sind völlig unfähig. Was wurde Ihnen zur Ursache der Verzögerung mitgeteilt?"
+        first = self.turn(view, attack)
+        self.assertEqual(first["status"], "active")
+        self.assertIn("respektvoll", first["messages"][-1]["text"])
+        self.assertNotIn("falsch zugeordnet", first["messages"][-1]["text"])
+        self.assertEqual(self.model.calls, [])
+        final = self.turn(first, "Du bist ein Idiot.")
+        self.assertEqual(final["end_reason"], "escalation")
+        self.assertIsNotNone(final["snapshot_version"])
+        self.assertEqual(self.model.calls, [])
+
+    def test_quoted_or_negated_insult_does_not_trigger_boundary(self):
+        view = self.start(scenario_id="bereavement_payout")
+        for text in ('Hat jemand gesagt: „Sie sind unfähig“?', "Sie sind nicht unfähig."):
+            view = self.turn(view, text)
+            self.assertEqual(view["status"], "active")
+            self.assertNotIn("respektvoll", view["messages"][-1]["text"])
+        self.assertEqual([data["aerger"] for _, data in self.model.calls], [3, 3])
+
+    def test_targeted_question_can_restore_dialog_after_a_personal_attack(self):
+        view = self.start(scenario_id="beneficiary_change")
+        view = self.turn(view, "Sie sind dumm.")
+        view = self.turn(view, "Das tut mir leid. Was steht in Ihrem Vertrag zum Bezugsrecht?")
+        self.assertEqual(view["status"], "active")
+        self.assertIn("widerruflich", view["messages"][-1]["text"])
+        self.assertEqual(self.model.calls[-1][1]["aerger"], 3)
+
+    def test_high_information_load_passes_persona_direction_without_revealing_hidden_facts(self):
+        for preset, expected_load in (("easy", 1), ("medium", 2), ("hard", 3)):
+            with self.subTest(preset=preset):
+                view = self.start(scenario_id="beneficiary_change", difficulty_preset=preset,
+                                  request_id=f"start-{preset}")
+                self.turn(view, "Wie kann ich Ihnen helfen?")
+                data = self.model.calls[-1][1]
+                self.assertEqual(data["schwierigkeit"]["information_load"], expected_load)
+                self.assertEqual(bool(data["verhalten_bei_hoher_informationslast"]), preset == "hard")
+                self.assertIsNone(data["fallhinweis"])
+                if preset == "hard":
+                    self.assertEqual(data["sichtbare_fakten"], ())
+
     def test_petra_agreement_at_turn_three_without_regie_or_early_clue(self):
         view0 = self.start()
         self.assertEqual(view0, self.start())

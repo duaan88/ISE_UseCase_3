@@ -1,7 +1,7 @@
 """Synthetische Fallprofile und die deterministische Gesprächsdynamik."""
 
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 from contract_v03 import Difficulty
 from faelle import FAELLE, Fall
@@ -60,6 +60,7 @@ class Scenario:
     jargon_words: str | None = None
     payout_promise_escalates: bool = False
     hangup_text: str | None = None
+    high_load_style: str | None = None
 
     def reference(self) -> dict:
         """Vollständige Referenz für Bewertung, getrennt vom Kundenkontext."""
@@ -167,6 +168,7 @@ SCENARIOS = {
         ),
         expert_question="Bekomme ich wenigstens einen Teil vorab?",
         hangup_text="*schluchzt* Ich kann nicht noch einmal alles von vorn erklären. Ich lege jetzt auf.",
+        high_load_style="Kehre gelegentlich von der Sachfrage zur bereits erwähnten Belastung zurück.",
     ),
     # Persona-Unterlage, S. 7–8. Eine Terminvereinbarung ist hier kein Gesprächsziel.
     "beneficiary_change": Scenario(
@@ -204,6 +206,7 @@ SCENARIOS = {
         jargon_words=r"bezugsberechtig\w*|bezugsrecht|widerruflich\w*|pflichtteil\w*",
         calming_words=r"einfach gesagt|schritt für schritt|das bedeutet|\bbedeutet\b|\b(?:das|widerruflich) hei(?:ß|ss)t\b|in einfachen worten",
         hangup_text="*zögert* Ich verstehe immer noch nicht, was ich tun soll. Ich beende das Gespräch.",
+        high_load_style="Verliere gelegentlich die Reihenfolge bereits genannter Schritte und frage nach einem davon.",
     ),
     # Persona-Unterlage, S. 5–6 (Autor: Lucas (A)). Ziel: Grund, Widerspruch und Ombudsmann kennen.
     "bu_rejection": Scenario(
@@ -248,6 +251,7 @@ SCENARIOS = {
         calming_words=r"einfach gesagt|einfach erklärt|das bedeutet|kurz gesagt|in einfachen worten"
                       r"|ich nehme (?:ihren ärger|das) ernst",
         hangup_text="*laut* So kommen wir nicht weiter. Ich lege auf und kläre das mit meinem Anwalt.",
+        high_load_style="Komme gelegentlich auf einen bereits erwähnten Einwand zurück, auch wenn gerade ein anderer Punkt geklärt wird.",
     ),
     # Persona-Unterlage, S. 9–10 (Autor: Lucas (A)). Ziel: Unterlagen anfordern, keine Zusage,
     # kein offen ausgesprochener Verdacht.
@@ -290,6 +294,7 @@ SCENARIOS = {
         calming_words=r"standard|bei jedem (?:fall|vertrag)|in jedem fall|üblich|routine",
         payout_promise_escalates=True,
         hangup_text="*zögert* Darüber möchte ich jetzt nicht weiter sprechen. Ich beende das Gespräch.",
+        high_load_style="Lenke gelegentlich von einer Detailfrage zurück auf eine bereits erwähnte Sorge zum Bearbeitungsstand.",
     ),
 }
 
@@ -317,6 +322,13 @@ _EMPLOYEE_FOLLOWUP = re.compile(r"\b(?:melde\s+(?:ich\s+)?mich|rufe\s+(?:ich\s+)
 _TIME = re.compile(r"\b(?:heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|"
                    r"freitag|samstag|sonntag|\d{1,2}\s*uhr)\b")
 _DISMISSAL = re.compile(r"gedulden|nicht mein problem|selbst schuld|müssen sie (?:eben |wohl )?(?:noch (?:etwas )?)?warten")
+# Eindeutige direkte Anreden reichen für die Regie. Zitierte Aussagen bleiben Gesprächsdaten.
+_QUOTED_TEXT = re.compile(r'„[^“]*“|“[^”]*”|»[^«]*«|"[^"]*"')
+_PERSONAL_ATTACK = re.compile(
+    r"\b(?:sie sind|du bist)\s+(?:(?:doch|wirklich|echt|völlig|komplett)\s+)*"
+    r"(?:(?:ein|eine)\s+)?(?:dumm|unfähig|idiot(?:in)?|dummkopf)\b"
+    r"|(?:^|[.!?;]\s*)(?:sie|du)\s+(?:idiot(?:in)?|dummkopf)\b"
+)
 _EMPATHY = re.compile(r"ich verstehe|nachvollzieh|tut mir leid|ärgerlich|wartezeit belastet")
 _NEGATION = re.compile(r"\b(?:nicht|kein\w*|nie|vielleicht|falls|würde\w*|könnte\w*|sobald)\b")
 
@@ -328,6 +340,7 @@ class Conversation:
     issue_known: bool = True
     clue_revealed: bool = False
     revealed_facts: frozenset[str] = frozenset()
+    personal_attack: bool = False
 
 
 def start_context(difficulty: Difficulty) -> Conversation:
@@ -338,6 +351,11 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
                   text: str) -> tuple[Conversation, bool]:
     """Kleine, fallgebundene Heuristik. Unsichere Schritte bleiben offen."""
     words = text.casefold()
+    unquoted = _QUOTED_TEXT.sub(" ", words)
+    if _PERSONAL_ATTACK.search(unquoted):
+        # Auch eine im selben Beitrag gestellte Frage gibt hier keine vertraulichen Fakten frei.
+        return replace(context, anger=min(5, context.anger + 1), trust=max(1, context.trust - 1),
+                       personal_attack=True), False
     questions = [part for part in re.split(r"(?<=[.!?;])", words) if part.endswith("?")]
     issue = context.issue_known or any(re.search(scenario.issue_words, part) for part in questions)
     clue = context.clue_revealed or bool(
@@ -402,6 +420,7 @@ def visible_case(scenario: Scenario, difficulty: Difficulty, context: Conversati
         )) if context.issue_known else (),
         "fallhinweis": scenario.card.hinweis if context.clue_revealed else None,
         "schwierigkeit": asdict(difficulty),
+        "verhalten_bei_hoher_informationslast": scenario.high_load_style if difficulty.information_load >= 3 else None,
         "aerger": context.anger,
         "vertrauen": context.trust,
         "anliegen_offengelegt": context.issue_known,

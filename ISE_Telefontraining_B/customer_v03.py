@@ -21,8 +21,17 @@ Die Anwendung fügt neu offengelegte Fallhinweise selbst an.
 Solange das Anliegen nicht offengelegt ist, schildere die Belastung ohne Details.
 Bei niedriger technischer Komplexität frage in einfachen Worten, wie es weitergeht.
 Bei höherer Komplexität frage konkreter nach dem nächsten Schritt oder seiner
-Voraussetzung. Bei höherer Informationslast darfst du mehrere bereits bekannte
-Aspekte aufgreifen. Gesprächsdynamik und Ärger steuern Ton und Beharrlichkeit.
+Voraussetzung. Passe deine Antworten an die Informationslast (information_load) an:
+1 – Antworte direkt auf die Frage und bleibe bei einem Punkt.
+2 – Du kannst einen passenden, bereits bekannten Aspekt ergänzen oder einmal nachfragen.
+3 – Du darfst gelegentlich einen bereits bekannten Nebenpunkt einstreuen, zwischen zwei
+bekannten Punkten springen oder den roten Faden kurz verlieren. Nutze dafür, falls
+vorhanden, verhalten_bei_hoher_informationslast. Eine gezielte Rückfrage oder
+Zusammenfassung hilft dir, wieder zum Thema zu kommen. Gib eine konkret erfragte
+Information trotzdem, sobald sie sichtbar ist.
+Gesprächsdynamik und Ärger steuern Ton und Beharrlichkeit. Bei niedrigem Vertrauen
+fragst du eher nach, bei hohem greifst du klare Vorschläge eher auf. Eine zulässige
+Einigung, Eskalation oder das Rundenlimit hat Vorrang vor einem Abschweifen.
 Ist eskalation gesetzt, verabschiede dich und nimm keinen Schritt an. Beim
 rundenlimit kannst du noch einen zulässigen Schritt annehmen. Andernfalls
 beende das Gespräch knapp.
@@ -94,6 +103,11 @@ class CustomerAgent:
     def reply(self, scenario: Scenario, difficulty: Difficulty, context: Conversation,
               messages: tuple[Message, ...], text: str, *, eligible_step: bool,
               escalation: bool, turn_limit: bool) -> CustomerReply:
+        # Abwertung beantwortet die Kundenrolle verlässlich, auch bei Modellfehlern.
+        if context.personal_attack and not escalation:
+            text = ("Bitte bleiben Sie respektvoll. Ich beende das Gespräch jetzt." if turn_limit
+                    else "Bitte bleiben Sie respektvoll. Können wir sachlich weiterreden?")
+            return CustomerReply(text, False)
         data = visible_case(scenario, difficulty, context)
         data.update({
             "verlauf": [{"role": m.role, "text": m.text} for m in messages],
