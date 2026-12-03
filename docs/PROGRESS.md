@@ -1,5 +1,13 @@
 # Arbeitsstand
 
+## 03.12.2026 spätnachmittags – Lucas (A): Mikrofon live bestätigt, Übergabe Live-Test
+
+- PR #21 (Startseite, Feedback-Meldung ohne Key) gemergt; `main` = `a4d13f4`.
+- Live geprüft (Lucas, Laptop, Chrome/Edge): Spracheingabe über das Mikrofon funktioniert.
+- Nächster Schritt: vollständiger Durchlauf mit Blablador-Key (Feedback, Antwortzeiten), siehe
+  [handover/UEBERGABE_2026-12-03_Live-Test.md](handover/UEBERGABE_2026-12-03_Live-Test.md).
+
+
 ## 03.12.2026 nachmittags – Lucas (A): Startseite, klare Meldung bei Feedback ohne Key
 
 - Branch `person-a/api-v03` (PR #21, mit `main` nach PR #20 abgeglichen). Neu `frontend/src/screens/StartScreen.tsx` (Figma 05 reduziert,
