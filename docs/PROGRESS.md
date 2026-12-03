@@ -1,5 +1,13 @@
 # Arbeitsstand
 
+## 03.12.2026 – Bewertungsregeln in PR #11 aktualisiert
+
+- PR #11 mit `main` (`06053b1`) abgeglichen. Pflichtfeld `critical_findings`, die
+  Rubriken für Richter und Engel sowie die aktuelle Streamlit- und Coach-Prüfung
+  zusammengeführt. Kein Vertragswechsel.
+- Geplant, ausgeführt und bestanden: 212 Python-Tests mit Modelladaptern, einschließlich
+  der Kontrollen für fehlende, leere und belegte Befunde. Live-Prüfung mit Anbieter offen.
+
 ## 03.12.2026 mittags – Lucas (A): Mikrofon im Dauerbetrieb mit Auto-Senden
 
 - Branch `person-a/api-v03`, noch nicht committet. `frontend/src/voice/useVoice.ts`: Mikrofon bleibt nach
@@ -105,6 +113,11 @@ getestet); Streamlit mit Key-Eingabe. Tests auf `main`: 191/191 (Testadapter, oh
 - Tests geplant / ausgeführt / bestanden: 155 / 155 / 155 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieteraufrufe). Die Integration prüft für beide Fälle und Anbieter, dass der Agent frühere Beiträge erhält und die nächste Übung ohne alten Verlauf oder alten Hinweis beginnt.
 - Review PR #9 auf `bd91373`: 10 / 10 / 10 gezielte Falltests bestanden. Zwei zusätzliche Gegenproben geben zu viele Fakten frei: Claudias Hausrate bei einer Frage nach der Auszahlungshöhe, Heinrichs Angaben zur Enkelin bei einer Frage zur Widerruflichkeit. Für A sind engere Fragemuster und Negativtests offen.
 - Als Nächstes das Feedback mit echten Anbietern erneut prüfen. Vorschlag für das spätere freiwillige Lernprofil: nach Einwilligung nur Kriterien-ID und Bewertungsstufe speichern, daraus einen Übungsfokus ableiten und das Profil löschbar machen. Die Umsetzung folgt nach Textabnahme und HTTP-Schicht. Der Vertrag v0.3 bleibt unverändert.
+## 02.12.2026 – PR #11 mit dem Coach-Agenten abgeglichen
+
+- Auf `person-b/pr9-bewertung` verlangt der Bewertungs-Agent für Richter und Engel das Feld `critical_findings`. Eine ausdrücklich leere Liste ist zulässig. Fehlt das Feld, kann Streamlit das Feedback erneut anfordern. Die Rubriken `richter-bu-0.2` und `engel-pruefung-0.2` präzisieren, was im Text belegt werden kann und welche Erklärung oder Weiterleitung noch keine Zusage ist.
+- PR #11 ist mit `main` (`a6cb251`, Coach-Agent aus PR #12) abgeglichen. Der Testbericht für den Coach enthält eine ausdrücklich leere Befundliste. Die Auswertung des Pflichtfelds sowie die Coach-Pipeline behalten ihre bisherige Logik.
+- Tests geplant / ausgeführt / bestanden: 188 / 188 / 188 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieter). Offen für A und B: [kritische Modellbefunde und Coach-Tipps live prüfen](ABNAHME.md#kritische-modellbefunde-bei-richter-und-engel). Die Prüfung der Fragemuster für Claudia und Heinrich sowie die Arbeiten auf `person-b/feedback-absichern` sind separate Aufgaben.
 
 ## 02.12.2026 – Lucas (A): Coach-Agent
 
