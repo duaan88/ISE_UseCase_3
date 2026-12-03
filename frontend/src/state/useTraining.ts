@@ -6,7 +6,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiClient, ApiError } from '../api/client'
 import type { ErrorCode, Options, RatedExercise, SessionView, TrainingMode } from '../api/types'
-import { withFigmaLabels } from '../figmaLabels'
 import { useLearningProfile } from './useLearningProfile'
 import { keepPendingAfter, newRequestId, requestIdFor, signatureOf, type PendingAction } from './requests'
 
@@ -67,11 +66,11 @@ export function useTraining(api: ApiClient) {
     if (next && next.status !== 'active') setEndedAt((prev) => prev ?? Date.now())
   }, [record])
 
-  // Auswahl und Anzeigenamen einmal laden (GET /options).
+  // Auswahl und Anzeigenamen einmal laden (GET /options). Die Namen kommen unverändert aus dem
+  // Backend (scenarios_v03), damit Web und Streamlit dieselben Bezeichnungen zeigen.
   const loadOptions = useCallback(async () => {
     try {
-      const loaded = await api.getOptions()
-      setOptions(withFigmaLabels(loaded))
+      setOptions(await api.getOptions())
       setError(null)
     } catch (e) {
       setError(toUiError('options', e))

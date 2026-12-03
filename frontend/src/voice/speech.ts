@@ -127,16 +127,21 @@ export function startRecognition(ctor: RecognitionCtor, onText: (text: string) =
   return rec
 }
 
-/** Liest Text vor; `onDone` folgt nach dem letzten Abschnitt oder nach `cancel`. */
-export function speak(text: string, rolle: Rolle | null, onDone: () => void, win: Window = window): () => void {
+/**
+ * Liest Text vor; `onDone` folgt nach dem letzten Abschnitt oder nach `cancel`. `failed` ist true,
+ * wenn kein Abschnitt hörbar war (Audiofehler) – die Simulation zeigt dann den Text (Text-Fallback).
+ */
+export function speak(text: string, rolle: Rolle | null, onDone: (failed?: boolean) => void,
+  win: Window = window): () => void {
   const synth = win.speechSynthesis
   const segments = speechPlan(text, rolle)
   const voice = pickVoice(synth.getVoices(), rolle)
   let cancelled = false
+  let spoken = 0
   let timer: ReturnType<typeof setTimeout> | null = null
   const next = (i: number) => {
     if (cancelled) return
-    if (i >= segments.length) { onDone(); return }
+    if (i >= segments.length) { onDone(segments.length > 0 && spoken === 0); return }
     const seg = segments[i]
     timer = setTimeout(() => {
       const u = new (win as SpeechWindow).SpeechSynthesisUtterance(seg.text)
@@ -145,7 +150,7 @@ export function speak(text: string, rolle: Rolle | null, onDone: () => void, win
       u.rate = seg.rate
       u.pitch = seg.pitch
       u.volume = seg.volume
-      u.onend = () => next(i + 1)
+      u.onend = () => { spoken += 1; next(i + 1) }
       u.onerror = () => next(i + 1)
       synth.speak(u)
     }, seg.pauseMs)

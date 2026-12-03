@@ -29,9 +29,10 @@ const PERSONAS = [
 
 const OPTIONS = {
   contract_version: '0.3',
-  scenarios: PERSONAS.map(([scenario_id, title]) => ({ scenario_id, title, critical_rule: null })),
-  difficulty_presets: { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' },
-  training_modes: { training: 'Training', testing: 'Testing' },
+  scenarios: PERSONAS.map(([scenario_id, title]) => ({ scenario_id, title, critical_rule: null, turn_limit: 12 })),
+  // Wie GET /options des Backends: Die Figma-Namen kommen aus scenarios_v03 (keine Umbenennung im Frontend).
+  difficulty_presets: { easy: 'Einsteiger', medium: 'Fortgeschritten', hard: 'Experte' },
+  training_modes: { training: 'Training', testing: 'Simulation' },
   dimensions: { emotional_intensity: 'Emotionale Intensität' },
   criteria: { empathy: 'Empathie' },
   critical_rules: {},
@@ -59,13 +60,15 @@ const FEEDBACK = {
 type Handler = (url: string, init: RequestInit) => [number, unknown]
 let handler: Handler
 let calls: { url: string; body: Record<string, unknown> | null }[]
+let options: Record<string, unknown>
 
 beforeEach(() => {
   calls = []
+  options = OPTIONS
   localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
     calls.push({ url, body: init.body ? JSON.parse(String(init.body)) : null })
-    if (url.endsWith('/options')) return new Response(JSON.stringify(OPTIONS), { status: 200 })
+    if (url.endsWith('/options')) return new Response(JSON.stringify(options), { status: 200 })
     const [status, body] = handler(url, init)
     return new Response(body === undefined ? null : JSON.stringify(body), { status })
   }))
@@ -338,6 +341,20 @@ describe('App', () => {
     })
   })
 
+  // Datenschutz (Befund Pauline 03.12.): Mit Cloud-Stimme nennt das Briefing die Übermittlung an ElevenLabs.
+  it.each([[true, 1], [false, 0]])('nennt ElevenLabs im Briefing nur mit Cloud-Stimme (%s)', async (cloud, count) => {
+    options = { ...OPTIONS, cloud_voice: cloud }
+    handler = () => [500, undefined]
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Training starten' }))
+    await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
+    expect(screen.getByText(/Anonym: kein Login/)).toBeTruthy()
+    expect(screen.queryAllByText(/an ElevenLabs übermittelt/)).toHaveLength(count)
+    // Gesprächslimit aus /options (Teamentscheidung 03.12.: 12 Runden).
+    expect(screen.getByText(/höchstens 12 Runden/)).toBeTruthy()
+  })
+
   it('Mikrofon im Dauerbetrieb: zeigt Text live, sendet nach der Sprechpause und hört danach weiter zu', async () => {
     resetPrivacyForTests()
     const instances: { onresult: ((e: unknown) => void) | null; onend: (() => void) | null }[] = []
@@ -465,6 +482,57 @@ describe('App', () => {
       .getByRole('button', { name: 'Gespräch beenden' }))
     const end = await screen.findByRole('dialog', { name: 'Gespräch beenden?' })
     expect(within(end).getByText(/Minuten mit Frau Meier gesprochen/)).toBeTruthy()
+  })
+
+  // Befund Pauline 5b: Simulation „Nur Audio“ blendet den Kundentext aus; Text-Fallback bei
+  // Audiofehler oder über „Zu Text wechseln“. Browser-Stimme nachgebildet (gelingt oder scheitert).
+  async function simulationWithVoice(fails: boolean) {
+    class FakeUtterance {
+      onend: (() => void) | null = null
+      onerror: (() => void) | null = null
+      lang = ''; voice = null; rate = 1; pitch = 1; volume = 1
+      text: string
+      constructor(text: string) { this.text = text }
+    }
+    vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance)
+    vi.stubGlobal('speechSynthesis', {
+      getVoices: () => [], cancel() {},
+      speak(u: FakeUtterance) { setTimeout(() => (fails ? u.onerror : u.onend)?.(), 0) },
+    })
+    const opened = sessionView({ training_mode: 'testing' })
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, opened]
+      if (url.endsWith('/turns')) return [200, { ...opened, version: 2, messages: [
+        { id: 'm2', role: 'trainee', turn: 1, text: 'Guten Tag', assisted: false },
+        { id: 'm3', role: 'customer', turn: 1, text: 'Ich warte seit Wochen.', assisted: false },
+      ] }]
+      return [500, undefined]
+    }
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Simulation starten' }))
+    await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
+    await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
+    await user.type(await screen.findByLabelText('Deine Antwort'), 'Guten Tag')
+    await user.click(screen.getByRole('button', { name: 'Senden' }))
+    return user
+  }
+
+  it('blendet in der Simulation mit funktionierender Stimme den Kundentext aus und zeigt ihn auf Wunsch', async () => {
+    const user = await simulationWithVoice(false)
+    expect(await screen.findByText('Frau Meier hat geantwortet')).toBeTruthy()
+    expect(screen.queryByText('„Ich warte seit Wochen.“')).toBeNull()
+    expect(screen.getByText('Nur Audio – hör aufmerksam zu')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Zu Text wechseln' }))
+    expect(screen.getByText('„Ich warte seit Wochen.“')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Zu Text wechseln' })).toBeNull()
+  })
+
+  it('zeigt in der Simulation den Kundentext, wenn die Stimme ausfällt', async () => {
+    await simulationWithVoice(true)
+    expect(await screen.findByText('„Ich warte seit Wochen.“')).toBeTruthy()
+    expect(screen.getByText('Stimme gerade nicht verfügbar – Text wird angezeigt')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Zu Text wechseln' })).toBeNull()
   })
 
   // Figma 16b: In der Simulation heißt der Knopf „Halten“; Anrede im Dativ (Figma 17: „mit Herrn …“).

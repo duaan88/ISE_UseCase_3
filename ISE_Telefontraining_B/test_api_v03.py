@@ -15,7 +15,7 @@ from customer_v03 import CustomerAgent, ExampleCustomerModel
 from evaluation_v03 import load_knowledge
 from llm_client import Modellfehler
 from orchestrator_v03 import Orchestrator
-from scenarios_v03 import DEMO_SCENARIO_IDS, SCENARIOS
+from scenarios_v03 import DEMO_SCENARIO_IDS, SCENARIOS, scenario_options
 
 BASE = "/api/v03"
 
@@ -117,6 +117,8 @@ class OptionsTests(ApiTestCase):
                           "benefit_identification", "benefit_inheritance",
                           "bu_rejection_assessment", "bu_rejection_intermediary",
                           "household_cookie_jar"])
+        # Teamentscheidung 03.12.: alle auswählbaren Fälle mit 12 Runden.
+        self.assertEqual({s["turn_limit"] for s in data["scenarios"]}, {12})
         self.assertEqual(set(data["difficulty_presets"]), {"easy", "medium", "hard"})
         self.assertEqual(set(data["training_modes"]), {"training", "testing"})
         self.assertIn("empathy", data["criteria"])
@@ -124,6 +126,21 @@ class OptionsTests(ApiTestCase):
         self.assertIn("none_found", data["critical_rules"][rule])
         # Optionen bauen keinen Kern und brauchen keinen Key.
         self.assertEqual(self.harness.built, [])
+
+    def test_figma_bezeichnungen_aus_einer_quelle_fuer_web_und_streamlit(self):
+        # Befund Pauline 03.12.: Web zeigt die /options-Namen, Streamlit dieselbe Python-Quelle.
+        data = self.client.get(f"{BASE}/options").json()
+        self.assertEqual(data["difficulty_presets"],
+                         {"easy": "Einsteiger", "medium": "Fortgeschritten", "hard": "Experte"})
+        self.assertEqual(data["training_modes"], {"training": "Training", "testing": "Simulation"})
+        titles = {s["scenario_id"]: s["title"] for s in data["scenarios"]}
+        self.assertEqual(titles, scenario_options(demo_only=True))  # auch alle zusätzlichen Personas
+        self.assertEqual(titles["bereavement_payout"], "Auszahlung nach Todesfall")
+        self.assertEqual(titles["suspected_fraud"], "Unklarer Todesfall im Ausland")
+        self.assertEqual(titles["benefit_identification"], "Auszahlung wartet auf Identifizierung")
+        # Die Bewertungsreferenz behält den internen Titel (Modellprompt unverändert).
+        self.assertEqual(SCENARIOS["suspected_fraud"].reference()["title"],
+                         "Verdacht auf Versicherungsbetrug (Todesfall)")
 
     def test_jede_demo_persona_startet_im_eigenen_fall(self):
         for scenario_id, surname in (
@@ -480,6 +497,38 @@ class LongConversationTests(ApiTestCase):
                 farewells.add(farewell)
         self.assertEqual(len(farewells), len(DEMO_SCENARIO_IDS))
 
+    # Gesprächslimit (Teamentscheidung 03.12.: 12 Runden statt 100 Nachrichten, siehe DECISIONS.md).
+    def test_einigung_in_der_letzten_zulaessigen_runde_geht_vor_dem_limit(self):
+        view = self.start()
+        for turn in range(1, 11):
+            view = self.turn(view, "Ich verstehe, dass Sie die Situation belastet.", request_id=f"turn-{turn}").json()
+        view = self.turn(view, "Was wurde Ihnen bisher mitgeteilt?", request_id="turn-11").json()
+        self.assertEqual((view["version"], view["status"]), (11, "active"))  # vor dem Limit
+        view = self.turn(view, "Ich kläre die Zuordnung intern. Ich rufe Sie morgen zurück.",
+                         request_id="turn-12").json()
+        self.assertEqual((view["version"], view["status"], view["end_reason"]), (12, "completed", "agreement"))
+
+    def test_fehlgeschlagene_und_wiederholte_uebertragungen_zaehlen_nicht(self):
+        view = self.start()
+        for turn in range(1, 13):
+            text = "Ich verstehe, dass Sie die Situation belastet."
+            if turn == 4:
+                # Kunden-Agent fällt zweimal aus (auch das Ausweichmodell): Runde schlägt fehl.
+                self.harness.customer_failures = 2
+                failed = self.turn(view, text, request_id="turn-4")
+                self.assertNotEqual(failed.status_code, 200, failed.text)
+                self.harness.customer_failures = 0
+            response = self.turn(view, text, request_id=f"turn-{turn}")
+            self.assertEqual(response.status_code, 200, response.text)
+            if turn == 6:
+                # Dieselbe request_id noch einmal: dieselbe Antwort, kein weiterer Zug.
+                self.assertEqual(self.turn(view, text, request_id="turn-6").json(), response.json())
+            view = response.json()
+            self.assertEqual(len(view["messages"]), 2 * turn)
+            if turn < 12:
+                self.assertEqual(view["status"], "active")
+        self.assertEqual((view["version"], view["end_reason"]), (12, "turn_limit"))
+
     def test_strong_escalation_still_has_the_personas_distinct_hangup(self):
         for scenario in DEMO_SCENARIO_IDS:
             with self.subTest(scenario=scenario):
@@ -669,7 +718,8 @@ class SpeechTests(unittest.TestCase):
             self.spoken.append((text, scenario_id))
             return self.audio
 
-        self.client = TestClient(api_v03.create_app(self.harness.build, sweep_interval=None, speaker=speaker))
+        self.app = api_v03.create_app(self.harness.build, sweep_interval=None, speaker=speaker)
+        self.client = TestClient(self.app)
 
     def opened(self):
         view = self.client.post(f"{BASE}/sessions", json=start_body()).json()
@@ -711,6 +761,39 @@ class SpeechTests(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["error"]["code"], "VOICE_UNAVAILABLE")
         self.assertTrue(response.json()["error"]["retryable"])
+
+    # Datenschutz (Befund Pauline 03.12.): Kunden-Audio nur im Arbeitsspeicher und nur so lange
+    # wie die Sitzung; Browser und Proxys dürfen es nicht zwischenspeichern.
+    def test_audio_wird_nicht_im_browser_zwischengespeichert(self):
+        view, customer, _ = self.opened()
+        response = self.client.get(self.url(view, customer["id"]))
+        self.assertEqual(response.headers["cache-control"], "no-store")
+
+    def test_erneutes_abspielen_kommt_aus_dem_sitzungsspeicher(self):
+        view, customer, _ = self.opened()
+        first = self.client.get(self.url(view, customer["id"])).content
+        second = self.client.get(self.url(view, customer["id"])).content
+        self.assertEqual(first, second)
+        self.assertEqual(len(self.spoken), 1)  # nur ein Anbieteraufruf je Nachricht
+        self.assertEqual(self.app.state.router.audio_ids(view["session_id"]), [customer["id"]])
+
+    def test_neue_uebung_verwirft_audio_und_alter_endpunkt_liefert_404(self):
+        view, customer, _ = self.opened()
+        self.client.get(self.url(view, customer["id"]))
+        self.assertEqual(self.client.delete(f"{BASE}/sessions/{view['session_id']}").status_code, 204)
+        self.assertEqual(self.app.state.router.audio_ids(view["session_id"]), [])
+        response = self.client.get(self.url(view, customer["id"]))
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["error"]["code"], "SESSION_NOT_FOUND")
+        self.assertEqual(len(self.spoken), 1)
+
+    def test_ablauf_durch_inaktivitaet_verwirft_audio(self):
+        view, customer, _ = self.opened()
+        self.client.get(self.url(view, customer["id"]))
+        self.harness.now = 1900  # länger inaktiv als die Frist
+        self.assertEqual(self.app.state.router.sweep(), 1)
+        self.assertEqual(self.app.state.router.audio_ids(view["session_id"]), [])
+        self.assertEqual(self.client.get(self.url(view, customer["id"])).status_code, 404)
 
     def test_optionen_melden_ob_die_cloud_stimme_eingerichtet_ist(self):
         for key, expected in (("", False), ("test-key", True)):

@@ -1,5 +1,22 @@
 # Entscheidungen
 
+## 03.12.2026 – Befunde Pauline: Audio, Gesprächslimit, Bezeichnungen, Nur-Audio
+**Entscheidungen (Lucas, nach Paulines Review):**
+- **Audio löschen wie angekündigt:** Kunden-MP3s der Cloud-Stimme liegen nur im Arbeitsspeicher der
+  API-Schicht, je `session_id`/`message_id`, und fallen mit der Sitzung weg (Neue Übung, Ablauf).
+  `Cache-Control: no-store`; kein Plattencache mehr, `.voice_cache` wird beim Start geleert. Der
+  Briefing-Hinweis nennt die Übermittlung der Kundentexte an ElevenLabs.
+- **Gesprächslimit: 12 Runden statt 100 Nachrichten.** Die Allianz-Unterlage nennt 100 Nachrichten
+  (≈ 50 Runden). Für die Hackathon-Demo bleiben es 12 Runden, weil eine Live-Runde 5–9 s dauert und eine
+  Übung samt Feedback in wenigen Minuten vorführbar sein muss; Ungeduld und Abschied der Personas
+  setzen ohnehin früher ein. Gezählt werden nur bestätigte Runden. Das Limit kommt über `/options`
+  (`turn_limit`) ins Briefing. **Mit dem Team bestätigen; Figma (17e, Briefing) entsprechend beschriften.**
+- **Bezeichnungen zentral:** Figma-Namen („Einsteiger/Fortgeschritten/Experte“, „Simulation“, Falltitel)
+  stehen in `scenarios_v03`; Web zeigt `/options` unverändert, Streamlit nutzt dieselbe Quelle.
+  `figmaLabels.ts` entfällt. Der interne Falltitel bleibt in der Bewertungsreferenz (Modellprompt gleich).
+- **Simulation „Nur Audio“:** Kundentext ausgeblendet, solange die Stimme funktioniert; Text-Fallback bei
+  Audiofehler oder über „Zu Text wechseln“.
+
 ## 03.12.2026 – Spaß-Fall „Karl Krümel“ (Hausrat, Keksdose)
 **Entscheidung (Lucas):** Ein zusätzlicher, humorvoller Demo-Fall mit fiktivem Keksmonster, fachlich ein normaler
 Hausrat-Einbruch mit der kritischen Regel `pruefung_und_zusagen`. Eigene Figur statt „Krümelmonster“, weil diese

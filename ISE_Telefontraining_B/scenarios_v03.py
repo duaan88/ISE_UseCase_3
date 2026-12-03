@@ -14,11 +14,20 @@ VERSION = "synthetic-0.1"
 DIFFICULTIES = {preset: Difficulty(preset, level, level, level, level, level)
                 for level, preset in enumerate(("easy", "medium", "hard"), 1)}
 
-# Anzeigenamen für alle Oberflächen (Streamlit, Web-Frontend). Die Schwierigkeit gehört
-# zum Fall, nicht zur Bewertung; deshalb liegen die Bezeichnungen hier.
-DIFFICULTY_LABELS = {"easy": "Leicht", "medium": "Mittel", "hard": "Schwer"}
+# Anzeigenamen für alle Oberflächen (Streamlit, Web-Frontend, Figma v6 W2–W4) aus einer Quelle
+# (Befund Pauline 03.12.). Die IDs bleiben stabil für API-Aufrufe und vorhandene Lernprofile.
+# Die Schwierigkeit gehört zum Fall, nicht zur Bewertung; deshalb liegen die Bezeichnungen hier.
+DIFFICULTY_LABELS = {"easy": "Einsteiger", "medium": "Fortgeschritten", "hard": "Experte"}
 # Anzeigenamen der Übungsmodi für alle Oberflächen (GET /options der HTTP-Schicht).
-TRAINING_MODE_LABELS = {"training": "Training", "testing": "Testing"}
+TRAINING_MODE_LABELS = {"training": "Training", "testing": "Simulation"}
+# Sichtbare Falltitel nach Figma, wo sie vom internen Titel abweichen. Der interne Titel
+# (`card.titel`) bleibt Teil der Bewertungsreferenz und damit unverändert im Modellprompt.
+DISPLAY_TITLES = {
+    "bereavement_payout": "Auszahlung nach Todesfall",
+    "bu_rejection": "Abgelehnte BU-Leistung",
+    "beneficiary_change": "Begünstigten ändern",
+    "suspected_fraud": "Unklarer Todesfall im Ausland",
+}
 DIMENSION_LABELS = {
     "emotional_intensity": "Emotionale Intensität",
     "technical_complexity": "Fachliche Komplexität",
@@ -740,9 +749,9 @@ DEMO_SCENARIO_IDS = (
 
 
 def scenario_options(*, demo_only: bool = False) -> dict[str, str]:
-    """Fall-IDs und Titel für die Streamlit-Auswahl."""
+    """Fall-IDs und sichtbare Titel für alle Oberflächen (Streamlit und GET /options)."""
     ids = DEMO_SCENARIO_IDS if demo_only else SCENARIOS
-    return {scenario_id: SCENARIOS[scenario_id].card.titel for scenario_id in ids}
+    return {scenario_id: DISPLAY_TITLES.get(scenario_id, SCENARIOS[scenario_id].card.titel) for scenario_id in ids}
 
 
 def critical_rule(scenario_id: str) -> str | None:

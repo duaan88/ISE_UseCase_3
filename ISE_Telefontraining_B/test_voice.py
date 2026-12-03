@@ -65,13 +65,21 @@ class SpeakTests(VoiceTestCase):
         self.configure(ELEVENLABS_VOICE_DEFAULT="standard")
         self.assertEqual(voice.voice_for("bereavement"), "standard")
 
-    def test_zweiter_aufruf_kommt_aus_dem_cache(self):
+    def test_audio_wird_nicht_auf_der_platte_gespeichert(self):
+        # Datenschutz: Zwischenspeichern übernimmt nur die API-Schicht, je Sitzung im Arbeitsspeicher.
         self.configure(ELEVENLABS_VOICE_DEFAULT="v1")
         with patch("voice.urlopen", side_effect=lambda *a, **k: io.BytesIO(b"ID3audio")) as http:
             first = voice.speak("Hallo", "payout_missing")
             second = voice.speak("Hallo", "payout_missing")
         self.assertEqual(first, second)
-        self.assertEqual(http.call_count, 1)
+        self.assertEqual(http.call_count, 2)
+        self.assertEqual(list(self.cache.iterdir()), [])
+
+    def test_alter_plattencache_wird_bereinigt(self):
+        (self.cache / "alt.mp3").write_bytes(b"ID3alt")
+        self.assertEqual(voice.purge_legacy_cache(), 1)
+        self.assertFalse(self.cache.exists())
+        self.assertEqual(voice.purge_legacy_cache(), 0)  # ohne Ordner nichts zu tun
 
     def test_nur_markierung_stuerzt_nicht_ab(self):
         self.configure(ELEVENLABS_VOICE_DEFAULT="v1")
@@ -84,13 +92,6 @@ class SpeakTests(VoiceTestCase):
         error = HTTPError("https://api.elevenlabs.io", 429, "Too Many Requests", {}, None)
         with patch("voice.urlopen", side_effect=error):
             self.assertIsNone(voice.speak("Hallo", "payout_missing"))
-
-    def test_cache_nicht_schreibbar_liefert_trotzdem_audio(self):
-        # Ein Fehler beim Zwischenspeichern darf die Stimme nicht verhindern und nie die UI erreichen.
-        self.configure(ELEVENLABS_VOICE_DEFAULT="v1")
-        with patch("voice.urlopen", return_value=io.BytesIO(b"ID3audio")), \
-                patch("pathlib.Path.write_bytes", side_effect=OSError("Platte voll")):
-            self.assertEqual(voice.speak("Hallo", "payout_missing"), b"ID3audio")
 
     def test_netzfehler_gibt_none(self):
         self.configure(ELEVENLABS_VOICE_DEFAULT="v1")

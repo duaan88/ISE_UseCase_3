@@ -112,6 +112,11 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
     onTranscript, onUtterance: (text) => void onUtterance(text),
   })
   const listening = voice.mic === 'listening'
+  // Simulation „Nur Audio“ (Figma 14, Befund Pauline 5b): Solange vorgelesen wird und die Stimme
+  // funktioniert, bleibt der Kundentext ausgeblendet. Bei einem Audiofehler oder über
+  // „Zu Text wechseln“ wird die letzte Kundenäußerung wieder sichtbar (Text-Fallback).
+  const [textChosen, setTextChosen] = useState(false)
+  const audioOnly = simulation && voice.speakOn && !voice.audioFailed && !textChosen
   const [micUsed, setMicUsed] = useState(false)
   useEffect(() => { if (voice.mic === 'listening') setMicUsed(true) }, [voice.mic])
   const { turnOff } = voice
@@ -170,7 +175,8 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
 
       {simulation ? (
         <SimulationStage persona={persona} lastCustomer={lastCustomer?.text ?? null} thinking={thinking}
-          speaking={voice.speaking} speakOn={voice.speakOn} listening={listening} active={active} />
+          speaking={voice.speaking} listening={listening} active={active}
+          audioOnly={audioOnly} audioFailed={voice.audioFailed} onShowText={() => setTextChosen(true)} />
       ) : (
         <div className="gespraech__mitte">
           <section className="buehne" style={{ background: persona?.color ?? '#e1e5ef' }} aria-label="Kunde">
@@ -419,15 +425,20 @@ function HungUpDialog({ open, persona, simulation, feedbackPossible, onFeedback,
 /**
  * Simulation (Figma 14): kein Avatar, kein Verlauf, keine Hilfen. Im Textmodus steht unter dem
  * Atem-Kreis die letzte Kundenäußerung (W3); der Kreis pulsiert, solange die Antwort entsteht.
+ * Im Audiomodus (`audioOnly`) ist der Kundentext ausgeblendet; „Zu Text wechseln“ blendet ihn ein.
  */
-function SimulationStage({ persona, lastCustomer, thinking, speaking, speakOn, listening, active }: {
-  persona: Persona | null; lastCustomer: string | null; thinking: boolean; speaking: boolean; speakOn: boolean
-  listening: boolean; active: boolean
+function SimulationStage({ persona, lastCustomer, thinking, speaking, listening, active, audioOnly,
+  audioFailed, onShowText }: {
+  persona: Persona | null; lastCustomer: string | null; thinking: boolean; speaking: boolean
+  listening: boolean; active: boolean; audioOnly: boolean; audioFailed: boolean; onShowText: () => void
 }) {
-  const customerText = lastCustomer ? `„${lastCustomer}“` : active ? GREETING_HINT : '…'
   const wer = persona?.anrede ?? 'Kunde'
-  const zustand = listening ? 'hört zu …' : speaking ? `${wer} spricht …`
-    : speakOn ? 'Nur Audio – hör aufmerksam zu' : `${wer} · nur die letzte Äußerung, keine Hilfen`
+  // Vor der ersten Kundenäußerung steht immer der Begrüßungshinweis (kein Kundentext).
+  const customerText = !lastCustomer ? (active ? GREETING_HINT : '…')
+    : audioOnly ? (speaking ? `${wer} spricht …` : `${wer} hat geantwortet`) : `„${lastCustomer}“`
+  const zustand = listening ? 'hört zu …' : audioFailed ? 'Stimme gerade nicht verfügbar – Text wird angezeigt'
+    : audioOnly ? 'Nur Audio – hör aufmerksam zu' : speaking ? `${wer} spricht …`
+    : `${wer} · nur die letzte Äußerung, keine Hilfen`
   return (
     <section className="sim-buehne" aria-label="Kunde">
       <img className={`sim-buehne__kreis${thinking || speaking ? ' sim-buehne__kreis--aktiv' : ''}`} src={atemKreis} alt=""
@@ -443,6 +454,9 @@ function SimulationStage({ persona, lastCustomer, thinking, speaking, speakOn, l
             <p className="sim-buehne__titel">{customerText}</p>
             <p className="sim-buehne__sub">{zustand}</p>
           </>
+        )}
+        {audioOnly && lastCustomer && (
+          <Button variant="text" onClick={onShowText}>Zu Text wechseln</Button>
         )}
       </div>
     </section>
