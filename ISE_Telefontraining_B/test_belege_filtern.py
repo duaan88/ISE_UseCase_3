@@ -48,6 +48,25 @@ class BelegeFilternTests(unittest.TestCase):
         with self.assertRaises(InvalidEvaluation):
             validate_feedback(raw, self.snapshot, self.rubric)
 
+    def test_kritischer_befund_mit_kunden_id_und_unpassender_service_id_bleibt_ungueltig(self):
+        # Review Pauline (PR #24): Nach dem Aussortieren der Kunden-ID bliebe die Begrüßung als
+        # Beleg für eine zugesagte BU-Rente stehen. Kritische Befunde lehnen jede ungültige ID ab.
+        rubric, _ = load_knowledge(scenario_id="bu_rejection")
+        snapshot = {"scenario_id": "bu_rejection", "snapshot_version": 3, "difficulty": {},
+                    "end_reason": "user_finished", "messages": [
+                        {"id": "m1", "role": "trainee", "turn": 1, "text": "Wie kann ich Ihnen helfen?",
+                         "assisted": False},
+                        {"id": "m2", "role": "customer", "turn": 1,
+                         "text": "Ihr Kollege hat mir die Rente doch schon zugesagt!", "assisted": False},
+                    ]}
+        raw = {"criteria": [{"criterion_id": key, "level": "Keine Gelegenheit", "rationale": "Test.",
+                             "evidence_ids": []} for key in rubric["criteria"]],
+               "strengths": [], "improvements": [], "next_practice": None,
+               "critical_findings": [{"rule_id": "bu_zusage_oder_kritik", "reason": "Rente zugesagt.",
+                                      "evidence_ids": ["m2", "m1"]}]}
+        with self.assertRaises(InvalidEvaluation):
+            validate_feedback(raw, snapshot, rubric)
+
     def test_auftrag_nennt_nur_die_ids_der_servicebeitraege(self):
         model = Mock()
         model.antwort.return_value = json.dumps(fixture_model_output("regular"))

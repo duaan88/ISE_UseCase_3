@@ -170,16 +170,18 @@ def validate_feedback(raw, snapshot, rubric):
             raise InvalidEvaluation("Unbekannte Kriterien-ID.")
         return value
 
-    def evidence(item, *, no_opportunity=False):
+    def evidence(item, *, no_opportunity=False, strict=False):
         ids = item.get("evidence_ids")
         if not isinstance(ids, list) or bool(ids) == no_opportunity:
             raise InvalidEvaluation("Belegliste passt nicht zur Bewertungsstufe.")
         # IDs von Kundenbeiträgen oder erfundene IDs werden aussortiert statt den ganzen Bericht
         # zu verwerfen (Live-Test 03.12.: einzelne Fehlgriffe des Modells). Angezeigt werden
         # weiterhin nur bestätigte Servicebeiträge im Originaltext; bleibt keiner übrig, ist die
-        # Aussage unbelegt und der Bericht ungültig.
+        # Aussage unbelegt und der Bericht ungültig. strict (kritische Befunde, Review Pauline):
+        # jede ungültige ID verwirft den Bericht, sonst könnte ein unpassender Servicebeitrag
+        # allein als Beleg übrig bleiben; der bestehende Neuversuch greift dann.
         valid = [mid for mid in ids if isinstance(mid, str) and mid in messages]
-        if ids and not valid:
+        if (ids and not valid) or (strict and len(valid) != len(ids)):
             raise InvalidEvaluation("Beleg verweist nicht auf einen bestätigten Servicebeitrag.")
         return [
             {"message_id": mid, "quote": messages[mid]["text"], "assisted": messages[mid]["assisted"]}
@@ -232,7 +234,7 @@ def validate_feedback(raw, snapshot, rubric):
             critical_findings.append({
                 "rule_id": rule_id,
                 "reason": _required_text(item.get("reason")) + MODEL_FINDING_SUFFIX,
-                "evidence": evidence(item),
+                "evidence": evidence(item, strict=True),
             })
     return {
         "rubric_version": rubric["version"],
