@@ -68,7 +68,8 @@ class CoreIntegrationTests(unittest.TestCase):
                     "benefit_identification": "bernd-identifizierung-0.1",
                     "benefit_inheritance": "daniel-erbnachweis-0.1",
                     "bu_rejection_assessment": "brandt-gutachten-0.1",
-                    "bu_rejection_intermediary": "vogt-vermittler-0.1"}
+                    "bu_rejection_intermediary": "vogt-vermittler-0.1",
+                    "household_cookie_jar": "kruemel-hausrat-0.1"}
         for scenario, provider in product(DEMO_SCENARIO_IDS, (Blablador, Groq)):
             with self.subTest(scenario=scenario, provider=provider.provider_name):
                 turns = TURNS[scenario]

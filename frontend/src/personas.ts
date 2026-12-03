@@ -45,6 +45,9 @@ export const PERSONAS: Record<string, Persona> = {
     topic: 'Lebensversicherung mit BU-Zusatz · Gutachten', product: 'Lebensversicherung mit BU-Zusatz' },
   bu_rejection_intermediary: { name: 'Martin Vogt', anrede: 'Herr Vogt', rolle: 'Kunde', color: '#dde9e8',
     topic: 'Lebensversicherung mit BU-Zusatz · Vermittler-Einwand', product: 'Lebensversicherung mit BU-Zusatz' },
+  // Spaß-Fall (fiktives Keksmonster, 03.12.): ohne Bild, die Karte zeigt die Initialen „KK“.
+  household_cookie_jar: { name: 'Karl Krümel', anrede: 'Herr Krümel', rolle: 'Kunde', color: '#dbe6f7',
+    topic: 'Hausratversicherung · Einbruch', product: 'Hausratversicherung' },
 }
 
 export function personaInitials(persona: Persona): string {

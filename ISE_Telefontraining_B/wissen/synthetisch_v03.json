@@ -175,6 +175,15 @@
         "clarification": "Ablehnungsgrund und die Darstellung des Kunden zum Vermittler getrennt und wertfrei erfassen. Aus der Schilderung keine verbindliche Rechtsbewertung ableiten.",
         "next_step": "Die Aussage dokumentieren und zur Prüfung weiterleiten. Widerspruch und Ombudsmann nennen, ohne Leistung oder Rechtsfolge zu garantieren."
       }
+    },
+    "household_cookie_jar": {
+      "version": "kruemel-hausrat-0.1",
+      "source": "Fiktiver Spaß-Fall des Teams (Lucas), 03.12.2026. Synthetisch und vorläufig.",
+      "criteria": {
+        "empathy": "Den Kummer über die Keksdose ernst nehmen, ohne sich über die Figur lustig zu machen.",
+        "clarification": "Gezielt nach dem Hergang fragen (wie der Einbrecher hereinkam, Aufbruchspuren) und erklären, dass die Schadenabteilung prüft, ob ein versicherter Einbruchdiebstahl vorliegt.",
+        "next_step": "Schaden aufnehmen, Polizeianzeige und eine Liste der gestohlenen Sachen anfordern und eine Rückmeldezeit zum Stand nennen. Keinen Ersatz und keinen Betrag zusagen."
+      }
     }
   },
   "scenarios": [

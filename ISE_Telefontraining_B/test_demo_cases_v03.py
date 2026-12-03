@@ -305,7 +305,8 @@ class RichterEngelTests(unittest.TestCase):
                           "beneficiary_unmarried_partner", "beneficiary_children",
                           "benefit_business_partner", "benefit_bereavement_review",
                           "benefit_identification", "benefit_inheritance",
-                          "bu_rejection_assessment", "bu_rejection_intermediary"))
+                          "bu_rejection_assessment", "bu_rejection_intermediary",
+                          "household_cookie_jar"))
         self.assertEqual(critical_rule("bu_rejection"), "bu_zusage_oder_kritik")
         self.assertEqual(critical_rule("suspected_fraud"), "zusage_oder_verdacht")
 

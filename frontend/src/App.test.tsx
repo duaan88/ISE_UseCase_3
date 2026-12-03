@@ -24,6 +24,7 @@ const PERSONAS = [
   ['benefit_inheritance', 'Erbnachweis und veraltete Anschrift klären', 'Daniel Hoffmann'],
   ['bu_rejection_assessment', 'BU-Ablehnung nach Gutachten besprechen', 'Julia Brandt'],
   ['bu_rejection_intermediary', 'BU-Ablehnung mit Einwand zum Vermittler klären', 'Martin Vogt'],
+  ['household_cookie_jar', 'Keksdose nach Einbruch gestohlen', 'Karl Krümel'],
 ] as const
 
 const OPTIONS = {
