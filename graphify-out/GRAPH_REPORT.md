@@ -1,17 +1,17 @@
 # Graph Report - ISE_UseCase_3  (2026-12-03)
 
 ## Corpus Check
-- 165 files · ~156,262 words
+- 166 files · ~157,198 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 4, .bat 1)
 
 ## Summary
-- 1820 nodes · 3681 edges · 111 communities (99 shown, 12 thin omitted)
-- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 342 edges (avg confidence: 0.91)
+- 1832 nodes · 3718 edges · 107 communities (94 shown, 13 thin omitted)
+- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 344 edges (avg confidence: 0.91)
 - Token cost: 758,953 input · 7,000 output
 
 ## Graph Freshness
-- Built from commit: `87524218`
+- Built from commit: `145fb39f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -33,7 +33,7 @@
 - Generative artificial intelligence (Electronic Markets Fundamentals, Banh & Strobel 2023)
 - Halluzination & Prompting
 - Ergaenzende Erklaerungen zur Morphologischen Box
-- naechste_runde
+- Modellfehler
 - BISE-Forschungsagenda nach Departments (Table 2)
 - Morphologische Box: Orchestrierungsspektrum GenAI-basierter Multi-Agentensysteme
 - Soziotechnische GenAI-Sicht
@@ -55,7 +55,7 @@
 - AGENTS.md – ISE Use Case 3 · Trainingssystem für herausfordernde Telefonate
 - CLAUDE.md – ISE Use Case 3 · Trainingssystem für herausfordernde Telefonate
 - streamlit_app.py
-- .from_environment
+- SelectScreen.tsx
 - PROGRESS.md
 - Datenvertrag v0.3 (contract_v03.py)
 - Kunden-Agent (customer_v03.py)
@@ -63,11 +63,11 @@
 - button
 - Masterprompt ISE Use Case 3
 - speak
-- llm_client.py
+- VoiceError
 - evaluate_turn
 - Case-Vorschlag 3: Trainingssystem für herausfordernde Telefonate
 - Ablauf der Lehrveranstaltung
-- training.py
+- naechste_runde
 - evaluation_v03.py (Bewertung Person B)
 - GenAI-basiertes Multiagentensystem (MAS)
 - Hybride Intelligenz
@@ -79,78 +79,74 @@
 - BriefingScreen.tsx
 - test_kritische_modellbefunde.py
 - Entwurf: Sprachmodus mit ausdrucksstarker Cloud-Stimme
-- app.py
+- vitest
 - .start
 - HTTP-Schicht v0.3 (`api_v03.py`)
 - PHASE_B_PERSON_A.md
-- Modellfehler
+- llm_client.py
 - Abgleich Figma-Design ↔ Programm (Web-Frontend)
 - speech.ts
-- types.ts
+- transcribe
 - .reply
 - coach_v03.py
 - Arbeitsstand
 - test_coach_v03.py
-- starte
+- start_body
 - MUST-Abnahme · Anonymer Textdialog v0.3
-- feedback
+- useLearningProfile.ts
 - useTraining.ts
 - FeedbackScreen.tsx
 - Entscheidungsliste: Widersprüche Figma ↔ Programm
 - FixtureOrchestrator
 - SessionScreen.tsx
 - App.tsx
-- test_training.py
+- scripts
 - Harness
 - compilerOptions
 - compilerOptions
 - voice.py
 - Übergabeprotokoll – 02.12.2026, Hackathon Tag 1 (Lucas, Person A)
 - .run_coach
-- core_factory.py
+- blablador_model
 - Übergabe 03.12.2026 – Live-Test mit Modell-Key (Lucas, Person A)
 - orchestrator_v03.py
 - TextFlowTests
-- test_modulgrenzen.py
-- useLearningProfile.ts
+- Architektur v0.3 – Trainingssystem für herausfordernde Telefonate
+- BrowserRecognition
 - SessionRouter
-- uiScale.ts
+- scenario_options
 - api_v03.py
 - App.test.tsx
-- Entwurf (kurz): Ausweichmodell für Blablador
-- OverallFeedbackTests
+- dependencies
+- summarize_feedback
 - .oxlintrc.json
-- VoiceError
-- .antwort
+- fixture_audio
 - frontend/README.md
 - tsconfig.json
-- scripts
-- BrowserRecognition
-- dependencies
 
 ## God Nodes (most connected - your core abstractions)
 1. `naechste_runde()` - 46 edges
 2. `starte()` - 46 edges
 3. `Orchestrator` - 44 edges
-4. `Modellfehler` - 41 edges
-5. `Arbeitsstand` - 40 edges
-6. `ExampleCustomerModel` - 35 edges
-7. `SessionError` - 33 edges
-8. `load_knowledge()` - 32 edges
-9. `Uebungsmodell` - 30 edges
+4. `Arbeitsstand` - 42 edges
+5. `Modellfehler` - 41 edges
+6. `load_knowledge()` - 35 edges
+7. `ExampleCustomerModel` - 35 edges
+8. `SessionError` - 33 edges
+9. `validate_feedback()` - 30 edges
 10. `CustomerAgent` - 30 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Tests (ohne Netz)` --references--> `InvalidEvaluation`  [INFERRED]
+  docs/superpowers/specs/2026-12-02-richter-engel-design.md → ISE_Telefontraining_B/evaluation_v03.py
+- `Ablauf der Feedback-Abfrage (`request_feedback`)` --references--> `validate_feedback()`  [INFERRED]
+  docs/ARCHITEKTUR.md → ISE_Telefontraining_B/evaluation_v03.py
+- `02.12.2026 – Coach-Agent im Feedback-Ablauf, Vertrag additiv um `coaching` erweitert` --references--> `criterion_id()`  [INFERRED]
+  docs/DECISIONS.md → ISE_Telefontraining_B/evaluation_v03.py
 - `02.12.2026 spät – Lucas (A): Web-Frontend `frontend/` (React + Vite + TS) nach Figma v6` --references--> `useTraining()`  [INFERRED]
   docs/PROGRESS.md → frontend/src/state/useTraining.ts
 - `02.12.2026 – Lucas (A): Szenarien Thomas Richter und Markus Engel` --references--> `RichterEngelTests`  [INFERRED]
   docs/PROGRESS.md → ISE_Telefontraining_B/test_demo_cases_v03.py
-- `Fehler` --references--> `SessionError`  [INFERRED]
-  docs/API.md → ISE_Telefontraining_B/contract_v03.py
-- `Ablauf einer Dialogrunde (`submit_turn`)` --references--> `SessionError`  [INFERRED]
-  docs/ARCHITEKTUR.md → ISE_Telefontraining_B/contract_v03.py
-- `Task 2: Rubriken und Modell-geprüfte kritische Befunde` --references--> `InvalidEvaluation`  [INFERRED]
-  docs/superpowers/plans/2026-12-02-richter-engel.md → ISE_Telefontraining_B/evaluation_v03.py
 
 ## Import Cycles
 - None detected.
@@ -177,7 +173,7 @@
 - **Schichtensicht auf GenAI-Systeme (Model/System/Application bzw. Model/Connection/Application)** — docs_lecture_bise_catchword_genai_model_level, docs_lecture_bise_catchword_genai_system_level, docs_lecture_bise_catchword_genai_application_level, docs_lecture_em_catchword_genai_model_layer, docs_lecture_em_catchword_genai_connection_layer, docs_lecture_em_catchword_genai_application_layer [INFERRED 0.85]
 - **Limitationen/Herausforderungen von GenAI über beide Papers** — docs_lecture_bise_catchword_genai_incorrect_outputs, docs_lecture_bise_catchword_genai_bias_fairness, docs_lecture_bise_catchword_genai_copyright, docs_lecture_bise_catchword_genai_environmental, docs_lecture_em_catchword_genai_hallucinations, docs_lecture_em_catchword_genai_bias, docs_lecture_em_catchword_genai_transparency, docs_lecture_em_catchword_genai_misuse, docs_lecture_em_catchword_genai_societal_impact [INFERRED 0.85]
 
-## Communities (111 total, 12 thin omitted)
+## Communities (107 total, 13 thin omitted)
 
 ### Community 0 - "Deterministischer Python-Orchestrator (orchestrator_v03.py)"
 Cohesion: 0.18
@@ -247,9 +243,9 @@ Nodes (4): Domänenspezifische Anpassung & Zuverlässigkeit (Decision Analytics)
 Cohesion: 0.14
 Nodes (14): Ergaenzende Erklaerungen zur Morphologischen Box, Delegation mechanisms (per agent group), Interaction structure (Exclusive), Interaction structure: Centralized, Interaction structure: Deterministic, Interaction structure: Emergent, Responsibility distribution (Exclusive), Responsibility distribution: Centralized (+6 more)
 
-### Community 17 - "naechste_runde"
+### Community 17 - "Modellfehler"
 Cohesion: 0.15
-Nodes (8): CoachUndEntwurfTest, kritische_regie(), NachgebildetesModell, regie_antwort(), RundenUndModellgrenzenTest, TelefontrainingTest, feedback_moeglich(), naechste_runde()
+Nodes (10): Ausweichmodell Implementation Plan, Global Constraints, Review Focus, Task 1: Ausweichmodell in `llm_client.py`, Tests (ohne Netz), FallbackModel, Modellausgabefehler, Modellfehler (+2 more)
 
 ### Community 18 - "BISE-Forschungsagenda nach Departments (Table 2)"
 Cohesion: 0.18
@@ -273,7 +269,7 @@ Nodes (11): Execution constraints (Exclusive), Execution constraints: None, Exec
 
 ### Community 23 - "Orchestrator"
 Cohesion: 0.14
-Nodes (8): CompletedSessionSnapshot, SessionError, CustomerAgent, demo(), _check_id(), Orchestrator, _request_conflict(), _Session
+Nodes (7): CompletedSessionSnapshot, SessionError, demo(), _check_id(), Orchestrator, _request_conflict(), _Session
 
 ### Community 24 - "Participating agents (Partly exclusive)"
 Cohesion: 0.17
@@ -312,12 +308,12 @@ Cohesion: 0.11
 Nodes (25): devDependencies, jsdom@^31.0.1, oxlint@^1.94.0, @testing-library/react@^16.3.3, @testing-library/user-event@^14.6.14, @types/node@^26.6.6, @types/react@^19.3.0, @types/react-dom@^19.3.0 (+17 more)
 
 ### Community 34 - "json"
-Cohesion: 0.14
-Nodes (9): evaluate(), load_knowledge(), fixture_model_output(), FixtureModel, load_fixture(), _observation(), _suggestion(), run() (+1 more)
+Cohesion: 0.11
+Nodes (10): evaluate(), load_knowledge(), fixture_model_output(), FixtureModel, load_fixture(), _observation(), _suggestion(), run() (+2 more)
 
 ### Community 35 - "validate_feedback"
-Cohesion: 0.11
-Nodes (18): Abhängigkeiten (Importe), Ablauf der Feedback-Abfrage (`request_feedback`), Ablauf einer Dialogrunde (`submit_turn`), Architektur v0.3 – Trainingssystem für herausfordernde Telefonate, Überblick, Ansätze, Entwurf, Entwurf: Coach-Agent im Feedback-Ablauf (+10 more)
+Cohesion: 0.13
+Nodes (14): Global Constraints, Review Focus, Szenarien Richter und Engel Implementation Plan, Task 1: Fallkarten, Dynamik und Demo-Beiträge, Task 2: Rubriken und Modell-geprüfte kritische Befunde, Entwurf, Kritische Befunde durch den Bewertungs-Agenten (Ansatz B), _entries() (+6 more)
 
 ### Community 36 - "AGENTS.md – ISE Use Case 3 · Trainingssystem für herausfordernde Telefonate"
 Cohesion: 0.13
@@ -328,12 +324,12 @@ Cohesion: 0.13
 Nodes (14): Architektur (Stand: Vertrag v0.3), CLAUDE.md – ISE Use Case 3 · Trainingssystem für herausfordernde Telefonate, Code & Befehle, Coding Guidelines, Fachliche Leitplanken, Figma & Web-Frontend, graphify, Kontext (+6 more)
 
 ### Community 38 - "streamlit_app.py"
-Cohesion: 0.16
-Nodes (12): 02.12.2026 – Lucas (A): Sprachmodus (PR #6), Übergabe, act(), evidence_rows(), main(), model_api_key(), render_feedback(), render_session(), report_error() (+4 more)
+Cohesion: 0.17
+Nodes (15): 3. Stand Code und Git, 7. Entscheidungen von Claude (bitte bei Gelegenheit prüfen), 02.12.2026 – Lucas (A): Sprachmodus (PR #6), Übergabe, act(), apply_recording(), evidence_rows(), main(), model_api_key() (+7 more)
 
-### Community 39 - ".from_environment"
-Cohesion: 0.38
-Nodes (3): 02.12.2026 – Lucas (A): Live-Test Blablador und Ausweichmodell, Entwurf, FromEnvironmentTests
+### Community 39 - "SelectScreen.tsx"
+Cohesion: 0.21
+Nodes (5): Persona, personaFor(), PERSONAS, DifficultySelect(), SelectScreen()
 
 ### Community 40 - "PROGRESS.md"
 Cohesion: 0.31
@@ -360,16 +356,16 @@ Cohesion: 0.22
 Nodes (9): Figma-Prototyp (separate Abgabe), Kursunterlagen (Kick-off, Coding-Workshop, Techstack, Morphologische Box), ISE_Use_Case_3_Anforderungen.txt (25.11.2026), CAN-Ausbau (Gesamtfeedback, Dashboard, Echtzeit-Sprache), Masterprompt ISE Use Case 3, Soll-Ist-Abgleich, Übergabeprotokoll ISE Use Case 3 (30.11.2026), Kick-off-Vorgaben (Folien 19–21, 25, 31; TRL 3, Bewertung 75/15/10) (+1 more)
 
 ### Community 46 - "speak"
-Cohesion: 0.19
-Nodes (5): SpeakTests, TranscribeTests, VoiceTestCase, speak(), transcribe()
+Cohesion: 0.28
+Nodes (3): SpeakTests, VoiceTestCase, speak()
 
-### Community 47 - "llm_client.py"
-Cohesion: 0.09
-Nodes (6): Groq, model_from_environment(), OpenAIChat, selected_provider(), ModellanbieterTests, FixturesTests
+### Community 47 - "VoiceError"
+Cohesion: 0.20
+Nodes (9): 1. Markierungen im Kundentext (`customer_v03.py`, A), 2. Sprachschicht `voice.py` (neu, Rand der Architektur), 3. Kern-Zusammenbau, 4. Streamlit (`streamlit_app.py`, B), 5. Abgabe und Testbarkeit, 6. Tests (ohne Credits), Datenfluss einer Runde mit Sprache, Entwurf (+1 more)
 
 ### Community 48 - "evaluate_turn"
-Cohesion: 0.09
-Nodes (14): Morphologische Box (v0.3), Global Constraints, Review Focus, Szenarien Richter und Engel Implementation Plan, Task 1: Fallkarten, Dynamik und Demo-Beiträge, Task 2: Rubriken und Modell-geprüfte kritische Befunde, Fall, Conversation (+6 more)
+Cohesion: 0.12
+Nodes (7): Morphologische Box (v0.3), critical_rule(), evaluate_turn(), start_context(), visible_case(), DemoCasesTests, RichterEngelTests
 
 ### Community 49 - "Case-Vorschlag 3: Trainingssystem für herausfordernde Telefonate"
 Cohesion: 0.29
@@ -379,9 +375,9 @@ Nodes (8): Allianz Leben (Praxispartner), Case-Vorschlag 1: Social-Media-Monitor
 Cohesion: 0.29
 Nodes (6): Ablauf der Lehrveranstaltung, Figma, Frontend-Prototyp (Figma, UX/Mehrwert), Hackathon 02.-04.12.2026, Workshop Coding (MAS-Programmierung) 20.11.2026, Workshop UI/UX Design (Figma) 13.11.2026
 
-### Community 51 - "training.py"
-Cohesion: 0.24
-Nodes (13): Modell, auszahlungszusage(), _bestaetige_runde(), _coach(), _fragen(), Gespraech, hinweis_anfordern(), _json_antwort() (+5 more)
+### Community 51 - "naechste_runde"
+Cohesion: 0.05
+Nodes (50): aktion(), Aktion, _ansicht(), neues_training(), optionen(), Sitzung, Startdaten, startseite() (+42 more)
 
 ### Community 52 - "evaluation_v03.py (Bewertung Person B)"
 Cohesion: 0.20
@@ -396,8 +392,8 @@ Cohesion: 0.67
 Nodes (3): Case-Mitteilung bis 31.10.2026, Dominik Fetzer (Koordination), Workshop Innovationsmethoden 06.11.2026
 
 ### Community 57 - "create_app"
-Cohesion: 0.10
-Nodes (12): _allowed_origins(), create_app(), internal_error(), lifespan(), overall_feedback(), request_feedback(), session_error(), validation_error() (+4 more)
+Cohesion: 0.16
+Nodes (7): create_app(), internal_error(), lifespan(), request_feedback(), session_error(), validation_error(), _error()
 
 ### Community 58 - "Entscheidungen"
 Cohesion: 0.10
@@ -408,8 +404,8 @@ Cohesion: 0.35
 Nodes (4): example_evaluation(), FeedbackLifecycleTests, evaluator(), evaluator()
 
 ### Community 60 - "BriefingScreen.tsx"
-Cohesion: 0.07
-Nodes (9): Persona, personaFor(), PERSONAS, MODUS_ICON, MODUS_TEXT, SCHRITTE, DifficultySelect(), SelectScreen() (+1 more)
+Cohesion: 0.09
+Nodes (4): MODUS_ICON, MODUS_TEXT, SCHRITTE, Training
 
 ### Community 61 - "test_kritische_modellbefunde.py"
 Cohesion: 0.19
@@ -419,13 +415,13 @@ Nodes (5): EvaluationPromptTests, ModelFindingValidationTests, raw_report(), Rub
 Cohesion: 0.18
 Nodes (10): Absicht und Warum, Ansätze (betrachtet), Anti-Ziele (wäre ein Fehlschlag, auch wenn es technisch läuft), Entwurf: Sprachmodus mit ausdrucksstarker Cloud-Stimme, Nicht-Ziele, Offen für den Umsetzenden (Calls von Claude, korrigierbar), Rahmenbedingungen, Risiken (+2 more)
 
-### Community 63 - "app.py"
-Cohesion: 0.16
-Nodes (9): aktion(), Aktion, _ansicht(), neues_training(), optionen(), Sitzung, Startdaten, startseite() (+1 more)
+### Community 63 - "vitest"
+Cohesion: 0.28
+Nodes (7): vitest@^5.1.2, DESIGN_HEIGHT, DESIGN_WIDTH, installUiScale(), apply(), uiScaleFor(), vitest
 
 ### Community 64 - ".start"
-Cohesion: 0.17
-Nodes (6): ApiTestCase, ErrorTests, FlowTests, OptionsTests, RetryTests, RoutingCleanupTests
+Cohesion: 0.14
+Nodes (7): ApiTestCase, ErrorTests, FlowTests, OptionsTests, OverallFeedbackTests, RetryTests, RoutingCleanupTests
 
 ### Community 65 - "HTTP-Schicht v0.3 (`api_v03.py`)"
 Cohesion: 0.14
@@ -435,77 +431,69 @@ Nodes (14): Endpunkte, Fehler, Folgeaufrufe, Geplant, noch nicht Teil von v0.3, 
 Cohesion: 0.25
 Nodes (7): Übergabeprotokoll Chat A (29.11.2026), Sitzungsablauf 30 min (idle_seconds, cleanup_expired), Übergabeprotokoll Chat B (29.11.2026), ISE Telefontraining – Phase B, Person A, Umfang des ersten gemeinsamen Meilensteins, Umsetzung und Prüfschritte, Übergabe an Person B
 
-### Community 67 - "Modellfehler"
-Cohesion: 0.10
-Nodes (16): Ausweichmodell Implementation Plan, Global Constraints, Review Focus, Task 1: Ausweichmodell in `llm_client.py`, Tests (ohne Netz), Blablador, blablador_model(), FallbackModel (+8 more)
+### Community 67 - "llm_client.py"
+Cohesion: 0.08
+Nodes (9): build_core_from_environment(), build_provider_core(), Blablador, model_from_environment(), OpenAIChat, selected_provider(), BlabladorModelTests, LlmClientTestCase (+1 more)
 
 ### Community 68 - "Abgleich Figma-Design ↔ Programm (Web-Frontend)"
 Cohesion: 0.14
 Nodes (14): 1. Figma-Übersicht (nur Struktur, keine ganze Datei abgerufen), 2. Funktionsliste des Programms, 3. Abgleich, 4. Widersprüche – bitte entscheiden (nicht still entschieden), 5. Hinweise für das Figma-Team (fehlende Zustände), 6. Umsetzungsplan (Vorschlag, erst nach Entscheidung), Abgleich Figma-Design ↔ Programm (Web-Frontend), Aktionen (Orchestrator-Aufrufe) (+6 more)
 
 ### Community 69 - "speech.ts"
-Cohesion: 0.14
-Nodes (16): FEMALE, MALE, MARKER_EFFECT, pickVoice(), RecognitionCtor, recognitionCtor(), RecognitionResultEvent, Rolle (+8 more)
+Cohesion: 0.12
+Nodes (18): Message, FEMALE, MALE, MARKER_EFFECT, pickVoice(), RecognitionCtor, recognitionCtor(), RecognitionResultEvent (+10 more)
 
-### Community 70 - "types.ts"
-Cohesion: 0.11
-Nodes (19): API_BASE, Fetch, StartInput, TIMEOUT_MS, Coaching, CriticalFinding, Difficulty, Evidence (+11 more)
+### Community 70 - "transcribe"
+Cohesion: 0.31
+Nodes (3): TranscribeTests, _form_field(), transcribe()
 
 ### Community 71 - ".reply"
-Cohesion: 0.11
-Nodes (6): Task 1: Tonlage-Markierungen im Kunden-Agenten, clean_markers(), _invalid_output(), MarkerTests, RecordingCustomer, TransferRequestCustomer
+Cohesion: 0.10
+Nodes (9): Task 1: Tonlage-Markierungen im Kunden-Agenten, clean_markers(), ExampleCustomerModel, HarnessModel, CoreFactoryTests, answer(), MarkerTests, RecordingCustomer (+1 more)
 
 ### Community 72 - "coach_v03.py"
-Cohesion: 0.16
-Nodes (9): Entwurf, Gemeinsame Erweiterung (`scenarios_v03.py`), Markus Engel – `suspected_fraud` (Kunde), Thomas Richter – `bu_rejection` (Kunde), coach(), _strip_fence(), recommends_payout_deadline(), zusage_beleg() (+1 more)
+Cohesion: 0.09
+Nodes (13): 01.12.2026 – Lucas (A): Architekturreview und Aufräumen, Teil 1, Entwurf, Gemeinsame Erweiterung (`scenarios_v03.py`), Markus Engel – `suspected_fraud` (Kunde), Thomas Richter – `bu_rejection` (Kunde), coach(), _strip_fence(), recommends_payout_deadline() (+5 more)
 
 ### Community 73 - "Arbeitsstand"
 Cohesion: 0.04
-Nodes (43): 01.12.2026 – Person B: MUST-Abnahme mit Testadaptern, 01.12.2026 – PR #4: Zwei Klarstellungen zum API-Entwurf, 02.12.2026 abends – Gesamtstand und nächste Schritte (Lucas, A), 02.12.2026 abends – Lucas (A): HTTP-Schicht `api_v03.py` für das Web-Frontend, 02.12.2026 – Aktionen in Streamlit vereinfacht, 02.12.2026 – Anfragekennung für den Modellclient, 02.12.2026 – API-Key und Antwortfeld in Streamlit, 02.12.2026 – Fallgrundlage für Demo und MUST-Abnahme (+35 more)
+Nodes (45): 01.12.2026 – Person B: MUST-Abnahme mit Testadaptern, 01.12.2026 – PR #4: Zwei Klarstellungen zum API-Entwurf, 02.12.2026 abends – Gesamtstand und nächste Schritte (Lucas, A), 02.12.2026 abends – Lucas (A): HTTP-Schicht `api_v03.py` für das Web-Frontend, 02.12.2026 – Aktionen in Streamlit vereinfacht, 02.12.2026 – Anfragekennung für den Modellclient, 02.12.2026 – API-Key und Antwortfeld in Streamlit, 02.12.2026 – Fallgrundlage für Demo und MUST-Abnahme (+37 more)
 
 ### Community 74 - "test_coach_v03.py"
-Cohesion: 0.15
-Nodes (11): Antwort `SessionView`, 02.12.2026 – Lucas (A): Coach-Agent, evaluate_and_coach(), select_focus(), Coaching, Feedback, ContractTests, FocusTests (+3 more)
-
-### Community 75 - "starte"
-Cohesion: 0.21
-Nodes (3): StartUndFallkartenTest, starte(), Uebungsmodell
+Cohesion: 0.10
+Nodes (18): Antwort `SessionView`, Überblick, 02.12.2026 – Lucas (A): Coach-Agent, Ansätze, Entwurf: Coach-Agent im Feedback-Ablauf, Grenzen, Tests (ohne Netz), Warum (+10 more)
 
 ### Community 76 - "MUST-Abnahme · Anonymer Textdialog v0.3"
 Cohesion: 0.14
 Nodes (14): Ergebnisprotokoll, Fälle für die Abnahme, Groq-Live-Test unter Windows, Kontrollfälle für die Live-Bewertung, Kritische Modellbefunde bei Richter und Engel, Live-Abnahme auf dem aktuellen main, MUST-Abnahme · Anonymer Textdialog v0.3, Nachtest auf dem zusammengeführten Stand (+6 more)
 
-### Community 77 - "feedback"
-Cohesion: 0.20
-Nodes (4): demo(), BewertungsVertragTest, beende(), feedback()
+### Community 77 - "useLearningProfile.ts"
+Cohesion: 0.38
+Nodes (5): LEARNING_PROFILE_KEY, LEVELS, readProfile(), useLearningProfile(), enable()
 
 ### Community 78 - "useTraining.ts"
-Cohesion: 0.12
-Nodes (18): ApiClient, ApiError, ErrorCode, Options, SessionView, DIFFICULTIES, SCENARIOS, withFigmaLabels() (+10 more)
+Cohesion: 0.10
+Nodes (24): API_BASE, ApiClient, ApiError, Fetch, StartInput, TIMEOUT_MS, ErrorCode, Options (+16 more)
 
 ### Community 79 - "FeedbackScreen.tsx"
-Cohesion: 0.10
-Nodes (9): Level, Accordion(), CriterionRow(), CriticalSection(), EvidenceList(), FeedbackScreen(), FindingItem(), LEVEL_STYLE (+1 more)
+Cohesion: 0.07
+Nodes (22): Coaching, CriticalFinding, Difficulty, EndReason, Evidence, Feedback, FeedbackStatus, Finding (+14 more)
 
 ### Community 80 - "Entscheidungsliste: Widersprüche Figma ↔ Programm"
 Cohesion: 0.13
 Nodes (15): Entscheidungsliste: Widersprüche Figma ↔ Programm, W10 – Modellzugang im Web-Frontend, W11 – Persönliche Anrede, W12 – Anzahl der Formulierungshilfen, W13 – Datenschutz-Hinweis in der Auswertung, W14 – Ergebniszeile in der Auswertung („Teilweise gelöst“, Dauer, Leitfaden 5 von 6, Checkliste), W1 – Gültige Figma-Seite, W2 – Bezeichnung der Schwierigkeit (+7 more)
 
 ### Community 82 - "SessionScreen.tsx"
-Cohesion: 0.10
-Nodes (20): EndReason, Button(), Dialog(), END_REASON_TEXT, formatDuration(), ClosingCard(), Conversation(), onKey() (+12 more)
+Cohesion: 0.11
+Nodes (19): Button(), Dialog(), formatDuration(), ClosingCard(), Conversation(), onKey(), send(), EndDialog() (+11 more)
 
 ### Community 83 - "App.tsx"
-Cohesion: 0.15
-Nodes (13): App(), Background(), ButtonProps, ButtonVariant, Chip(), NavRail(), Panel(), BriefingScreen() (+5 more)
+Cohesion: 0.14
+Nodes (13): OverallFeedback, RatedExercise, App(), Background(), ButtonProps, ButtonVariant, Chip(), NavRail() (+5 more)
 
-### Community 84 - "test_training.py"
-Cohesion: 0.21
-Nodes (11): 3 · Coach und Entwurf, ansicht(), beispiele(), neu_formulieren(), weiter(), Ansicht und Aktionen, Geprüfte Zustandsbeispiele, Modell- und Audiovertrag (+3 more)
-
-### Community 85 - "Harness"
-Cohesion: 0.20
-Nodes (3): Harness, evaluate(), HarnessModel
+### Community 84 - "scripts"
+Cohesion: 0.33
+Nodes (6): scripts, build, dev, lint, preview, test
 
 ### Community 86 - "compilerOptions"
 Cohesion: 0.10
@@ -516,64 +504,52 @@ Cohesion: 0.12
 Nodes (16): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib, module, moduleDetection, noEmit, noFallthroughCasesInSwitch (+8 more)
 
 ### Community 88 - "voice.py"
-Cohesion: 0.13
-Nodes (8): 3. Stand Code und Git, FixtureAudioTests, fixture_audio(), _form_field(), _key(), to_audio_tags(), voice_available(), voice_for()
+Cohesion: 0.18
+Nodes (5): Task 2: Sprachschicht `voice.py`, _key(), to_audio_tags(), voice_available(), voice_for()
 
 ### Community 89 - "Übergabeprotokoll – 02.12.2026, Hackathon Tag 1 (Lucas, Person A)"
-Cohesion: 0.18
-Nodes (9): 1. Rahmen, 2. Entscheidungen heute (Details in `docs/DECISIONS.md` bzw. Entwurf), 4. Nächste Schritte (Priorität), 5. Offene Fragen, 6. Arbeitsweise im neuen Chat, 7. Entscheidungen von Claude (bitte bei Gelegenheit prüfen), 8. Start-Prompt für den neuen Chat, Übergabeprotokoll – 02.12.2026, Hackathon Tag 1 (Lucas, Person A) (+1 more)
+Cohesion: 0.25
+Nodes (7): 1. Rahmen, 2. Entscheidungen heute (Details in `docs/DECISIONS.md` bzw. Entwurf), 4. Nächste Schritte (Priorität), 5. Offene Fragen, 6. Arbeitsweise im neuen Chat, 8. Start-Prompt für den neuen Chat, Übergabeprotokoll – 02.12.2026, Hackathon Tag 1 (Lucas, Person A)
 
-### Community 91 - "core_factory.py"
-Cohesion: 0.15
-Nodes (9): 01.12.2026 – Lucas (A): Architekturreview und Aufräumen, Teil 1, Task 2: Verwendung in `core_factory.py` und `CustomerAgent.from_environment`, build_core_from_environment(), build_blablador_core(), build_core(), build_provider_core(), ExampleCustomerModel, CoreFactoryTests (+1 more)
+### Community 91 - "blablador_model"
+Cohesion: 0.12
+Nodes (12): 02.12.2026 – Lucas (A): Live-Test Blablador und Ausweichmodell, Task 2: Verwendung in `core_factory.py` und `CustomerAgent.from_environment`, Ansätze, Entwurf, Entwurf (kurz): Ausweichmodell für Blablador, Rand, Warum, Ziel (+4 more)
 
 ### Community 92 - "Übergabe 03.12.2026 – Live-Test mit Modell-Key (Lucas, Person A)"
 Cohesion: 0.29
 Nodes (6): Auftrag in diesem Chat: Punkt 1 – echter Durchlauf mit Modell-Key, Danach (nicht in diesem Chat, außer Lucas will es), Regeln (Kurzfassung aus CLAUDE.md), Stand bei Übergabe (03.12., nachmittags), Wichtige Dateien, Übergabe 03.12.2026 – Live-Test mit Modell-Key (Lucas, Person A)
 
 ### Community 93 - "orchestrator_v03.py"
-Cohesion: 0.13
-Nodes (10): CriticalFinding, Difficulty, EvaluationInput, Evaluator, Evidence, Finding, Message, Observation (+2 more)
+Cohesion: 0.09
+Nodes (16): CriticalFinding, Difficulty, EvaluationInput, Evaluator, Evidence, Finding, Message, Observation (+8 more)
 
-### Community 95 - "test_modulgrenzen.py"
-Cohesion: 0.15
-Nodes (4): Bekannte Schwachstellen (Stand Architekturreview 01.12.2026), critical_rule(), FallbezugTests, ReExportTests
+### Community 95 - "Architektur v0.3 – Trainingssystem für herausfordernde Telefonate"
+Cohesion: 0.33
+Nodes (5): Abhängigkeiten (Importe), Ablauf der Feedback-Abfrage (`request_feedback`), Ablauf einer Dialogrunde (`submit_turn`), Architektur v0.3 – Trainingssystem für herausfordernde Telefonate, Bekannte Schwachstellen (Stand Architekturreview 01.12.2026)
 
-### Community 96 - "useLearningProfile.ts"
-Cohesion: 0.38
-Nodes (5): LEARNING_PROFILE_KEY, LEVELS, readProfile(), useLearningProfile(), enable()
-
-### Community 98 - "uiScale.ts"
-Cohesion: 0.28
-Nodes (7): vitest@^5.1.2, DESIGN_HEIGHT, DESIGN_WIDTH, installUiScale(), apply(), uiScaleFor(), vitest
+### Community 98 - "scenario_options"
+Cohesion: 0.40
+Nodes (3): get_options(), options(), scenario_options()
 
 ### Community 99 - "api_v03.py"
 Cohesion: 0.16
-Nodes (10): _Body, get_options(), EndBody, FeedbackBody, options(), OverallFeedbackBody, RatedExercise, StartBody (+2 more)
+Nodes (8): _allowed_origins(), _Body, EndBody, FeedbackBody, OverallFeedbackBody, RatedExercise, StartBody, TurnBody
 
 ### Community 100 - "App.test.tsx"
-Cohesion: 0.14
-Nodes (8): FakeRecognition, FEEDBACK, Handler, OPTIONS, PERSONAS, startConversation(), PAUSE_MS, resetPrivacyForTests()
+Cohesion: 0.15
+Nodes (7): FakeRecognition, FEEDBACK, Handler, OPTIONS, PERSONAS, startConversation(), resetPrivacyForTests()
 
-### Community 101 - "Entwurf (kurz): Ausweichmodell für Blablador"
-Cohesion: 0.33
-Nodes (5): Ansätze, Entwurf (kurz): Ausweichmodell für Blablador, Rand, Warum, Ziel
+### Community 101 - "dependencies"
+Cohesion: 0.50
+Nodes (4): dependencies, react@^19.3.1, react-dom@^19.3.1, react-dom
 
 ### Community 103 - ".oxlintrc.json"
 Cohesion: 0.33
 Nodes (5): plugins, rules, react/only-export-components, react/rules-of-hooks, $schema
 
-### Community 104 - "VoiceError"
-Cohesion: 0.12
-Nodes (15): Global Constraints, Review Focus, Sprachmodus Implementation Plan, Task 2: Sprachschicht `voice.py`, Task 4: Audiodateien für Testgespräche, Abgabe-Doku, Entscheidungen, Task 5: Hörtest und Zeitmessung (manuell, mit echten Keys), 1. Markierungen im Kundentext (`customer_v03.py`, A), 2. Sprachschicht `voice.py` (neu, Rand der Architektur) (+7 more)
-
-### Community 108 - "scripts"
-Cohesion: 0.33
-Nodes (6): scripts, build, dev, lint, preview, test
-
-### Community 113 - "dependencies"
-Cohesion: 0.50
-Nodes (4): dependencies, react@^19.3.1, react-dom@^19.3.1, react-dom
+### Community 104 - "fixture_audio"
+Cohesion: 0.20
+Nodes (7): Global Constraints, Review Focus, Sprachmodus Implementation Plan, Task 4: Audiodateien für Testgespräche, Abgabe-Doku, Entscheidungen, Task 5: Hörtest und Zeitmessung (manuell, mit echten Keys), FixtureAudioTests, fixture_audio()
 
 ## Ambiguous Edges - Review These
 - `A-Stand 73bd34e (origin/person-a/backend-v03)` → `Branch person-a/backend-v03 (Commit 07040f5)`  [AMBIGUOUS]
@@ -581,22 +557,22 @@ Nodes (4): dependencies, react@^19.3.1, react-dom@^19.3.1, react-dom
 
 ## Knowledge Gaps
 - **158 isolated node(s):** `Bommasani et al. 2021 – Opportunities and risks of foundation models`, `Park et al. 2023 – Generative Agents`, `Arbeitsauftrag 06.11.2026 (Innovationsmethoden)`, `Strobel et al. 2024 – GenAI Taxonomy and Types (HICSS)`, `demo_v03.py / test_v03.py` (+153 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 723 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 725 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Arbeitsstand` connect `Arbeitsstand` to `streamlit_app.py`, `.from_environment`, `PROGRESS.md`, `test_coach_v03.py`, `core_factory.py`?**
-  _High betweenness centrality (0.211) - this node is a cross-community bridge._
+- **Why does `Arbeitsstand` connect `Arbeitsstand` to `streamlit_app.py`, `PROGRESS.md`, `coach_v03.py`, `test_coach_v03.py`, `blablador_model`?**
+  _High betweenness centrality (0.218) - this node is a cross-community bridge._
 - **Are the 10 inferred relationships involving `Orchestrator` (e.g. with `build_blablador_core()` and `build_provider_core()`) actually correct?**
   _`Orchestrator` has 10 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Bommasani et al. 2021 – Opportunities and risks of foundation models`, `Park et al. 2023 – Generative Agents`, `Arbeitsauftrag 06.11.2026 (Innovationsmethoden)` to the rest of the system?**
   _158 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `MAS-Coding & CrewAI` be split into smaller, more focused modules?**
   _Cohesion score 0.07226890756302522 - nodes in this community are weakly interconnected._
-- **Why does `useTraining()` connect `useTraining.ts` to `useLearningProfile.ts`, `Arbeitsstand`, `App.tsx`?**
-  _High betweenness centrality (0.192) - this node is a cross-community bridge._
+- **Why does `useTraining()` connect `useTraining.ts` to `Arbeitsstand`, `App.tsx`, `useLearningProfile.ts`?**
+  _High betweenness centrality (0.181) - this node is a cross-community bridge._
 - **Are the 11 inferred relationships involving `Modellfehler` (e.g. with `01.12.2026 – Lucas (A): Architekturreview und Aufräumen, Teil 1` and `Global Constraints`) actually correct?**
   _`Modellfehler` has 11 INFERRED edges - model-reasoned connections that need verification._
 
