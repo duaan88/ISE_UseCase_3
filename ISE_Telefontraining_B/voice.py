@@ -18,6 +18,7 @@ import logging
 import os
 from pathlib import Path
 import re
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
@@ -84,6 +85,8 @@ def speak(text: str, scenario_id: str) -> bytes | None:
         with urlopen(request, timeout=TIMEOUT_S) as response:
             audio = response.read()
     except Exception as exc:  # Netz, HTTP 4xx/5xx, Kontingent: Text-Chat läuft weiter.
+        if isinstance(exc, HTTPError):
+            exc.close()  # offene Fehlerantwort freigeben (sonst ResourceWarning)
         _log.warning("Stimme nicht verfügbar: %s", exc)
         return None
     return audio or None
@@ -128,6 +131,8 @@ def transcribe(audio: bytes, filename: str = "aufnahme.wav") -> str:
         with urlopen(request, timeout=TIMEOUT_S) as response:
             text = json.load(response).get("text", "")
     except Exception as exc:
+        if isinstance(exc, HTTPError):
+            exc.close()  # offene Fehlerantwort freigeben (sonst ResourceWarning)
         _log.warning("Spracherkennung nicht verfügbar: %s", exc)
         raise VoiceError("Spracherkennung gerade nicht verfügbar.") from exc
     if not isinstance(text, str) or not text.strip():

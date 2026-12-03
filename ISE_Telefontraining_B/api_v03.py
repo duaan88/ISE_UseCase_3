@@ -55,10 +55,14 @@ SWEEP_INTERVAL_S = 60
 # Version und IDs selbst. Unbekannte Felder werden abgelehnt.
 
 class _Body(BaseModel):
+    """Basis aller Request-Bodies: Unbekannte Felder führen zu `VALIDATION_ERROR`."""
+
     model_config = ConfigDict(extra="forbid")
 
 
 class StartBody(_Body):
+    """Body für `POST /sessions`; Felder wie `Orchestrator.start_session` (anonym, ohne Coach)."""
+
     contract_version: StrictStr
     request_id: StrictStr
     scenario_id: StrictStr
@@ -71,33 +75,48 @@ class StartBody(_Body):
 
 
 class TurnBody(_Body):
+    """Body für `POST …/turns`: ein Servicebeitrag mit erwarteter Version und `request_id`."""
+
     expected_version: StrictInt
     request_id: StrictStr
     text: StrictStr
 
 
 class EndBody(_Body):
+    """Body für `POST …/end`: regulär beenden (`finish`) oder abbrechen (`abort`)."""
+
     expected_version: StrictInt
     request_id: StrictStr
     action: Literal["finish", "abort"]
 
 
 class FeedbackBody(_Body):
+    """Body für `POST …/feedback`: freiwilliges Feedback zur abgeschlossenen Übung anfordern."""
+
     expected_version: StrictInt
     request_id: StrictStr
 
 
 class ModelAccessBody(_Body):
+    """Body für `POST /model-access`: Anbieter und optional ein eigener API-Key.
+
+    `SecretStr` verhindert, dass der Key in Logs oder Fehlermeldungen erscheint.
+    """
+
     provider: Literal["blablador", "groq"]
     api_key: SecretStr | None = Field(default=None, min_length=1, max_length=512)
 
 
 class RatedExercise(_Body):
+    """Eine bereits bewertete Übung: Modus und Stufe je Kriterium (für das Gesamtfeedback)."""
+
     training_mode: TrainingMode
     criteria: dict[StrictStr, StrictStr] = Field(min_length=1, max_length=len(CRITERION_LABELS))
 
 
 class OverallFeedbackBody(_Body):
+    """Body für `POST /overall-feedback`: Liste der vorliegenden Einzelbewertungen."""
+
     exercises: list[RatedExercise]
 
 
@@ -121,6 +140,7 @@ class SessionRouter:
         self._audio: dict[str, dict[str, bytes]] = {}
 
     def core_for_scenario(self, scenario_id: str):
+        """Liefert den Orchestrator des Falls und baut ihn beim ersten Aufruf (thread-sicher)."""
         # Unbekannte Fälle nicht erst bauen; Meldung wie im Orchestrator.
         if scenario_id not in SCENARIOS:
             raise SessionError("VALIDATION_ERROR", "Unbekanntes Szenario.")
@@ -130,19 +150,23 @@ class SessionRouter:
             return self._cores[scenario_id]
 
     def remember(self, session_id: str, scenario_id: str) -> None:
+        """Merkt sich nach dem Start, welcher Fall-Orchestrator die Sitzung führt."""
         with self._lock:
             self._routes[session_id] = scenario_id
 
     def forget(self, session_id: str) -> None:
+        """Trägt die Sitzung aus dem Routing aus und verwirft ihr Audio im Arbeitsspeicher."""
         with self._lock:
             self._routes.pop(session_id, None)
             self._audio.pop(session_id, None)
 
     def cached_audio(self, session_id: str, message_id: str) -> bytes | None:
+        """Bereits erzeugtes Audio einer Kundennachricht oder `None`."""
         with self._lock:
             return self._audio.get(session_id, {}).get(message_id)
 
     def keep_audio(self, session_id: str, message_id: str, audio: bytes) -> None:
+        """Legt erzeugtes Audio für erneutes Abspielen im Sitzungsspeicher ab."""
         with self._lock:
             # Nur für noch bekannte Sitzungen: Verwirft eine parallele Anfrage die Sitzung,
             # bleibt kein Audio zurück.
@@ -155,6 +179,7 @@ class SessionRouter:
             return list(self._audio.get(session_id, {}))
 
     def core_for_session(self, session_id: str):
+        """Findet den Orchestrator einer Sitzung; unbekannte IDs ergeben `SESSION_NOT_FOUND`."""
         with self._lock:
             scenario_id = self._routes.get(session_id)
             core = self._cores.get(scenario_id) if scenario_id else None
@@ -173,6 +198,7 @@ class SessionRouter:
             raise
 
     def routes(self) -> dict[str, str]:
+        """Kopie der Zuordnung `session_id` → Fall (für den Abgleich ohne gehaltene Sperre)."""
         with self._lock:
             return dict(self._routes)
 
@@ -197,20 +223,23 @@ class SessionRouter:
 def options() -> dict:
     """Auswahl und Anzeigenamen aus Fall- und Bewertungsmodul (keine festen IDs im Frontend)."""
     scenarios = scenario_options(demo_only=True)
+    # Je Fall eine Karte; Gruppe und Trainingsfokus werden einmal ermittelt statt je Feld neu.
+    cards = []
+    for scenario_id, title in scenarios.items():
+        group = gruppe(scenario_id)
+        focus, minutes = TRAININGSFOKUS.get(group, (None, None))
+        cards.append({"scenario_id": scenario_id, "title": title, "critical_rule": critical_rule(scenario_id),
+                      "turn_limit": SCENARIOS[scenario_id].turn_limit,
+                      "group": group, "focus": focus, "minutes": minutes,
+                      "case_file": akte_fuer_oberflaeche(scenario_id),
+                      "supports_variants": supports_scenario_variants(scenario_id)})
     return {
         "contract_version": CONTRACT_VERSION,
         # turn_limit: Rundenlimit des Falls (Teamentscheidung 03.12.: 12 Runden), damit das Briefing
         # es anzeigen kann, ohne die Zahl im Frontend festzuschreiben.
         # group/focus/minutes/case_file (03.12., Figma 06/08/13d): Szenario-Karte der Variante,
         # Trainingsfokus und Dauer der Karte sowie die fiktive Personenakte (fallakten_v03).
-        "scenarios": [{"scenario_id": scenario_id, "title": title, "critical_rule": critical_rule(scenario_id),
-                       "turn_limit": SCENARIOS[scenario_id].turn_limit,
-                       "group": gruppe(scenario_id),
-                       "focus": TRAININGSFOKUS.get(gruppe(scenario_id), (None, None))[0],
-                       "minutes": TRAININGSFOKUS.get(gruppe(scenario_id), (None, None))[1],
-                       "case_file": akte_fuer_oberflaeche(scenario_id),
-                       "supports_variants": supports_scenario_variants(scenario_id)}
-                      for scenario_id, title in scenarios.items()],
+        "scenarios": cards,
         "difficulty_presets": dict(DIFFICULTY_LABELS),
         "training_modes": dict(TRAINING_MODE_LABELS),
         "dimensions": dict(DIMENSION_LABELS),
@@ -226,11 +255,13 @@ def options() -> dict:
 
 
 def _error(code: str, message: str, *, retryable: bool = False, current=None, status: int | None = None):
+    """Einheitliche Fehlerantwort `{error: {code, message, retryable}, current}` mit HTTP-Status je Code."""
     body = {"error": {"code": code, "message": message, "retryable": retryable}, "current": current}
     return JSONResponse(body, status_code=status or STATUS_BY_CODE.get(code, 500))
 
 
 def _allowed_origins() -> list[str]:
+    """Erlaubte Frontend-Ursprünge für CORS aus `API_ALLOWED_ORIGINS` (kommagetrennt)."""
     raw = os.environ.get("API_ALLOWED_ORIGINS", "http://localhost:5173")
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
@@ -244,6 +275,7 @@ def create_app(core_builder: Callable[[str], object] = build_web_core, *,
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        """Bereinigt den früheren Audio-Plattencache und steuert den minütlichen Routing-Abgleich."""
         # Einmalige Bereinigung des früheren Plattencaches (bis 03.12. lag Kunden-Audio dort).
         removed = voice.purge_legacy_cache()
         if removed:
@@ -251,6 +283,7 @@ def create_app(core_builder: Callable[[str], object] = build_web_core, *,
         task = None
         if sweep_interval:
             async def sweep_loop():
+                """Entfernt verlassene Sitzungen und abgelaufene Modellzugänge im Hintergrund."""
                 while True:
                     await asyncio.sleep(sweep_interval)
                     try:
@@ -271,14 +304,17 @@ def create_app(core_builder: Callable[[str], object] = build_web_core, *,
     # Fehler immer als {"error": {code, message, retryable}, "current": SessionView|null}.
     @app.exception_handler(SessionError)
     async def session_error(_request: Request, exc: SessionError):
+        """Fachliche Fehler des Kerns unverändert mit Code, Meldung und `current` weitergeben."""
         return _error(exc.code, exc.message, retryable=exc.retryable, current=exc.current)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_request: Request, _exc: RequestValidationError):
+        """Ungültige Bodies (Typen, fehlende oder fremde Felder) als `VALIDATION_ERROR` melden."""
         return _error("VALIDATION_ERROR", "Die Anfrage ist unvollständig oder hat falsche Typen.")
 
     @app.exception_handler(Exception)
     async def internal_error(_request: Request, exc: Exception):
+        """Unerwartete Ausnahmen als `INTERNAL_ERROR` ohne technische Details melden."""
         # Keine technischen Details nach außen; im Server-Log bleibt der Fehler sichtbar.
         log.exception("Unerwarteter Fehler", exc_info=exc)
         return _error("INTERNAL_ERROR", "Interner Fehler. Bitte später erneut versuchen.", status=500)
@@ -286,6 +322,12 @@ def create_app(core_builder: Callable[[str], object] = build_web_core, *,
     prefix = "/api/v03"
 
     def model_call(session_id: str, operation: str, visit: UUID4 | None, **fields):
+        """Leitet einen Aufruf mit Modellbedarf (Kundenrunde, Feedback) weiter.
+
+        Vorher wird der Modellzugang des App-Besuchs geprüft und für genau diesen Aufruf
+        gesetzt. Fehlt er, antwortet die API sofort mit `MODEL_UNAVAILABLE`, ohne den Kern
+        zu verändern. Tests mit eigenem `core_builder` umgehen die Prüfung.
+        """
         if core_builder is not build_web_core:
             return router.call(session_id, operation, **fields)
         router.core_for_session(session_id)
@@ -304,25 +346,30 @@ def create_app(core_builder: Callable[[str], object] = build_web_core, *,
 
     @app.get(f"{prefix}/options")
     def get_options() -> dict:
+        """Fälle, Schwierigkeiten, Modi und Bezeichnungen für Auswahl und Briefing."""
         return options()
 
     @app.get(prefix + "/scenario-variants/{scenario_id}")
     def get_scenario_variant(scenario_id: str, response: Response, focus: str | None = None,
                              exclude: str | None = None) -> dict:
+        """Wählt eine Fallvariante passend zum Trainingsfokus; `exclude` erzwingt einen Wechsel."""
         response.headers["Cache-Control"] = "no-store"
         return choose_scenario_variant(scenario_id, focus=focus, exclude=exclude)
 
     @app.post(f"{prefix}/overall-feedback")
     def overall_feedback(body: OverallFeedbackBody) -> dict:
+        """Verdichtet vorliegende Einzelbewertungen ohne neuen Modellaufruf."""
         return summarize_feedback([(exercise.training_mode, exercise.criteria) for exercise in body.exercises])
 
     @app.get(f"{prefix}/model-access")
     def get_model_access(visit: Annotated[UUID4, Header(alias=VISIT_HEADER)]) -> Response:
+        """Status des Modellzugangs dieses App-Besuchs (ohne Key)."""
         status = access_store.get(str(visit)).public_status()
         return JSONResponse(status, headers={"Cache-Control": "no-store"})
 
     @app.post(f"{prefix}/model-access")
     def update_model_access(body: ModelAccessBody, visit: Annotated[UUID4, Header(alias=VISIT_HEADER)]) -> Response:
+        """Prüft den gewählten Anbieter per Modellprobe und übernimmt ihn nur bei Erfolg."""
         key = body.api_key.get_secret_value() if body.api_key is not None else None
         access = access_store.verify(str(visit), body.provider, key)
         return JSONResponse(access.public_status(), headers={"Cache-Control": "no-store"})
@@ -331,6 +378,7 @@ def create_app(core_builder: Callable[[str], object] = build_web_core, *,
     # andere Sitzungen und GET-Abfragen nicht.
     @app.post(f"{prefix}/sessions", status_code=201)
     def start_session(body: StartBody, visit: Annotated[UUID4 | None, Header(alias=VISIT_HEADER)] = None) -> dict:
+        """`start_session` des Fall-Orchestrators; merkt sich danach die Zuordnung der Sitzung."""
         core = router.core_for_scenario(body.scenario_id)
         if core_builder is build_web_core and visit is None:
             access = access_store.get(None)
@@ -343,24 +391,29 @@ def create_app(core_builder: Callable[[str], object] = build_web_core, *,
 
     @app.get(prefix + "/sessions/{session_id}")
     def get_session(session_id: str) -> dict:
+        """Aktuelle `SessionView` (verlängert die Inaktivitätsfrist nicht)."""
         return router.call(session_id, "get_session")
 
     @app.post(prefix + "/sessions/{session_id}/turns")
     def submit_turn(session_id: str, body: TurnBody,
                     visit: Annotated[UUID4 | None, Header(alias=VISIT_HEADER)] = None) -> dict:
+        """Ein Servicebeitrag; der Orchestrator holt genau eine Kundenantwort."""
         return model_call(session_id, "submit_turn", visit, **body.model_dump())
 
     @app.post(prefix + "/sessions/{session_id}/end")
     def end_conversation(session_id: str, body: EndBody) -> dict:
+        """Gespräch beenden oder abbrechen (kein Modellaufruf)."""
         return router.call(session_id, "end_conversation", **body.model_dump())
 
     @app.post(prefix + "/sessions/{session_id}/feedback")
     def request_feedback(session_id: str, body: FeedbackBody,
                          visit: Annotated[UUID4 | None, Header(alias=VISIT_HEADER)] = None) -> dict:
+        """Freiwilliges Feedback: Bewertungs- und Coach-Agent laufen nur auf diesen Abruf."""
         return model_call(session_id, "request_feedback", visit, **body.model_dump())
 
     @app.get(prefix + "/sessions/{session_id}/messages/{message_id}/speech")
     def speech(session_id: str, message_id: str) -> Response:
+        """Audio einer vorhandenen Kundennachricht (Sprachmodus Stufe 2) oder `VOICE_UNAVAILABLE`."""
         # Sprachmodus Stufe 2 (docs/superpowers/specs/2026-12-03-stimme-stufe2-design.md): Audio nur
         # für vorhandene Kundennachrichten der Sitzung, nie für frei übergebenen Text. Den Text liefert
         # der Orchestrator (get_session verlängert die Inaktivitätsfrist nicht); Tonlage-Markierungen
@@ -381,6 +434,7 @@ def create_app(core_builder: Callable[[str], object] = build_web_core, *,
 
     @app.delete(prefix + "/sessions/{session_id}", status_code=204)
     def discard_session(session_id: str) -> Response:
+        """Verwirft die Sitzung im Orchestrator und im Routing („Neue Übung“)."""
         router.call(session_id, "discard_session")
         router.forget(session_id)
         return Response(status_code=204)

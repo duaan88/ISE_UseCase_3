@@ -1,3 +1,5 @@
+// Einstiegspunkt des Web-Frontends: skaliert die Oberfläche und rendert die App (Autor: Lucas (A)).
+// Fachlogik liegt im Backend; die App spricht es nur über src/api/client.ts an.
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

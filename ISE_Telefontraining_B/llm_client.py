@@ -75,6 +75,9 @@ class OpenAIChat:
                     raise Modellausgabefehler(f"Die Ausgabe für {rolle} hat das Tokenlimit erreicht.")
                 ergebnis = choice["message"]["content"]
         except HTTPError as exc:
+            # Die Fehlerantwort hält eine offene Verbindung; schließen, bevor sie als Ursache
+            # (`__cause__`) am Modellfehler weiterlebt (sonst ResourceWarning).
+            exc.close()
             raise Modellfehler(f"{self.provider_name} meldet HTTP {exc.code} beim Agenten {rolle}.") from exc
         except (ValueError, KeyError, IndexError, TypeError) as exc:
             raise Modellausgabefehler(f"Die Modellantwort für {rolle} hat ein ungültiges Format.") from exc

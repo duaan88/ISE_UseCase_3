@@ -1,5 +1,35 @@
 # Arbeitsstand
 
+## 03.12.2026 spät – Lucas (A): Finale Code-Optimierung vor der Abgabe
+
+- **Backup vorher:** Tag `backup/final-cleanup-2026-12-03` (= `origin/main` `be30819`, lokal), Bundle,
+  ZIP und entpackte Kopie unter `Documents/ISE_UseCase_3_Backup_2026-12-03_final`.
+- Branch `fix/final-cleanup` (von `origin/main`), **noch nicht committet**. Verhalten unverändert,
+  keine Vertragsänderung, keine neuen Abhängigkeiten.
+- **Kommentare (A):** Docstrings für alle Request-Bodies, Router-Methoden und Endpunkte in
+  `api_v03.py`, für die Vertragsmethoden und Hilfsfunktionen in `orchestrator_v03.py` und für
+  `CustomerAgent`/`CustomerReply` in `customer_v03.py`. Kopfkommentar in `frontend/src/main.tsx`.
+  Veralteter Hinweis „später `api_v03.py`“ in `core_factory.py` korrigiert.
+- **Toter Code:** CSS-Klassen `.spinner` und `.verlauf__titel` entfernt (`session.css`).
+  `@keyframes drehen` bleibt, die Ladekarten nutzen es. CSS-Bundle 43,07 → 42,87 kB.
+- **Performance:** `SessionScreen.tsx` – `setDraft` in den `useCallback`-Abhängigkeiten,
+  damit der React Compiler die Gesprächsansicht wieder optimiert. Lint-Warnungen 5 → 3.
+- **Robustheit:** `llm_client.py` (gemeinsam) und `voice.py` schließen HTTP-Fehlerantworten.
+  `ResourceWarning` durch HTTPError im Testlauf 3 → 0.
+- **Duplikat:** `api_v03.options()` ermittelt Gruppe und Trainingsfokus einmal je Fall.
+  Ausgabe vorher/nachher byte-identisch verglichen.
+- Geplant, ausgeführt und bestanden: 275 Python-Tests (Testadapter) und 67 Frontend-Tests nach
+  jeder Kategorie, Produktionsbuild, Lint ohne Fehler. Live: `demo_v03.py --live` mit Blablador
+  (Einigung nach 3 Runden, ca. 11 s).
+- **Offen, braucht Paulines Zustimmung (nur Kommentare):** Docstrings in `contract_v03.py`,
+  `llm_client.py` (`Blablador`/`Groq`), `evaluation_v03.py` (`_evaluate`), `coach_v03.py`,
+  `fixture_v03.py`, `model_access_v03.py`; Kopfkommentare in `ModelAccessDialog.tsx`,
+  `OverallFeedbackScreen.tsx`, `useLearningProfile.ts`.
+- **Nur notiert:** 7 ungenutzte SVGs in `frontend/src/assets/figma/`, 10 Porträt-PNGs je ~700 kB,
+  Übungstexte in `frontend/src/practice.ts`, ein Test hinterlässt ein `TemporaryDirectory`.
+  Altlasten unverändert: `app.py`, `index.html`, `lernprofil.py`, `Umsetzungskonzept.docx`.
+- Für Pauline: Ihre Dateien sind unverändert. In `llm_client.py` kam nur `exc.close()` hinzu.
+
 ## 03.12.2026 – Web-App für die Abgabe nachgeprüft
 
 - Branch `fix/abgabe-webapp`. README und Abnahme führen über den Windows-Start

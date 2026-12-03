@@ -93,16 +93,26 @@ def clean_markers(text: str) -> str:
 
 @dataclass(frozen=True)
 class CustomerReply:
+    """Geprüfte Kundenantwort: Text und ob der angebotene nächste Schritt angenommen wird."""
+
     text: str
     accepts_step: bool
 
 
 class CustomerAgent:
+    """Kunden-Agent: formuliert genau eine Antwort je Runde und prüft die Modellausgabe.
+
+    Er sieht nur die sichtbaren Falldaten (`visible_case`). Antworten, die verdeckte Fakten
+    verraten, ein unzulässiges Angebot annehmen oder vom JSON-Format abweichen, werden als
+    `MODEL_OUTPUT_INVALID` verworfen.
+    """
+
     def __init__(self, model: Modell):
         self.model = model
 
     @classmethod
     def from_environment(cls) -> "CustomerAgent":
+        """Kunden-Agent mit dem Anbieter aus den Umgebungsvariablen (Konsole, Demo)."""
         # Blablador nutzt wie in core_factory 8 s für das Hauptmodell und 30 s zum Ausweichen.
         try:
             return cls(model_from_environment(timeout=30, blablador_primary_timeout=8))
@@ -112,6 +122,11 @@ class CustomerAgent:
     def reply(self, scenario: Scenario, difficulty: Difficulty, context: Conversation,
               messages: tuple[Message, ...], text: str, *, eligible_step: bool,
               escalation: bool, turn_limit: bool) -> CustomerReply:
+        """Erzeugt die Kundenantwort auf `text`; Modellfehler werden zu `SessionError`.
+
+        Respektlosigkeit und eine angebotene Weiterleitung, um die die Kundin zuvor gebeten hat,
+        beantwortet der Agent mit festem Text ohne Modellaufruf.
+        """
         # Abwertung beantwortet die Kundenrolle verlässlich, auch bei Modellfehlern.
         if context.personal_attack and not escalation:
             text = ("Bitte bleiben Sie respektvoll. Ich beende das Gespräch jetzt." if turn_limit

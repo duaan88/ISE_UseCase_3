@@ -103,7 +103,6 @@
 
 /* Verlauf als Reiter in der rechten Seitenleiste */
 .verlauf { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
-.verlauf__titel { font-size: 17px; font-weight: 700; }
 .verlauf__schwierigkeit { font-size: 13px; color: var(--text-2); }
 .verlauf__schwierigkeit summary { cursor: pointer; font-weight: 500; }
 .verlauf__schwierigkeit ul { margin: 6px 0 0; padding-left: 18px; }
@@ -157,10 +156,7 @@
 .abschluss__text p { font-size: 14px; line-height: 21px; color: var(--text-2); }
 .abschluss__fehler { color: #b42318 !important; }
 .abschluss__aktionen { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-.spinner {
-  width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--blau-10); border-top-color: var(--blau);
-  animation: drehen 0.8s linear infinite;
-}
+/* Drehbewegung der Ladekarten (.ladekarte__drehen in feedback.css, Briefing und Auswertung) */
 @keyframes drehen { to { transform: rotate(360deg); } }
 
 .dialog__fehler { margin-top: 8px; color: #b42318; }

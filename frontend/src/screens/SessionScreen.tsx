@@ -103,16 +103,18 @@ function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: Ses
 
   // Sprachmodus (Dauerbetrieb): Erkannter Text erscheint live im Antwortfeld, angehängt an bereits
   // Getipptes, und wird nach einer Sprechpause automatisch gesendet.
+  // setDraft ist ein stabiler State-Setter; er steht trotzdem in den Abhängigkeiten, damit der
+  // React Compiler die Gesprächsansicht weiter optimiert (sonst Lint „preserve-manual-memoization“).
   const micBase = useRef('')
   const onTranscript = useCallback((text: string) => {
     setDraft(micBase.current ? `${micBase.current} ${text}` : text)
-  }, [])
+  }, [setDraft])
   const onUtterance = useCallback(async (text: string) => {
     const full = micBase.current ? `${micBase.current} ${text}` : text
     micBase.current = ''
     setDraft(full)
     if (await t.sendTurn(full)) setDraft('')
-  }, [t])
+  }, [t, setDraft])
   // Sprachmodus Stufe 2: Hat das Backend eine ElevenLabs-Stimme, spricht sie; sonst die Browser-Stimme.
   const sessionId = view.session_id
   const cloudUrl = useCallback((messageId: string) => speechUrl(sessionId, messageId), [sessionId])
