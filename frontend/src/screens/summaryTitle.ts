@@ -1,0 +1,12 @@
+// Überschrift der Auswertung (Figma 19). Figma zeigt fest „Gut gemacht!“; im Live-Test vom 03.12.
+// stand das auch über „0 von 3 Kriterien gezeigt“ nach einer Eskalation. Reine Anzeige aus den
+// Stufen des Bewertungs-Agenten, keine eigene Bewertung. „Keine Gelegenheit“ zählt nicht mit.
+import type { Level } from '../api/types'
+
+export function summaryTitle(criteria: { level: Level }[]): string {
+  const rated = criteria.filter((c) => c.level !== 'Keine Gelegenheit')
+  if (rated.length === 0) return 'Deine Auswertung'
+  if (rated.every((c) => c.level === 'Gezeigt')) return 'Gut gemacht!'
+  if (rated.some((c) => c.level === 'Gezeigt' || c.level === 'Teilweise gezeigt')) return 'Gute Ansätze'
+  return 'Hier lohnt sich Übung'
+}
