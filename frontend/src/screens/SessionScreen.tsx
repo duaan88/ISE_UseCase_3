@@ -68,13 +68,6 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
   // 17c: Hinweis „hat aufgelegt“ einmal zeigen, danach Abschlusskarte.
   const [hungUpSeen, setHungUpSeen] = useState(false)
   const simulation = view.training_mode === 'testing'
-  // Sprachmodus: Erkannter Text wird an den Textstand vor der Aufnahme angehängt (W9).
-  const micBase = useRef('')
-  const onTranscript = useCallback((text: string) => {
-    setDraft(micBase.current ? `${micBase.current} ${text}` : text)
-  }, [])
-  const voice = useVoice({ messages: view.messages, rolle: persona?.rolle ?? null, speakByDefault: simulation, onTranscript })
-  const listening = voice.mic === 'listening'
   // Version, für die der automatische Neuversuch schon lief (W6: genau einer je Runde).
   const [autoRetriedAt, setAutoRetriedAt] = useState<number | null>(null)
   const now = useNow(active)
@@ -87,11 +80,33 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
   const toast = t.error && ['VERSION_CONFLICT', 'INVALID_STATE'].includes(t.error.code) ? t.error : null
   const endError = t.error?.operation === 'end' && !toast ? t.error : null
 
+  // Sprachmodus (Dauerbetrieb): Erkannter Text erscheint live im Antwortfeld, angehängt an bereits
+  // Getipptes, und wird nach einer Sprechpause automatisch gesendet.
+  const micBase = useRef('')
+  const onTranscript = useCallback((text: string) => {
+    setDraft(micBase.current ? `${micBase.current} ${text}` : text)
+  }, [])
+  const onUtterance = useCallback(async (text: string) => {
+    const full = micBase.current ? `${micBase.current} ${text}` : text
+    micBase.current = ''
+    setDraft(full)
+    if (await t.sendTurn(full)) setDraft('')
+  }, [t])
+  const voice = useVoice({
+    messages: view.messages, rolle: persona?.rolle ?? null, speakByDefault: simulation,
+    // Nicht zuhören, solange die Antwort entsteht, ein Dialog offen ist oder das Gespräch vorbei ist.
+    hold: !active || t.busy !== null || modelError !== null || endOpen,
+    onTranscript, onUtterance: (text) => void onUtterance(text),
+  })
+  const listening = voice.mic === 'listening'
+  const { turnOff } = voice
+  useEffect(() => { if (!active) turnOff() }, [active, turnOff])
+
   async function send(e?: FormEvent) {
     e?.preventDefault()
     const text = draft.trim()
     if (!text || thinking || !active) return
-    voice.stopListening()
+    micBase.current = ''
     if (await t.sendTurn(text)) setDraft('')
   }
 
@@ -170,7 +185,7 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
 
       {active ? (
         <form className="steuerung" onSubmit={(e) => void send(e)}>
-          <MicButton state={voice.mic} disabled={thinking}
+          <MicButton state={voice.mic}
             onClick={() => { if (voice.mic === 'idle') micBase.current = draft.trim(); voice.toggleMic() }} />
           <div className="steuerung__feld">
             <label htmlFor="antwort" className="sr-only">Deine Antwort</label>
@@ -193,9 +208,10 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
         <Button onClick={voice.acceptPrivacy}>Verstanden, Aufnahme starten</Button>
         <Button variant="text" onClick={voice.cancelPrivacy}>Lieber tippen</Button>
       </>}>
-        Die Spracherkennung übernimmt dein Browser. Chrome und Edge senden die Aufnahme dafür an Google
-        bzw. Microsoft; das Training speichert sie nicht. Bitte nur fiktive Angaben sprechen. Der erkannte
-        Text landet im Antwortfeld – du kannst ihn vor dem Senden prüfen.
+        Das Mikrofon bleibt an, bis du es wieder anklickst. Nach einer kurzen Sprechpause wird deine
+        Antwort automatisch gesendet; den erkannten Text siehst du dabei im Antwortfeld. Die Erkennung
+        übernimmt dein Browser – Chrome und Edge senden die Aufnahme dafür an Google bzw. Microsoft; das
+        Training speichert sie nicht. Bitte nur fiktive Angaben sprechen.
       </Dialog>
 
       <EndDialog open={endOpen && active} busy={t.busy === 'end'} error={endError?.message ?? null}
@@ -258,20 +274,28 @@ function VoiceBadge({ thinking, speaking, listening, name }: { thinking: boolean
   return <span className="badge-spricht" role="status"><Pegel /> {text}</span>
 }
 
-/** Mikrofon nach Figma 13 (68 px, blau) bzw. 13c (stumm: weiß, rot) für „nicht verfügbar“. */
-function MicButton({ state, disabled, onClick }: { state: MicState; disabled: boolean; onClick: () => void }) {
-  const off = state === 'unavailable' || state === 'denied'
-  const label = state === 'listening' ? 'Hört zu …' : state === 'denied' ? 'Kein Zugriff' : off ? 'Nicht verfügbar' : 'Sprechen'
-  const hint = state === 'denied'
-    ? 'Der Browser hat den Mikrofonzugriff verweigert. Bitte die Antwort tippen.'
-    : off ? 'Spracheingabe gibt es in diesem Browser nicht (z. B. Chrome oder Edge nutzen). Bitte die Antwort tippen.'
-      : state === 'listening' ? 'Aufnahme beenden' : 'Antwort sprechen – der Text erscheint im Antwortfeld'
+/**
+ * Mikrofon im Dauerbetrieb: an = Figma 13 (68 px, blau; pulsiert, solange es zuhört),
+ * aus bzw. nicht verfügbar = Figma 13c „stumm“ (weiß, rot, durchgestrichen).
+ */
+const MIC_TEXT: Record<MicState, [label: string, hint: string]> = {
+  idle: ['Mikrofon aus', 'Mikrofon einschalten – es hört dann durchgehend zu und sendet nach einer Sprechpause'],
+  listening: ['Hört zu …', 'Mikrofon ausschalten'],
+  paused: ['Mikrofon an', 'Wartet, bis die Antwort da ist – Klick schaltet das Mikrofon aus'],
+  unavailable: ['Nicht verfügbar', 'Spracheingabe gibt es in diesem Browser nicht (z. B. Chrome oder Edge nutzen). Bitte die Antwort tippen.'],
+  denied: ['Kein Zugriff', 'Der Browser hat den Mikrofonzugriff verweigert. Bitte die Antwort tippen.'],
+}
+
+function MicButton({ state, onClick }: { state: MicState; onClick: () => void }) {
+  const on = state === 'listening' || state === 'paused'
+  const unusable = state === 'unavailable' || state === 'denied'
+  const [label, hint] = MIC_TEXT[state]
   return (
-    <button type="button" className={`mikro mikro--${off ? 'aus' : state}`} onClick={onClick}
-      disabled={disabled || off} aria-pressed={state === 'listening'} title={hint} aria-label={`Mikrofon: ${label}`}>
+    <button type="button" className={`mikro mikro--${on ? state : 'aus'}`} onClick={onClick}
+      disabled={unusable} aria-pressed={on} title={hint} aria-label={`Mikrofon: ${label}`}>
       <span className="mikro__kreis">
-        <img src={off ? iconMicRed : iconMic} alt="" width={27.2} height={27.2} />
-        {off && <i className="mikro__strich" aria-hidden />}
+        <img src={on ? iconMic : iconMicRed} alt="" width={27.2} height={27.2} />
+        {!on && <i className="mikro__strich" aria-hidden />}
       </span>
       <span className="mikro__label">{label}</span>
     </button>

@@ -94,7 +94,9 @@ Sonstiges: …
 | [x] | ★ Textfeld + Senden in der Gesprächsleiste, Verlauf aufklappbar im Avatar-Panel; Mikrofon füllt das Textfeld (Text bleibt Fallback) | F, Figma |
 | [ ] | Zwei Ansichten: Textmodus (Chat statt Avatar) und Sprachmodus (Figma-Layout) | F (doppelter Aufwand) |
 
-Sonstiges: …
+Sonstiges: **Geändert 03.12. (Lucas):** Das Mikrofon läuft nach einem Klick im Dauerbetrieb und sendet
+die Antwort nach einer Sprechpause (1,5 s) automatisch; nur ein erneuter Klick schaltet es aus. Textfeld
+und „Senden“ bleiben als Fallback. Siehe DECISIONS.md (03.12.).
 
 ### W10 – Modellzugang im Web-Frontend
 | Wahl | Option | Betrifft |
