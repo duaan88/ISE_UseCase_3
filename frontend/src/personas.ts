@@ -9,15 +9,19 @@ import thomas from './assets/figma/person-thomas-richter.png'
 
 export interface Persona {
   name: string
+  /** Anrede für Dialoge (Figma 17/17c, z. B. „Frau Meier hat aufgelegt“). */
+  anrede: string
+  /** „Kundin“ oder „Kunde“ für Texte über die Person. */
+  rolle: 'Kundin' | 'Kunde'
   image: string
   color: string
 }
 
 export const PERSONAS: Record<string, Persona> = {
-  bereavement_payout: { name: 'Claudia Meier', image: claudia, color: '#f9d3d3' },
-  bu_rejection: { name: 'Thomas Richter', image: thomas, color: '#fbe2cc' },
-  beneficiary_change: { name: 'Heinrich Braun', image: heinrich, color: '#f5e8c6' },
-  suspected_fraud: { name: 'Markus Engel', image: markus, color: '#e1e5ef' },
+  bereavement_payout: { name: 'Claudia Meier', anrede: 'Frau Meier', rolle: 'Kundin', image: claudia, color: '#f9d3d3' },
+  bu_rejection: { name: 'Thomas Richter', anrede: 'Herr Richter', rolle: 'Kunde', image: thomas, color: '#fbe2cc' },
+  beneficiary_change: { name: 'Heinrich Braun', anrede: 'Herr Braun', rolle: 'Kunde', image: heinrich, color: '#f5e8c6' },
+  suspected_fraud: { name: 'Markus Engel', anrede: 'Herr Engel', rolle: 'Kunde', image: markus, color: '#e1e5ef' },
 }
 
 export function personaFor(scenarioId: string): Persona | null {
