@@ -4,6 +4,7 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import hintergrund from '../assets/figma/hintergrund-verlauf.svg'
 import iconGrid from '../assets/figma/icon-grid.svg'
+import iconHome from '../assets/figma/icon-home.svg'
 import logo from '../assets/figma/logo-allianz.svg'
 import './ui.css'
 
@@ -13,19 +14,24 @@ export function Background() {
 }
 
 /**
- * Schmale Navigation. Figma zeigt zusätzlich „Start“, „Lernen“ und ein Nutzerkürzel; diese
- * Ziele gibt es im anonymen Modus nicht (W11, Gruppe C), daher nur Logo und „Szenarien“.
+ * Schmale Navigation mit „Start“ und „Szenarien“. Figma zeigt zusätzlich „Lernen“ und ein
+ * Nutzerkürzel; diese Ziele gibt es im anonymen Modus nicht (W11, Gruppe C).
  */
-export function NavRail({ onScenarios }: { onScenarios?: () => void }) {
+export function NavRail({ active, onStart, onScenarios }:
+  { active: 'start' | 'szenarien'; onStart: () => void; onScenarios: () => void }) {
+  const entry = (key: 'start' | 'szenarien', icon: string, label: string, onClick: () => void) => (
+    <button type="button" className={`nav__eintrag${active === key ? ' nav__eintrag--aktiv' : ''}`} onClick={onClick}
+      aria-current={active === key ? 'page' : undefined}>
+      <img src={icon} alt="" width={22} height={22} />
+      <span>{label}</span>
+    </button>
+  )
   return (
     <nav className="nav" aria-label="Hauptnavigation">
       <img className="nav__logo" src={logo} alt="Allianz" width={61.735} height={15.84} />
       <div className="nav__abstand" />
-      <button type="button" className="nav__eintrag nav__eintrag--aktiv" onClick={onScenarios}
-        disabled={!onScenarios} aria-current="page">
-        <img src={iconGrid} alt="" width={22} height={22} />
-        <span>Szenarien</span>
-      </button>
+      {entry('start', iconHome, 'Start', onStart)}
+      {entry('szenarien', iconGrid, 'Szenarien', onScenarios)}
     </nav>
   )
 }

@@ -55,6 +55,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 async function startConversation() {
   const user = userEvent.setup()
   render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'Training starten' }))
   await user.click(await screen.findByRole('button', { name: /Auszahlungsverzögerung/ }))
   await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
   await screen.findByText('„Meier hier.“')
@@ -90,6 +91,22 @@ describe('App', () => {
     const ops = calls.map((c) => c.url.split('/').pop())
     expect(ops).toEqual(['options', 'sessions', 'turns', 'end', 'feedback'])
     expect(calls[3].body).toMatchObject({ action: 'finish', expected_version: 2 })
+  })
+
+  it('zeigt bei fehlendem Modell-Key den Grund und keinen sinnlosen Neuversuch', async () => {
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/end')) return [200, sessionView({ version: 2, status: 'completed', end_reason: 'user_finished', snapshot_version: 2 })]
+      if (url.endsWith('/feedback')) return [503, { error: { code: 'MODEL_UNAVAILABLE',
+        message: 'Feedback nicht verfügbar: BLABLADOR_API_KEY ist im Backend nicht eingerichtet.', retryable: false }, current: null }]
+      return [500, undefined]
+    }
+    const user = await startConversation()
+    await user.click(screen.getByRole('button', { name: 'Beenden' }))
+    await user.click(screen.getByRole('button', { name: 'Beenden & Feedback erhalten' }))
+    expect(await screen.findByText(/BLABLADOR_API_KEY ist im Backend nicht eingerichtet/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Feedback erneut anfordern|Feedback ansehen/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Neue Übung' })).toBeTruthy()
   })
 
   it('bricht ohne Feedback ab und zeigt „Übung abgebrochen“', async () => {
@@ -128,8 +145,10 @@ describe('App', () => {
     }
     const user = userEvent.setup()
     render(<App />)
+    // Startseite (Figma 05): „Testing starten“ wählt den Modus vor.
+    await user.click(await screen.findByRole('button', { name: 'Testing starten' }))
     await user.click(await screen.findByRole('button', { name: /Auszahlungsverzögerung/ }))
-    await user.click(screen.getByRole('radio', { name: /Testing/ }))
+    expect(screen.getByRole('radio', { name: /Testing/ }).getAttribute('aria-checked')).toBe('true')
     await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
     expect(await screen.findByText('„Meier hier.“')).toBeTruthy()
     expect(screen.queryByText('Gesprächsverlauf')).toBeNull()
