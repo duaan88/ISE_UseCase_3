@@ -26,6 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, Strict
 
 from contract_v03 import CONTRACT_VERSION, SessionError, SessionView, TrainingMode
 from evaluation_v03 import CRITERION_LABELS, CRITICAL_RULES, summarize_feedback
+import voice
 from scenarios_v03 import (
     DIFFICULTY_LABELS, DIMENSION_LABELS, SCENARIOS, TRAINING_MODE_LABELS, critical_rule, scenario_options,
 )
@@ -196,6 +197,9 @@ def options() -> dict:
         "criteria": dict(CRITERION_LABELS),
         "critical_rules": {rule_id: {"label": rule["label"], "none_found": rule["none_found"]}
                            for rule_id, rule in CRITICAL_RULES.items()},
+        # Sprachmodus Stufe 2: ElevenLabs-Key im Backend gesetzt. Ohne ihn liest das Frontend mit
+        # der Browser-Stimme vor (Stufe 1); der Key selbst verlässt das Backend nie.
+        "cloud_voice": voice.voice_available(),
     }
 
 
@@ -210,8 +214,9 @@ def _allowed_origins() -> list[str]:
 
 
 def create_app(core_builder: Callable[[str], object] = build_core_from_environment, *,
-               sweep_interval: float | None = SWEEP_INTERVAL_S) -> FastAPI:
-    """Erzeugt die App; Tests übergeben einen eigenen `core_builder` mit Testadaptern."""
+               sweep_interval: float | None = SWEEP_INTERVAL_S,
+               speaker: Callable[[str, str], bytes | None] = voice.speak) -> FastAPI:
+    """Erzeugt die App; Tests übergeben eigene `core_builder` und `speaker` (ohne Netz und Credits)."""
     router = SessionRouter(core_builder)
 
     @asynccontextmanager
@@ -289,6 +294,21 @@ def create_app(core_builder: Callable[[str], object] = build_core_from_environme
         if reason:
             raise SessionError("MODEL_UNAVAILABLE", reason, retryable=False)
         return router.call(session_id, "request_feedback", **body.model_dump())
+
+    @app.get(prefix + "/sessions/{session_id}/messages/{message_id}/speech")
+    def speech(session_id: str, message_id: str) -> Response:
+        # Sprachmodus Stufe 2 (docs/superpowers/specs/2026-12-03-stimme-stufe2-design.md): Audio nur
+        # für vorhandene Kundennachrichten der Sitzung, nie für frei übergebenen Text. Den Text liefert
+        # der Orchestrator (get_session verlängert die Inaktivitätsfrist nicht); Tonlage-Markierungen
+        # übersetzt voice.py. Ohne Stimme liest das Frontend selbst vor.
+        view = router.call(session_id, "get_session")
+        message = next((m for m in view["messages"] if m["id"] == message_id and m["role"] == "customer"), None)
+        if message is None:
+            raise SessionError("VALIDATION_ERROR", "Keine Kundennachricht mit dieser ID.")
+        audio = speaker(message["text"], view["scenario_id"])
+        if not audio:
+            return _error("VOICE_UNAVAILABLE", "Stimme gerade nicht verfügbar.", retryable=True, status=503)
+        return Response(content=audio, media_type="audio/mpeg")
 
     @app.delete(prefix + "/sessions/{session_id}", status_code=204)
     def discard_session(session_id: str) -> Response:

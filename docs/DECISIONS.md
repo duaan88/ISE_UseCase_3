@@ -1,5 +1,14 @@
 # Entscheidungen
 
+## 03.12.2026 – Sprachmodus Stufe 2: ElevenLabs-Stimme in der Web-App
+**Entscheidung (Lucas):** Kundenantworten werden in der Web-App mit ElevenLabs (Eleven v3) gesprochen,
+über einen Audio-Endpunkt der API-Schicht je Kundennachricht. Spracherkennung bleibt im Browser.
+Rückfall ist die Browser-Stimme (Stufe 1). Stimmen: Standardstimmen (kostenloser Tarif), je Fall per
+Umgebungsvariable. Entwurf: [specs/2026-12-03-stimme-stufe2-design.md](superpowers/specs/2026-12-03-stimme-stufe2-design.md).
+**Begründung:** Glaubwürdige Tonlage (Weinen, Ärger) für die Live-Demo. Bewusste Abweichung von
+CLAUDE.md (Stufe 2 nur bei 2–3 s Blablador-Antwortzeit): gemessen 3–7 s + 3–5 s Stimme; in Kauf genommen.
+Vertrag, Orchestrator und Bewertung bleiben unverändert.
+
 ## 03.12.2026 – Neue Persona-Varianten für Bezugsrecht und Todesfallprüfung
 
 Laura Fischer und Julia Weber variieren den Begünstigtenwechsel. Andreas Schmitt

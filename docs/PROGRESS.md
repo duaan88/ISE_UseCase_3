@@ -1,5 +1,20 @@
 # Arbeitsstand
 
+## 03.12.2026 abends – Lucas (A): Sprachmodus Stufe 2 (ElevenLabs) in der Web-App
+
+- Branch `person-a/stimme-stufe2` (Worktree `../ISE_UseCase_3-stimme`, von `main` = `1e6842c`).
+- Neu: `GET /api/v03/sessions/{id}/messages/{message_id}/speech` in `api_v03.py` (liefert `voice.speak` als MP3,
+  nur für Kundennachrichten), `/options` mit `cloud_voice`. Frontend: `speakCloud` (`voice/speech.ts`),
+  `useVoice` versucht zuerst die Cloud-Stimme, sonst Browser-Stimme. Doku: API.md, DECISIONS.md, Kurzentwurf.
+- Stimmen (kostenloser Tarif, nur premade über API): Claudia = Bella, Richter = Adam, Braun = Bill, Engel = Eric,
+  übrige = River; als `ELEVENLABS_VOICE_*` in der Benutzer-Umgebung (Lucas' Laptop).
+- Tests: Python geplant/ausgeführt/bestanden **249/249** (5 neu in `test_api_v03.SpeechTests`, nachgebildete Stimme),
+  Vitest **48/48** (3 neu: `speakCloud`, Rückfall, Abbrechen), Build ok.
+  Live (Blablador `alias-fast` + ElevenLabs Eleven v3): 4 Fälle, Runde 1,8–5,9 s + Stimme 2,8–4,6 s = 5–9 s.
+  Browser (Port 5174): MP3 geladen (200), „spricht“ endet nach dem Abspielen, keine Konsolenfehler.
+- Offen: Klang durch Lucas/Team beurteilen; Rückfall live (ohne Key) nur per Unit-Test geprüft.
+- Auswirkungen auf B: keine (Streamlit unverändert; neue Personas nutzen die Standardstimme).
+
 ## 03.12.2026 – Lange Gespräche für main
 
 - `person-b/lange-gespraeche` mit `main` (`45061f2`, PR #26) abgeglichen.

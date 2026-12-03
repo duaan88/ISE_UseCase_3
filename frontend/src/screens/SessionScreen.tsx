@@ -30,6 +30,7 @@ import { Button, Dialog } from '../components/ui'
 import { personaFor, personaInitials, type Persona } from '../personas'
 import type { Training } from '../state/useTraining'
 import { useVoice, type MicState } from '../voice/useVoice'
+import { speechUrl } from '../api/client'
 import { FeedbackLoading, FeedbackScreen } from './FeedbackScreen'
 import './session.css'
 
@@ -93,8 +94,12 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
     setDraft(full)
     if (await t.sendTurn(full)) setDraft('')
   }, [t])
+  // Sprachmodus Stufe 2: Hat das Backend eine ElevenLabs-Stimme, spricht sie; sonst die Browser-Stimme.
+  const sessionId = view.session_id
+  const cloudUrl = useCallback((messageId: string) => speechUrl(sessionId, messageId), [sessionId])
   const voice = useVoice({
     messages: view.messages, rolle: persona?.rolle ?? null, speakByDefault: simulation,
+    cloudUrl: options?.cloud_voice ? cloudUrl : null,
     // Nicht zuhören, solange die Antwort entsteht, ein Dialog offen ist oder das Gespräch vorbei ist.
     hold: !active || t.busy !== null || modelError !== null || endOpen,
     onTranscript, onUtterance: (text) => void onUtterance(text),

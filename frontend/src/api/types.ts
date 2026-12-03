@@ -123,6 +123,8 @@ export interface Options {
   dimensions: Record<string, string>
   criteria: Record<string, string>
   critical_rules: Record<string, { label: string; none_found: string }>
+  /** Sprachmodus Stufe 2: ElevenLabs-Stimme im Backend eingerichtet (fehlt bei älterem Backend). */
+  cloud_voice?: boolean
 }
 
 /** Fehlercodes des Kerns plus INTERNAL_ERROR der API und NETWORK (keine Antwort erhalten). */

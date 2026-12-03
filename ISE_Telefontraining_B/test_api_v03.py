@@ -618,6 +618,67 @@ class RoutingCleanupTests(ApiTestCase):
         self.assertEqual(router.routes(), {})
 
 
+class SpeechTests(unittest.TestCase):
+    """Stufe 2 (Kurzentwurf 2026-12-03-stimme-stufe2): Audio je Kundennachricht, ohne Netz und Credits."""
+
+    def setUp(self):
+        self.harness = Harness()
+        self.spoken = []
+        self.audio = b"ID3-testaudio"
+
+        def speaker(text, scenario_id):
+            self.spoken.append((text, scenario_id))
+            return self.audio
+
+        self.client = TestClient(api_v03.create_app(self.harness.build, sweep_interval=None, speaker=speaker))
+
+    def opened(self):
+        view = self.client.post(f"{BASE}/sessions", json=start_body()).json()
+        view = self.client.post(f"{BASE}/sessions/{view['session_id']}/turns", json={
+            "expected_version": view["version"], "request_id": "t1", "text": "Guten Tag, hier ist Anna."}).json()
+        customer = next(m for m in view["messages"] if m["role"] == "customer")
+        trainee = next(m for m in view["messages"] if m["role"] == "trainee")
+        return view, customer, trainee
+
+    def url(self, view, message_id):
+        return f"{BASE}/sessions/{view['session_id']}/messages/{message_id}/speech"
+
+    def test_liefert_mp3_der_kundennachricht_mit_stimme_des_falls(self):
+        view, customer, _ = self.opened()
+        response = self.client.get(self.url(view, customer["id"]))
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.headers["content-type"], "audio/mpeg")
+        self.assertEqual(response.content, self.audio)
+        self.assertEqual(self.spoken, [(customer["text"], "bereavement_payout")])
+
+    def test_nur_kundennachrichten_werden_gesprochen(self):
+        view, _, trainee = self.opened()
+        for message_id in (trainee["id"], "gibt-es-nicht"):
+            with self.subTest(message_id=message_id):
+                response = self.client.get(self.url(view, message_id))
+                self.assertEqual(response.status_code, 422)
+                self.assertEqual(response.json()["error"]["code"], "VALIDATION_ERROR")
+        self.assertEqual(self.spoken, [])
+
+    def test_unbekannte_sitzung(self):
+        response = self.client.get(f"{BASE}/sessions/unbekannt/messages/m1/speech")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["error"]["code"], "SESSION_NOT_FOUND")
+
+    def test_ohne_stimme_meldet_die_api_voice_unavailable(self):
+        self.audio = None
+        view, customer, _ = self.opened()
+        response = self.client.get(self.url(view, customer["id"]))
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["error"]["code"], "VOICE_UNAVAILABLE")
+        self.assertTrue(response.json()["error"]["retryable"])
+
+    def test_optionen_melden_ob_die_cloud_stimme_eingerichtet_ist(self):
+        for key, expected in (("", False), ("test-key", True)):
+            with self.subTest(key=bool(key)), patch.dict("os.environ", {"ELEVENLABS_API_KEY": key}):
+                self.assertIs(self.client.get(f"{BASE}/options").json()["cloud_voice"], expected)
+
+
 class EnvironmentCoreTests(unittest.TestCase):
     def test_ohne_key_und_ohne_lokalen_kunden_klare_meldung(self):
         env = {"ISE_LLM_PROVIDER": "groq", "GROQ_API_KEY": "", "API_LOCAL_CUSTOMER": ""}
