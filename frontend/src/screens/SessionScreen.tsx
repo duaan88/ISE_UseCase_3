@@ -440,7 +440,8 @@ function ClosingCard({ t, view, elapsed }: { t: Training; view: SessionView; ela
         )}
       </div>
       <div className="abschluss__aktionen">
-        {feedbackPossible && (
+        {/* Kein Knopf, wenn ein Neuversuch nicht helfen kann (z. B. kein Modell-Key im Backend). */}
+        {feedbackPossible && (!feedbackError || feedbackError.retryable) && (
           <Button onClick={() => void t.requestFeedback()}>
             {view.feedback_status === 'failed' || feedbackError ? 'Feedback erneut anfordern' : 'Feedback ansehen'}
           </Button>

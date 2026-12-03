@@ -109,7 +109,13 @@ def build_core_from_environment(scenario_id: str):
         # Ohne Key kann der Kunden-Agent nicht antworten; klare Meldung statt Fehler in Runde 1.
         raise SessionError("MODEL_UNAVAILABLE",
                            f"{provider.key_env} ist im Backend nicht eingerichtet.", retryable=False)
-    return build_provider_core(provider, key, scenario_id=scenario_id, live_customer=not local_customer)
+    core = build_provider_core(provider, key, scenario_id=scenario_id, live_customer=not local_customer)
+    if not key:
+        # Lokaler Kunde ohne Key: Gespräche gehen, die Bewertung braucht aber das Modell. Statt eines
+        # wiederholbaren Modellfehlers meldet der Feedback-Endpunkt das klar (siehe request_feedback).
+        core.feedback_unavailable = (f"Feedback nicht verfügbar: {provider.key_env} ist im Backend nicht "
+                                     "eingerichtet (Gespräch läuft mit lokalem Beispielkunden).")
+    return core
 
 
 class SessionRouter:
@@ -277,6 +283,11 @@ def create_app(core_builder: Callable[[str], object] = build_core_from_environme
 
     @app.post(prefix + "/sessions/{session_id}/feedback")
     def request_feedback(session_id: str, body: FeedbackBody) -> dict:
+        # Konfigurationsprüfung, keine Fachlogik: Ohne Modell-Key ist eine Bewertung unmöglich,
+        # ein Neuversuch hilft nicht (retryable=False).
+        reason = getattr(router.core_for_session(session_id), "feedback_unavailable", None)
+        if reason:
+            raise SessionError("MODEL_UNAVAILABLE", reason, retryable=False)
         return router.call(session_id, "request_feedback", **body.model_dump())
 
     @app.delete(prefix + "/sessions/{session_id}", status_code=204)

@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } f
 import hintergrund from '../assets/figma/hintergrund-verlauf.svg'
 import iconTarget from '../assets/figma/icon-target.svg'
 import iconGrid from '../assets/figma/icon-grid.svg'
+import iconHome from '../assets/figma/icon-home.svg'
 import logo from '../assets/figma/logo-allianz.svg'
 import './ui.css'
 
@@ -13,10 +14,16 @@ export function Background() {
   return <img className="hintergrund" src={hintergrund} alt="" aria-hidden />
 }
 
-/** Schmale Figma-Navigation für die verfügbaren Ansichten. */
-export function NavRail({ page, onScenarios, onProfile }:
-  { page: 'scenarios' | 'profile'; onScenarios: () => void; onProfile: () => void }) {
+/**
+ * Schmale Figma-Navigation für die verfügbaren Ansichten: „Start“ (Figma 05, reduziert),
+ * „Szenarien“ und „Lernprofil“. „Lernen“ und das Nutzerkürzel gibt es nicht (Gruppe C).
+ */
+export function NavRail({ page, onStart, onScenarios, onProfile }: {
+  page: 'start' | 'scenarios' | 'profile'
+  onStart: () => void; onScenarios: () => void; onProfile: () => void
+}) {
   const links = [
+    { id: 'start', label: 'Start', icon: iconHome, action: onStart },
     { id: 'scenarios', label: 'Szenarien', icon: iconGrid, action: onScenarios },
     { id: 'profile', label: 'Lernprofil', icon: iconTarget, action: onProfile },
   ]

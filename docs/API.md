@@ -17,6 +17,8 @@ nur, wie die Vertragsaufrufe über HTTP erreichbar sind.
 - **API-Keys nur im Backend.** Das Web-Frontend spricht nie direkt mit Blablador oder Groq.
   Entschieden (W10, 02.12.): Die API liest den Key nur aus der Umgebung. Fehlt er und ist
   `API_LOCAL_CUSTOMER` nicht `1`, liefert `POST /sessions` `MODEL_UNAVAILABLE` (`retryable = false`).
+  Mit `API_LOCAL_CUSTOMER=1`, aber ohne Key laufen Gespräche; `POST …/feedback` liefert dann
+  `MODEL_UNAVAILABLE` mit `retryable = false` und nennt die fehlende Variable (03.12.).
 - **Nur Text.** Spracherkennung und -ausgabe passieren im Frontend; die API nimmt und liefert Text.
 - **Anonym und flüchtig.** Kein Login, kein Lernprofil, keine Speicherung über den Prozess hinaus.
 

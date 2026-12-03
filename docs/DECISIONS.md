@@ -2,6 +2,13 @@
 
 Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
 
+## 03.12.2026 – Web-Frontend: reduzierte Startseite nach Figma 05
+**Entscheidung (Lucas):** Die App startet auf einer Startseite nach Figma 05, reduziert auf den
+anonymen Modus: Begrüßung ohne Namen (W11) und die Wege „Training“ und „Simulation/Testing“, die den
+Modus vorwählen und zu „Szenario wählen“ führen. Navigation: „Start“ und „Szenarien“.
+**Begründung:** Figma-Ablauf beginnt mit der Startseite; reiner Frontend-Aufwand.
+**Folgen:** Lerneinheiten, Lernpfad, Fortschritt, Login und Einführung bleiben weg (Gruppe C1–C4, C6, C8).
+
 ## 03.12.2026 – Web-Frontend: Sprachmodus Stufe 1 im Browser, ElevenLabs später als Stufe 2
 **Entscheidung (Lucas):** Das Web-Frontend nutzt zuerst die Web Speech API des Browsers: Das Mikrofon
 füllt das Antwortfeld (W9, gesendet wird per Klick), Kundenantworten werden auf Wunsch vorgelesen

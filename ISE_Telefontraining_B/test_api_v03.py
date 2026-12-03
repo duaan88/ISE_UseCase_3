@@ -361,6 +361,20 @@ class EnvironmentCoreTests(unittest.TestCase):
                 "expected_version": view["version"], "request_id": "t", "text": "Guten Tag, wie kann ich helfen?"})
         self.assertEqual(response.status_code, 200, response.text)
 
+    def test_lokaler_kunde_ohne_key_meldet_feedback_klar_und_nicht_wiederholbar(self):
+        env = {"ISE_LLM_PROVIDER": "groq", "GROQ_API_KEY": "", "API_LOCAL_CUSTOMER": "1"}
+        with patch.dict("os.environ", env):
+            client = TestClient(api_v03.create_app(sweep_interval=None))
+            view = client.post(f"{BASE}/sessions", json=start_body()).json()
+            view = client.post(f"{BASE}/sessions/{view['session_id']}/end", json={
+                "expected_version": view["version"], "request_id": "e", "action": "finish"}).json()
+            response = client.post(f"{BASE}/sessions/{view['session_id']}/feedback", json={
+                "expected_version": view["version"], "request_id": "f"})
+        self.assertEqual(response.status_code, 503)
+        error = response.json()["error"]
+        self.assertEqual([error["code"], error["retryable"]], ["MODEL_UNAVAILABLE", False])
+        self.assertIn("GROQ_API_KEY", error["message"])
+
     def test_cors_fuer_konfigurierte_origin(self):
         with patch.dict("os.environ", {"API_ALLOWED_ORIGINS": "http://localhost:5173"}):
             client = TestClient(api_v03.create_app(Harness().build, sweep_interval=None))

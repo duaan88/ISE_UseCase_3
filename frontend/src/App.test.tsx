@@ -64,6 +64,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 async function startConversation() {
   const user = userEvent.setup()
   render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'Training starten' }))
   await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
   await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
   await screen.findByText('Begrüße die Kundin oder den Kunden und stelle dich vor.')
@@ -116,6 +117,22 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: '1 bewertete Übung' })).toBeTruthy()
     expect(calls.filter(({ url }) => url.endsWith('/overall-feedback')).map(({ body }) => body))
       .toEqual(Array(2).fill({ exercises: [{ training_mode: 'training', criteria: { empathy: 'Gezeigt' } }] }))
+  })
+
+  it('zeigt bei fehlendem Modell-Key den Grund und keinen sinnlosen Neuversuch', async () => {
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/end')) return [200, sessionView({ version: 2, status: 'completed', end_reason: 'user_finished', snapshot_version: 2 })]
+      if (url.endsWith('/feedback')) return [503, { error: { code: 'MODEL_UNAVAILABLE',
+        message: 'Feedback nicht verfügbar: BLABLADOR_API_KEY ist im Backend nicht eingerichtet.', retryable: false }, current: null }]
+      return [500, undefined]
+    }
+    const user = await startConversation()
+    await user.click(screen.getByRole('button', { name: 'Beenden' }))
+    await user.click(screen.getByRole('button', { name: 'Beenden & Feedback erhalten' }))
+    expect(await screen.findByText(/BLABLADOR_API_KEY ist im Backend nicht eingerichtet/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Feedback erneut anfordern|Feedback ansehen/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Neue Übung' })).toBeTruthy()
   })
 
   it('bricht ohne Feedback ab und zeigt „Übung abgebrochen“', async () => {
@@ -190,6 +207,8 @@ describe('App', () => {
     }
     const user = userEvent.setup()
     render(<App />)
+    // Startseite (Figma 05): „Simulation starten“ wählt den Modus vor.
+    await user.click(await screen.findByRole('button', { name: 'Simulation starten' }))
     await screen.findByText('Fortgeschritten')
     expect(screen.getByText('Lebensversicherung · Trauer')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }).getAttribute('aria-describedby')).toBe('fallpersona-bereavement_payout fallinfo-bereavement_payout')
@@ -198,7 +217,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }))
     expect(screen.getByRole('heading', { name: 'Szenario: Auszahlung nach Todesfall' })).toBeTruthy()
     expect(screen.getByText('Experte')).toBeTruthy()
-    await user.click(screen.getByRole('radio', { name: /Simulation/ }))
+    expect(screen.getByRole('radio', { name: /Simulation/ }).getAttribute('aria-checked')).toBe('true')
     expect(screen.queryByText('So läuft jedes Gespräch ab')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
     await screen.findByText('Begrüße die Kundin oder den Kunden und stelle dich vor.')
@@ -269,6 +288,7 @@ describe('App', () => {
       ? [201, sessionView({ scenario_id: scenarioId })] : [500, undefined]
     const user = userEvent.setup()
     render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Training starten' }))
     const card = await screen.findByRole('button', { name: title, description: new RegExp(persona) })
     await user.click(card)
     expect(screen.getByText(persona)).toBeTruthy()

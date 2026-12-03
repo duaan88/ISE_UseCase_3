@@ -10,7 +10,7 @@ import { withFigmaLabels } from '../figmaLabels'
 import { useLearningProfile } from './useLearningProfile'
 import { keepPendingAfter, newRequestId, requestIdFor, signatureOf, type PendingAction } from './requests'
 
-export type Screen = 'select' | 'briefing' | 'session' | 'overall' | 'profile'
+export type Screen = 'start' | 'select' | 'briefing' | 'session' | 'overall' | 'profile'
 export type Operation = 'start' | 'turn' | 'end' | 'feedback'
 
 export interface Selection {
@@ -31,7 +31,7 @@ const FEEDBACK_POLL_MS = 3000
 
 export function useTraining(api: ApiClient) {
   const [options, setOptions] = useState<Options | null>(null)
-  const [screen, setScreen] = useState<Screen>('select')
+  const [screen, setScreen] = useState<Screen>('start')
   const [selection, setSelection] = useState<Selection>({ scenarioId: '', preset: 'medium', mode: 'training' })
   const [view, setViewState] = useState<SessionView | null>(null)
   // Nur Kriterien und Stufen dieses Besuchs behalten. Die Sitzungs-ID verhindert Doppelzählung.
@@ -120,6 +120,18 @@ export function useTraining(api: ApiClient) {
     setSelection((s) => ({ ...s, scenarioId }))
     setError(null)
     setScreen('briefing')
+  }, [])
+
+  /** Startseite (Figma 05): Modus vorwählen, dann Fall wählen. */
+  const chooseMode = useCallback((mode: TrainingMode) => {
+    setSelection((s) => ({ ...s, mode }))
+    setError(null)
+    setScreen('select')
+  }, [])
+
+  const goHome = useCallback(() => {
+    setError(null)
+    setScreen('start')
   }, [])
 
   const setPreset = useCallback((preset: string) => setSelection((s) => ({ ...s, preset })), [])
@@ -229,7 +241,7 @@ export function useTraining(api: ApiClient) {
 
   return {
     options, screen, selection, view, busy, error, startedAt, endedAt, ratedExercises, profile,
-    chooseScenario, setPreset, setMode, start, sendTurn, finish, abort, requestFeedback,
+    chooseScenario, chooseMode, goHome, setPreset, setMode, start, sendTurn, finish, abort, requestFeedback,
     retry, newExercise, repeatExercise, backToSelect, openOverall, openProfile, closeOverall, dismissError: () => setError(null),
   }
 }

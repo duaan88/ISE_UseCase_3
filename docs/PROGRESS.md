@@ -1,5 +1,16 @@
 # Arbeitsstand
 
+## 03.12.2026 nachmittags – Lucas (A): Startseite, klare Meldung bei Feedback ohne Key
+
+- Branch `person-a/api-v03` (PR #21, mit `main` nach PR #20 abgeglichen). Neu `frontend/src/screens/StartScreen.tsx` (Figma 05 reduziert,
+  siehe DECISIONS.md), Navigation „Start“/„Szenarien“/„Lernprofil“ (mit Paulines Lernprofil zusammengeführt).
+- Feedback „funktioniert nicht“: Ursache war kein Modell-Key im Backend (lokaler Beispielkunde). `api_v03.py`
+  meldet beim Feedback jetzt „Feedback nicht verfügbar: BLABLADOR_API_KEY … nicht eingerichtet“ mit
+  `retryable = false`; das Frontend zeigt dann keinen Neuversuch-Knopf. `docs/API.md` ergänzt.
+  Für echtes Feedback Key setzen (README) und Backend neu starten.
+- Tests: Python `test_api_v03` 22/22 (1 neu), Vitest 23/23 (Startseite, Feedback ohne Key).
+- Auswirkungen auf B: keine (Streamlit unverändert).
+
 ## 03.12.2026 – Web-App abgeglichen, Servicekraft eröffnet das Gespräch
 
 - `person-b/webapp-gespraechsdynamik` mit `main` (`06053b1`, einschließlich PR #19)
