@@ -174,7 +174,10 @@
 .toast button { border: 0; background: none; color: #fff; font-size: 18px; cursor: pointer; }
 
 @media (max-width: 900px) /* = 1200 Design-px bei Mindestskalierung 0,75 */ {
-  .gespraech__mitte { flex-direction: column; }
+  /* Gestapelt sind Bühne und Seitenleisten höher als der Platz über der Steuerleiste. Die Mitte
+     scrollt deshalb selbst, statt unter die Steuerleiste zu laufen (sonst war dort z. B. der
+     eingeklappte Akte-Reiter verdeckt und nicht anklickbar). */
+  .gespraech__mitte { flex-direction: column; overflow-y: auto; }
   .seitenleiste:not(.seitenleiste--zu) { width: auto; max-height: 420px; }
   .seitenleiste--zu { width: auto; height: auto; flex-direction: row; padding: 8px; }
   .buehne { min-height: 420px; }
