@@ -1,4 +1,4 @@
-"""Zusammenbau des v0.3-Kerns für alle Oberflächen (Streamlit, später `api_v03.py`).
+"""Zusammenbau des v0.3-Kerns für alle Oberflächen (Streamlit und `api_v03.py`).
 
 Hier – und nur hier – werden Orchestrator (A), Kunden-Agent (A) und Bewertungs-Agent (B)
 miteinander verbunden. Die Oberflächen bleiben dadurch dünne Clients: Sie wählen nur

@@ -24,6 +24,8 @@ from llm_client import Modellausgabefehler
 
 @dataclass
 class _Session:
+    """Interner, flüchtiger Zustand einer Übung; nach außen nur als `SessionView` sichtbar."""
+
     id: str
     start_request: str
     scenario: Scenario
@@ -46,6 +48,7 @@ class _Session:
     moods: tuple[tuple[int, str], ...] = ()
 
     def view(self) -> SessionView:
+        """Vertragskonforme, kopierte Sicht auf die Sitzung (keine Referenzen auf den Zustand)."""
         return {
             "contract_version": CONTRACT_VERSION, "session_id": self.id,
             "version": self.version, "usage_mode": "anonymous",
@@ -62,6 +65,7 @@ class _Session:
         }
 
     def finish(self, reason: EndReason) -> None:
+        """Beendet die Übung; nur abgeschlossene Gespräche mit Dialog erhalten einen Snapshot fürs Feedback."""
         self.status = "aborted" if reason == "user_aborted" else "completed"
         self.end_reason = reason
         if self.status == "completed" and len(self.messages) > 1:
@@ -97,6 +101,10 @@ class Orchestrator:
                       difficulty_preset: str, usage_mode: str, training_mode: TrainingMode,
                       coach_enabled: bool, profile_id: str | None,
                       consent_to_store: bool) -> SessionView:
+        """Legt eine anonyme Sitzung an; dieselbe `request_id` liefert dieselbe Sitzung (idempotent).
+
+        Es gibt noch keine Kundennachricht: Die Kundin reagiert erst auf die Begrüßung im ersten Zug.
+        """
         _check_id(request_id)
         if contract_version != CONTRACT_VERSION:
             raise SessionError("VALIDATION_ERROR", "Erwartete Vertragsversion: 0.3.")
@@ -130,11 +138,19 @@ class Orchestrator:
         return self.get_session(session_id)
 
     def get_session(self, session_id: str) -> SessionView:
+        """Liest die Sitzung, ohne die Inaktivitätsfrist zu verlängern."""
         with self._locked(session_id) as state:
             return state.view()
 
     def submit_turn(self, session_id: str, *, expected_version: int, request_id: str,
                     text: str) -> SessionView:
+        """Verarbeitet einen Servicebeitrag und bestätigt ihn zusammen mit genau einer Kundenantwort.
+
+        Ablauf: Regeln der Szenario-Engine (`evaluate_turn`) bestimmen Ärger, offengelegte Fakten
+        und ob ein Angebot zulässig ist. Feste Texte (Auflegen, Rundenlimit, Varianteneinstieg)
+        haben Vorrang, sonst formuliert der Kunden-Agent. Schlägt das Modell fehl, bleibt der
+        Zustand unverändert und derselbe Zug kann mit derselben `request_id` wiederholt werden.
+        """
         if not isinstance(text, str) or not text.strip() or len(text) > 2000:
             raise SessionError("VALIDATION_ERROR", "Gib einen Beitrag mit 1 bis 2.000 Zeichen ein.")
         # Wiederholungen erkennen, ohne unbestätigte Beiträge im Zustand zu behalten.
@@ -219,6 +235,7 @@ class Orchestrator:
 
     def end_conversation(self, session_id: str, *, expected_version: int, request_id: str,
                          action: str) -> SessionView:
+        """Beendet (`finish`) oder bricht ab (`abort`); nur `finish` ermöglicht Feedback."""
         if action not in ("finish", "abort"):
             raise SessionError("VALIDATION_ERROR", "Unbekannte Abschlussaktion.")
         with self._locked(session_id) as state:
@@ -231,11 +248,17 @@ class Orchestrator:
             return state.view()
 
     def get_completed_snapshot(self, session_id: str) -> CompletedSessionSnapshot:
+        """Unveränderlicher Abschluss-Snapshot; Grundlage der Bewertung (mit Rubrik und Fallreferenz)."""
         with self._locked(session_id) as state:
             return self._require_snapshot(state)
 
     def request_feedback(self, session_id: str, *, expected_version: int,
                          request_id: str) -> SessionView:
+        """Freiwilliges Feedback: ruft den Bewertungs-Agenten genau einmal auf und prüft den Bericht.
+
+        Der Modellaufruf läuft außerhalb der Sitzungssperre, damit die Oberfläche `running`
+        lesen oder die Übung verwerfen kann. Fehler setzen `failed` und sind wiederholbar.
+        """
         with self._locked(session_id) as state:
             if self._begin(state, expected_version, request_id, ("feedback",)):
                 return state.view()
@@ -281,6 +304,7 @@ class Orchestrator:
             return current.view()
 
     def discard_session(self, session_id: str) -> None:
+        """Löscht die Sitzung sofort aus dem Arbeitsspeicher (anonymer Modus, keine Speicherung)."""
         _check_id(session_id)
         with self._registry:
             state = self._sessions.get(session_id)
@@ -305,6 +329,7 @@ class Orchestrator:
 
     @contextmanager
     def _locked(self, session_id: str) -> Iterator[_Session]:
+        """Sperrt eine gültige Sitzung; verworfene oder abgelaufene ergeben `SESSION_NOT_FOUND`."""
         _check_id(session_id)
         with self._registry:
             state = self._sessions.get(session_id)
@@ -318,6 +343,7 @@ class Orchestrator:
         raise SessionError("SESSION_NOT_FOUND", "Die Übung ist nicht mehr verfügbar.")
 
     def _remove(self, state: _Session) -> None:
+        """Entfernt Sitzung und Start-Zuordnung; der Aufrufer hält die Sitzungssperre."""
         with self._registry:
             state.discarded = True
             self._sessions.pop(state.id, None)
@@ -325,9 +351,15 @@ class Orchestrator:
                 self._starts.pop(state.start_request, None)
 
     def _expired(self, state: _Session) -> bool:
+        """Wahr, wenn die Inaktivitätsfrist (Standard 30 Minuten) überschritten ist."""
         return self._clock() - state.last_activity >= self._idle_seconds
 
     def _begin(self, state: _Session, version: int, request_id: str, action: tuple) -> bool:
+        """Prüft `request_id` und `expected_version` einer Aktion.
+
+        Gibt True zurück, wenn die Aktion bereits bestätigt ist (Wiederholung: aktuelle Sicht
+        liefern). Eine andere Aktion unter derselben ID oder eine veraltete Version ist ein Fehler.
+        """
         _check_id(request_id)
         if type(version) is not int or version < 0:
             raise SessionError("VALIDATION_ERROR", "Die erwartete Version ist ungültig.")
@@ -347,17 +379,20 @@ class Orchestrator:
 
     @staticmethod
     def _require_active(state: _Session) -> None:
+        """Erlaubt Gesprächsaktionen nur, solange die Übung läuft."""
         if state.status != "active":
             raise SessionError("INVALID_STATE", "Diese Übung ist bereits beendet.", current=state.view())
 
     @staticmethod
     def _require_snapshot(state: _Session) -> CompletedSessionSnapshot:
+        """Feedback gibt es nur für abgeschlossene Übungen mit Snapshot."""
         if state.snapshot is None:
             raise SessionError("INVALID_STATE", "Für diese Übung ist kein Feedback verfügbar.",
                                current=state.view())
         return state.snapshot
 
     def _validate_report(self, report: Feedback, snapshot: CompletedSessionSnapshot) -> None:
+        """Prüft Rubrik- und Snapshot-Version sowie die Pflichtfelder des Berichts (Vertrag v0.3)."""
         if not isinstance(report, dict) or (
             report.get("rubric_version") != self._rubric["version"]
             or type(report.get("snapshot_version")) is not int
@@ -370,9 +405,11 @@ class Orchestrator:
 
 
 def _check_id(value: str) -> None:
+    """Sitzungs- und Anforderungs-IDs: 1–160 Zeichen, ohne Leerraum am Rand."""
     if not isinstance(value, str) or not 1 <= len(value) <= 160 or value != value.strip():
         raise SessionError("VALIDATION_ERROR", "Erwartet wird eine nichtleere ID.")
 
 
 def _request_conflict() -> SessionError:
+    """Fehler für eine `request_id`, die schon zu einer anderen Aktion gehört."""
     return SessionError("VALIDATION_ERROR", "Diese Anforderungs-ID gehört bereits zu einer anderen Aktion.")
