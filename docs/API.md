@@ -8,17 +8,17 @@ nur, wie die Vertragsaufrufe über HTTP erreichbar sind.
 
 ## Grundsätze
 
-- **1:1-Abbildung, keine eigene Logik.** Jeder Endpunkt ruft genau eine Methode des
+- **1:1-Abbildung der Gespräche.** Die zustandsändernden Gesprächsendpunkte rufen eine Methode des
   Orchestrators auf und gibt deren `SessionView` unverändert als JSON zurück. Zustände,
   Hinweisfreigabe, Abschluss, Versionen und Idempotenz bleiben im Orchestrator.
 - **Kern nur über `core_factory`.** Die API baut Orchestrator und Agenten mit
-  `core_factory.build_provider_core` (Blablador mit Ausweichmodell oder Groq), genau wie Streamlit. `FixtureOrchestrator` ist ein
+  `core_factory.build_core`. Die Kunden- und Bewertungsadapter verwenden dieselben
+  Anbietereinstellungen wie Streamlit. `FixtureOrchestrator` ist ein
   Testdouble für Streamlit und wird von der API nicht verwendet.
-- **API-Keys nur im Backend.** Das Web-Frontend spricht nie direkt mit Blablador oder Groq.
-  Entschieden (W10, 02.12.): Die API liest den Key nur aus der Umgebung. Fehlt er und ist
-  `API_LOCAL_CUSTOMER` nicht `1`, liefert `POST /sessions` `MODEL_UNAVAILABLE` (`retryable = false`).
-  Mit `API_LOCAL_CUSTOMER=1`, aber ohne Key laufen Gespräche; `POST …/feedback` liefert dann
-  `MODEL_UNAVAILABLE` mit `retryable = false` und nennt die fehlende Variable (03.12.).
+- **API-Keys werden im Backend gehalten.** Das Web-Frontend sendet die Eingabe an die
+  eigene API. Die Backend-Umgebung liefert den Standardzugang. Ein bestätigter,
+  besuchsbezogener Zugang hat Vorrang. Für direkte API-Aufrufe ohne Besuchs-ID
+  bleiben die Startbedingungen aus der Backend-Umgebung gültig.
 - **Nur Text.** Spracherkennung und -ausgabe passieren im Frontend; die API nimmt und liefert Text.
 - **Anonym und flüchtig.** Kein Login, kein Lernprofil, keine Speicherung über den Prozess hinaus.
 
@@ -49,6 +49,8 @@ Basis-Pfad: `/api/v03`. Alle Bodies und Antworten sind JSON (UTF-8).
 | Methode und Pfad | Orchestrator-Aufruf | Body | Erfolg |
 |---|---|---|---|
 | `GET /options` | – (Metadaten, siehe unten) | – | `200` Optionen |
+| `GET /model-access` | – (Status des Modellzugangs) | – | `200` Anbieter und Status |
+| `POST /model-access` | – (Modellzugang prüfen und übernehmen) | `provider`, `api_key` | `200` Anbieter und Status |
 | `POST /overall-feedback` | – (verdichtet vorhandene Bewertungen) | `exercises` | `200` Gesamtfeedback |
 | `POST /sessions` | `start_session(...)` | Startdaten | `201` `SessionView` |
 | `GET /sessions/{session_id}` | `get_session(session_id)` | – | `200` `SessionView` |
@@ -59,6 +61,29 @@ Basis-Pfad: `/api/v03`. Alle Bodies und Antworten sind JSON (UTF-8).
 | `GET /sessions/{session_id}/messages/{message_id}/speech` | `get_session` + `voice.speak` (Sprachmodus Stufe 2) | – | `200` `audio/mpeg` |
 
 `get_completed_snapshot` und `cleanup_expired` sind interne Aufrufe und werden nicht angeboten.
+
+### `GET /model-access` und `POST /model-access`
+
+Beide Endpunkte erwarten `X-ISE-Visit` mit einer zufälligen UUID v4. Das Web-Frontend
+hält diese ID im Arbeitsspeicher und sendet sie auch beim Start, bei Kundenrunden
+und beim Feedback. Nach dem Neuladen beginnt ein neuer Besuch. Das Backend räumt
+bestätigte Zugänge nach 30 Minuten ohne Nutzung ab.
+
+Die Antwort enthält `provider` (`blablador` oder `groq`) und `status` (`missing`,
+`configured` oder `verified`). Bei `POST` mit `api_key: null` wird der aktive
+Zugang geprüft. Für einen anderen Anbieter ist der zugehörige Schlüssel erforderlich.
+Die Probe ruft das konfigurierte Modell mit einem kurzen Testtext auf. Eine
+Ablehnung von Schlüssel oder Modellzugriff liefert `422 VALIDATION_ERROR`.
+Bei einer Verbindungsstörung liefert die API `503 MODEL_UNAVAILABLE`. Der bisherige
+Zugang bleibt bei einem Fehlschlag erhalten. Schlüssel erscheinen weder in Antworten
+noch im Lernprofil oder im Gesprächsverlauf.
+
+Ein neuer Schlüssel gilt ab dem nächsten Modellaufruf. Ein laufender Aufruf und
+eine bereits vorliegende Auswertung verwenden ihren bisherigen Stand. Der
+Umgebungsschalter `API_LOCAL_CUSTOMER=1` gilt für den Standardzugang. Ein
+ausdrücklich hinterlegter Schlüssel aktiviert den Modellanbieter für Kunde und Feedback.
+Ohne Zugang kann ein Web-Besuch das Gespräch öffnen und im Dialog einen Schlüssel
+hinterlegen. Kundenrunden und Feedback benötigen den jeweiligen Modellzugang.
 
 ### `GET /options`
 

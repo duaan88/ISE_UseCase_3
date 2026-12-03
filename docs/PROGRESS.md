@@ -1,5 +1,22 @@
 # Arbeitsstand
 
+## 03.12.2026 – Modellzugang im Gespräch wechseln
+
+- Review-Branch `person-b/modellzugang` auf Basis von `main` (`2c3fb8e`, PR #32).
+  Das Schlüsselsymbol in Lucas’ Gesprächsleiste öffnet den Dialog über Training
+  und Simulation. Das × schließt ihn und setzt den Fokus zurück.
+- `model_access_v03.py` und `api_v03.py` prüfen Blablador oder Groq per kurzer
+  Modellprobe und halten den bestätigten Zugang im Arbeitsspeicher je App-Besuch.
+  Neue Übungen nutzen denselben Zugang. Ein fehlgeschlagener Wechsel behält
+  den bisherigen Anbieter bei. Der Gesprächsverlauf bleibt erhalten.
+- Planung, Ausführung und Ergebnis: 269 Python-Tests und 64 Frontend-Tests
+  mit Testadaptern bestanden, Produktionsbuild erfolgreich. In Chromium
+  zusätzlich Training bei 1440 Pixel und Simulation bei 390 Pixel geprüft.
+  Der Modellwechsel im Browser lief über die lokale HTTP-API mit Testtransport.
+- Für Lucas bleibt das Python-Aufrufformat v0.3 gleich. Die API hat zwei neue
+  Modellzugangsaufrufe und nutzt eine flüchtige Besuchs-ID für die Modellauswahl.
+  Nächster Schritt ist Lucas’ Live-Prüfung mit Blablador und Groq nach der Checkliste im Review-PR.
+
 ## 03.12.2026 abends – Lucas (A): Web-App nach überarbeitetem Figma v6
 
 - **Backup vorher:** Tag `backup/webapp-2026-12-03` (= `origin/main` `069ac1a`, lokal), Bundle/ZIP/lauffähige

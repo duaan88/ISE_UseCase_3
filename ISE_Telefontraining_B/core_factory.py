@@ -45,10 +45,22 @@ def build_provider_core(provider: type[OpenAIChat], api_key: str, *, scenario_id
 
     Im Gesprächskern bleiben Kundenantworten lokal. Nur angefordertes Feedback geht an die API.
     """
+    customer, evaluation = provider_models(provider, api_key, live_customer=live_customer)
+    return build_core(customer, evaluation, scenario_id=scenario_id)
+
+
+def provider_models(provider: type[OpenAIChat], api_key: str, *, live_customer: bool = True) -> tuple[Modell, Modell]:
+    """Erzeugt die Kunden- und Bewertungsadapter mit den vorhandenen Zeitlimits."""
     if provider is Blablador:
-        return build_blablador_core(api_key, scenario_id=scenario_id, live_customer=live_customer)
-    customer = provider(api_key, timeout=GROQ_CUSTOMER_TIMEOUT_S) if live_customer else ExampleCustomerModel()
-    return build_core(customer, provider(api_key, timeout=GROQ_EVALUATION_TIMEOUT_S), scenario_id=scenario_id)
+        customer = (blablador_model(api_key, primary_timeout=CUSTOMER_TIMEOUT_S,
+                                    fallback_timeout=CUSTOMER_FALLBACK_TIMEOUT_S)
+                    if live_customer else ExampleCustomerModel())
+        evaluation = blablador_model(api_key, primary_timeout=EVALUATION_TIMEOUT_S,
+                                     fallback_timeout=EVALUATION_FALLBACK_TIMEOUT_S)
+    else:
+        customer = provider(api_key, timeout=GROQ_CUSTOMER_TIMEOUT_S) if live_customer else ExampleCustomerModel()
+        evaluation = provider(api_key, timeout=GROQ_EVALUATION_TIMEOUT_S)
+    return customer, evaluation
 
 
 def build_blablador_core(api_key: str, *, scenario_id: str | None = None,
@@ -58,9 +70,4 @@ def build_blablador_core(api_key: str, *, scenario_id: str | None = None,
     `live_customer=False` erzeugt Kundenantworten lokal und sendet erst das auf Wunsch
     angeforderte Feedback an Blablador (Modus „Gesprächskern“ in Streamlit).
     """
-    customer = (blablador_model(api_key, primary_timeout=CUSTOMER_TIMEOUT_S,
-                                fallback_timeout=CUSTOMER_FALLBACK_TIMEOUT_S)
-                if live_customer else ExampleCustomerModel())
-    evaluation = blablador_model(api_key, primary_timeout=EVALUATION_TIMEOUT_S,
-                                 fallback_timeout=EVALUATION_FALLBACK_TIMEOUT_S)
-    return build_core(customer, evaluation, scenario_id=scenario_id)
+    return build_provider_core(Blablador, api_key, scenario_id=scenario_id, live_customer=live_customer)
