@@ -1,5 +1,17 @@
 # Arbeitsstand
 
+## 03.12.2026 – Auswertung bei kritischen Befunden (PR #25)
+
+- `person-a/auswertung-kritisch` nach PR #24 mit `main` abgeglichen. In der
+  Web-Auswertung haben kritische Befunde Vorrang vor Lob. Die Überschrift
+  „Hier lohnt sich Übung“ erscheint mit einem blauen Hinweissymbol.
+- Prüfung auf dem PR-Stand: 231 Python-Tests mit Testadaptern, 34 Frontend-Tests
+  und Produktionsbuild. Im Browser mit lokalem Testadapter zusätzlich die
+  Gegenproben Daniel und Martin und einen positiven Kontrolllauf mit Claudia
+  auf Basis von `person-b/lange-gespraeche` geprüft.
+- Auswirkungen auf Lucas: Die Gegenproben aus der Live-Abnahme liefern eine
+  konsistente Auswertungsanzeige. Die Abnahme der Gesprächsdynamik läuft separat.
+
 ## 03.12.2026 abends – Lucas (A): Vorschlag gegen Feedback-Abbruch (Bereich B, Review durch Pauline)
 
 - Branch `fix/belege-filtern`, PR an Pauline. `evaluation_v03.py`:

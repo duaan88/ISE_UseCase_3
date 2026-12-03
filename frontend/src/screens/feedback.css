@@ -44,6 +44,7 @@
   width: 76px; height: 76px; flex-shrink: 0; border-radius: 999px; background: rgba(30, 123, 69, 0.12);
   display: flex; align-items: center; justify-content: center;
 }
+.zusammenfassung__symbol--hinweis { background: var(--blau-08); }
 .zusammenfassung__text { flex: 1; display: flex; flex-direction: column; gap: 8px; }
 .zusammenfassung__text h2 { font-size: 30px; font-weight: 700; }
 .zusammenfassung__text > p { font-size: 15px; line-height: 22px; color: var(--text-2); }
