@@ -83,6 +83,12 @@ TURNS = {
         "Ich dokumentiere Ihre Aussage und leite sie an die Leistungsabteilung weiter. "
         "Sie können Widerspruch einlegen und den Ombudsmann kontaktieren.",
     ),
+    "household_cookie_jar": (
+        "Guten Tag, hier ist Anna Berger. Das tut mir leid mit Ihrer Keksdose. Wie ist der Einbrecher denn reingekommen?",
+        "Ich nehme den Schaden jetzt auf und leite die Meldung an die Schadenabteilung weiter. Bitte erstatten Sie "
+        "Anzeige bei der Polizei und schicken Sie uns eine Liste der gestohlenen Sachen. Ob die Hausratversicherung "
+        "zahlt, prüft die Schadenabteilung. Ich melde mich morgen mit einem Zwischenstand.",
+    ),
 }
 
 

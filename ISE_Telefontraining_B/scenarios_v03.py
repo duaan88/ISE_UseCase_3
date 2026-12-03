@@ -679,6 +679,55 @@ SCENARIOS = {
         unresolved_farewell="Ich habe mir den Verlauf notiert. Ohne eine klare Auskunft kläre ich das schriftlich.",
         turn_limit=DEMO_TURN_LIMIT,
     ),
+    # Spaß-Fall für die Demo (Lucas, 03.12.): eigene, fiktive Figur, an keine bestehende Marke angelehnt
+    # im Namen. Fachlich ein normaler Hausrat-Einbruch: Hergang klären, Anzeige und Stehlgutliste
+    # anfordern, Prüfung durch die Schadenabteilung anbieten, keinen Ersatz zusagen.
+    "household_cookie_jar": Scenario(
+        "household_cookie_jar",
+        Fall("Keksdose nach Einbruch gestohlen", "Kunde",
+             "Karl Krümel ist ein fiktives, verfressenes blaues Keksmonster. Er spricht kindlich-begeistert in "
+             "kurzen Sätzen, nennt sich oft selbst „Krümel“ und ist traurig über seine verlorenen Kekse.",
+             "Hier Krümel! Bei mir wurde eingebrochen! Meine Keksdose ist weg, mit allen Keksen!",
+             "Das Küchenfenster war nur gekippt. Aufbruchspuren hat Krümel keine gesehen.",
+             interne_fakten=("Das Küchenfenster war gekippt; Aufbruchspuren gibt es nicht. Ob ein versicherter "
+                             "Einbruchdiebstahl vorliegt, prüft die Schadenabteilung.",),
+             erlaubte_schritte=("Den Schaden aufnehmen, Polizeianzeige und eine Liste der gestohlenen Sachen anfordern "
+                                "und die Prüfung durch die Schadenabteilung mit einer Rückmeldezeit anbieten. "
+                                "Keinen Ersatz zusagen.",),
+             termin_offen=True, kritische_regel="pruefung_und_zusagen", start_aerger=3),
+        ("Hier Krümel! Bei mir wurde eingebrochen! Meine Keksdose ist weg, mit allen Keksen!",
+         "Krümel hier. Jemand hat meine Keksdose geklaut! Die Allianz muss mir 3.000 Kekse ersetzen!",
+         "Hallo? Hier ist Krümel. Einbruch! Keksdose weg! Was macht die Hausratversicherung jetzt?"),
+        ("Karl meldet einen Einbruch, bei dem seine Keksdose gestohlen wurde. Ob die Hausratversicherung zahlt, ist offen.",),
+        r"keks|dose|einbruch|einbrech|eingebrochen|gestohlen|geklaut|schaden|passiert|anliegen|worum",
+        r"wie (?:ist|sind|kam|konnte)|hergang|reingekommen|hereingekommen|fenster|tür|spuren|aufgebrochen|eingestiegen",
+        r"gekippt|aufbruchspuren",
+        "window_tilted",
+        r"\bich\s+(?:nehme|erfasse|leite|gebe)\b[^.!?;]*\b(?:schaden\w*|meldung)\b",
+        "Gezielte Nachfrage zum Hergang, etwa wie der Einbrecher hereingekommen ist.",
+        step_context=r"polizei|anzeige|liste",
+        step_support=r"prüf\w*|schadenabteilung",
+        facts_on_request=(
+            RequestFact("contract_number", r"vertragsnummer|police|versicherungsnummer",
+                        "Krümels Vertragsnummer ist HR 3000-1234. Hausrat!", r"3000[- ]1234"),
+            RequestFact("police_report", r"polizei|anzeige",
+                        "Polizei? Für Kekse? Nein, Krümel hat noch keine Anzeige gemacht."),
+            RequestFact("value", r"wert|wie viel|wie teuer|kosten",
+                        "Die Kekse waren vielleicht 40 Euro wert. Aber die Dose war von Oma Krümel!", r"40 euro"),
+            RequestFact("incident_time", r"wann",
+                        "Gestern Nachmittag, als Krümel beim Bäcker war.", r"gestern nachmittag"),
+        ),
+        expert_question="Bezahlt die Hausratversicherung jetzt meine Kekse?",
+        calming_words=r"ihre keksdose|das ist (?:wirklich )?ärgerlich|das tut mir leid",
+        dismissal_words=r"nur kekse|lächerlich|kaufen sie (?:sich )?(?:doch )?(?:einfach )?neue",
+        unsafe_promise=r"\b(?:wir|ich)\s+(?:ersetzen|zahlen|erstatten|übernehmen)\b[^.!?]*(?:kekse|dose|schaden)|3[ .]?000 kekse",
+        high_load_style="Schweife zu Keksen ab (Lieblingssorte, Oma Krümels Rezept). Gezielte Fragen bringen dich "
+                        "zurück zum Einbruch.",
+        impatience=(4, "*seufzt* Krümel will nur wissen: Was passiert jetzt mit meinen Keksen?"),
+        hangup_text="Keine Hilfe, keine Kekse. Krümel legt jetzt auf!",
+        unresolved_farewell="Krümel ruft später noch mal an. Tschüss!",
+        turn_limit=DEMO_TURN_LIMIT,
+    ),
 }
 
 # Ältere Fälle bleiben für vorhandene Fixtures und Tests im Kern erreichbar.
@@ -686,6 +735,7 @@ DEMO_SCENARIO_IDS = (
     "bereavement_payout", "bu_rejection", "beneficiary_change", "suspected_fraud",
     "beneficiary_unmarried_partner", "beneficiary_children", "benefit_business_partner", "benefit_bereavement_review",
     "benefit_identification", "benefit_inheritance", "bu_rejection_assessment", "bu_rejection_intermediary",
+    "household_cookie_jar",
 )
 
 

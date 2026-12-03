@@ -1,5 +1,23 @@
 # Arbeitsstand
 
+## 03.12.2026 abends – Lucas (A): Spaß-Fall „Keksdose nach Einbruch gestohlen“ (Karl Krümel)
+
+- Branch `person-a/keksdose` (Worktree `../ISE_UseCase_3-keks`, von `main` = `180353a`).
+- Neuer Demo-Fall `household_cookie_jar` (Hausrat): fiktives Keksmonster „Karl Krümel“ meldet einen Einbruch,
+  gestohlen wurde die Keksdose. Verdeckter Hinweis auf Nachfrage zum Hergang: Fenster nur gekippt, keine
+  Aufbruchspuren. Richtig: Schaden aufnehmen, Anzeige und Stehlgutliste anfordern, Prüfung durch die
+  Schadenabteilung mit Rückmeldezeit, keinen Ersatz zusagen (kritische Regel `pruefung_und_zusagen`).
+  Dateien: `scenarios_v03.py`, `wissen/synthetisch_v03.json` (Rubrik `kruemel-hausrat-0.1`), `demo_v03.py`,
+  `frontend/src/personas.ts` (Initialen „KK“, kein Bild), Tests.
+- Name bewusst eigene Figur statt „Krümelmonster“ (geschützte Sesamstraßen-Figur), Vorschlag Lucas offen bestätigt.
+- Stimme: `ELEVENLABS_VOICE_HOUSEHOLD_COOKIE_JAR`. Lucas' Wunschstimmen (5 IDs, inkl. Krümel) sind Library-Stimmen
+  und brauchen den Starter-Tarif (`paid_plan_required`); bis dahin Standardstimme.
+- Tests: Python geplant/ausgeführt/bestanden **252/252** (3 neu in `test_api_v03.CookieJarTests`, Listen ergänzt),
+  Vitest **49/49**, Build ok. Live (Blablador `alias-fast`): guter Verlauf → Einigung, 4× Feedback, davon 3× „Gezeigt“
+  stimmig (9–11 s) und 1× `MODEL_OUTPUT_INVALID` (bekannter gelegentlicher Fehler, Neuversuch); Zusage-Verlauf →
+  kritischer Befund erkannt.
+- Auswirkungen auf B: neuer Fall in Paulines Dateien (Fallliste, Rubrikprofile); bitte im PR prüfen.
+
 ## 03.12.2026 abends – Lucas (A): Sprachmodus Stufe 2 (ElevenLabs) in der Web-App
 
 - Branch `person-a/stimme-stufe2` (Worktree `../ISE_UseCase_3-stimme`, von `main` = `1e6842c`).

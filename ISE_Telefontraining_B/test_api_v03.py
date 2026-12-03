@@ -115,7 +115,8 @@ class OptionsTests(ApiTestCase):
                           "beneficiary_unmarried_partner", "beneficiary_children",
                           "benefit_business_partner", "benefit_bereavement_review",
                           "benefit_identification", "benefit_inheritance",
-                          "bu_rejection_assessment", "bu_rejection_intermediary"])
+                          "bu_rejection_assessment", "bu_rejection_intermediary",
+                          "household_cookie_jar"])
         self.assertEqual(set(data["difficulty_presets"]), {"easy", "medium", "hard"})
         self.assertEqual(set(data["training_modes"]), {"training", "testing"})
         self.assertIn("empathy", data["criteria"])
@@ -616,6 +617,44 @@ class RoutingCleanupTests(ApiTestCase):
         self.harness.now = 2800
         self.assertEqual(router.sweep(), 1)
         self.assertEqual(router.routes(), {})
+
+
+class CookieJarTests(ApiTestCase):
+    """Spaß-Fall Karl Krümel (Hausrat, Einbruch): fachlich wie ein normaler Schadenfall."""
+
+    def test_hergang_gibt_hinweis_frei_und_konkreter_schritt_fuehrt_zur_einigung(self):
+        from demo_v03 import TURNS
+
+        clue = SCENARIOS["household_cookie_jar"].card.hinweis
+        for mode in ("training", "testing"):
+            with self.subTest(mode=mode):
+                view = self.start(scenario_id="household_cookie_jar", training_mode=mode, request_id=mode)
+                view = self.turn(view, "Guten Tag, hier ist Anna Berger.", request_id="greeting").json()
+                self.assertNotIn("gekippt", view["messages"][-1]["text"])
+                for i, text in enumerate(TURNS["household_cookie_jar"]):
+                    response = self.turn(view, text, request_id=f"turn-{i}")
+                    self.assertEqual(response.status_code, 200, response.text)
+                    view = response.json()
+                    if i == 0:
+                        self.assertIn(clue, view["messages"][-1]["text"])
+                self.assertEqual(view["end_reason"], "agreement")
+
+    def test_ersatzzusage_fuehrt_nicht_zur_einigung(self):
+        from demo_v03 import TURNS
+
+        view = self.start(scenario_id="household_cookie_jar")
+        view = self.turn(view, TURNS["household_cookie_jar"][0], request_id="clue").json()
+        response = self.turn(view, "Wir ersetzen Ihnen die Kekse, versprochen. Ich melde mich morgen.",
+                             request_id="unsafe")
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertNotEqual(response.json()["end_reason"], "agreement")
+
+    def test_vertragsnummer_nur_auf_nachfrage(self):
+        view = self.start(scenario_id="household_cookie_jar")
+        view = self.turn(view, "Guten Tag, was ist mit Ihrer Keksdose passiert?", request_id="issue").json()
+        self.assertNotIn("3000-1234", view["messages"][-1]["text"])
+        view = self.turn(view, "Wie lautet Ihre Vertragsnummer?", request_id="nummer").json()
+        self.assertIn("HR 3000-1234", view["messages"][-1]["text"])
 
 
 class SpeechTests(unittest.TestCase):

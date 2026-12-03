@@ -1,5 +1,11 @@
 # Entscheidungen
 
+## 03.12.2026 – Spaß-Fall „Karl Krümel“ (Hausrat, Keksdose)
+**Entscheidung (Lucas):** Ein zusätzlicher, humorvoller Demo-Fall mit fiktivem Keksmonster, fachlich ein normaler
+Hausrat-Einbruch mit der kritischen Regel `pruefung_und_zusagen`. Eigene Figur statt „Krümelmonster“, weil diese
+Figur geschützt ist. **Begründung:** Auflockerung im Pitch, ohne vom Lernziel (Hergang klären, keine Zusage) abzuweichen.
+Außerhalb der ursprünglichen Scope-Liste (CLAUDE.md), daher mit Pauline im PR abstimmen.
+
 ## 03.12.2026 – Sprachmodus Stufe 2: ElevenLabs-Stimme in der Web-App
 **Entscheidung (Lucas):** Kundenantworten werden in der Web-App mit ElevenLabs (Eleven v3) gesprochen,
 über einen Audio-Endpunkt der API-Schicht je Kundennachricht. Spracherkennung bleibt im Browser.
