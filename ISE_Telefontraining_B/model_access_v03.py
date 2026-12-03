@@ -19,6 +19,11 @@ VISIT_HEADER = "X-ISE-Visit"
 
 @dataclass(frozen=True)
 class ModelAccess:
+    """Modellzugang: Anbieter, Key und je ein Adapter für Kunde und Bewertung.
+
+    Key und Adapter erscheinen nicht in `repr`, damit sie nie in Logs landen.
+    """
+
     provider: type[OpenAIChat]
     key: str = field(repr=False)
     customer: Modell | None = field(repr=False)
@@ -26,6 +31,7 @@ class ModelAccess:
     verified: bool = False
 
     def public_status(self) -> dict:
+        """Status für das Frontend ohne Key: `missing`, `configured` oder `verified`."""
         return {
             "provider": self.provider.provider_name.casefold(),
             "status": "verified" if self.verified else "configured" if self.key else "missing",
@@ -33,6 +39,10 @@ class ModelAccess:
 
 
 def environment_access() -> ModelAccess:
+    """Standardzugang aus den Umgebungsvariablen des Backends (Besuch ohne eigenen Key).
+
+    `API_LOCAL_CUSTOMER=1` ersetzt den Kunden durch das lokale Beispielmodell.
+    """
     provider = selected_provider()
     key = provider.key_from_environment()
     local = os.environ.get("API_LOCAL_CUSTOMER", "").strip() == "1"
@@ -49,10 +59,13 @@ request_access: ContextVar[ModelAccess | None] = ContextVar("request_access", de
 
 
 class RequestModel:
+    """Platzhalter im Gesprächskern: leitet an den Zugang des laufenden HTTP-Aufrufs weiter."""
+
     def __init__(self, *, evaluation: bool = False):
         self.evaluation = evaluation
 
     def antwort(self, rolle: str, auftrag: str, daten: dict) -> str:
+        """Fragt Kunden- oder Bewertungsadapter aus `request_access`; ohne Zugang `Modellfehler`."""
         access = request_access.get()
         model = (access.evaluation if self.evaluation else access.customer) if access else None
         if model is None:
@@ -61,20 +74,25 @@ class RequestModel:
 
 
 class VisitModelAccess:
+    """Bestätigte Zugänge je Besuchs-ID, nur im Arbeitsspeicher, nach 30 Minuten Inaktivität verworfen."""
+
     def __init__(self):
         self._lock = Lock()
         self._entries: dict[str, tuple[float, ModelAccess]] = {}
         self._checking: set[str] = set()
 
     def _expire(self, now: float) -> None:
+        """Entfernt abgelaufene Einträge; der Aufrufer hält die Sperre."""
         for visit in [visit for visit, (expires, _) in self._entries.items() if expires <= now]:
             del self._entries[visit]
 
     def expire(self) -> None:
+        """Regelmäßiger Abgleich aus der API (`sweep_loop`)."""
         with self._lock:
             self._expire(monotonic())
 
     def get(self, visit: str | None) -> ModelAccess:
+        """Zugang des Besuchs (verlängert dessen Frist), sonst der Standardzugang des Backends."""
         if visit:
             with self._lock:
                 now = monotonic()
@@ -86,6 +104,12 @@ class VisitModelAccess:
         return environment_access()
 
     def verify(self, visit: str, provider_name: str, key: str | None) -> ModelAccess:
+        """Prüft einen Anbieter per kurzer Modellprobe und übernimmt ihn nur bei Erfolg.
+
+        Ohne `key` wird der bereits bekannte Key desselben Anbieters erneut geprüft. Abgelehnte
+        Keys (HTTP 401/403) ergeben `VALIDATION_ERROR`, andere Störungen `MODEL_UNAVAILABLE`.
+        Eine zweite gleichzeitige Prüfung desselben Besuchs wird abgewiesen.
+        """
         with self._lock:
             if visit in self._checking:
                 raise SessionError("INVALID_STATE", "Für diesen Besuch läuft bereits eine Zugangsprüfung.")

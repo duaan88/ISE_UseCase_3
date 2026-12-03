@@ -107,6 +107,7 @@ def model_api_key(state, provider):
 
 
 def start_form(state):
+    """Startseite: Ablauf, Modellzugang, Fall, Schwierigkeit und Modus wählen, dann die Übung starten."""
     has_core = all(importlib.util.find_spec(name) for name in CORE_MODULES)
     modes = ["Testgespräch"]
     if has_core:
@@ -171,6 +172,7 @@ def start_form(state):
 
 
 def report_error(state, error):
+    """Übernimmt einen Vertragsfehler (Meldung, ggf. `current`) in den Zustand; andere Fehler laufen weiter."""
     to_dict = getattr(error, "to_dict", None)
     if not callable(to_dict):
         raise error
@@ -186,6 +188,7 @@ def report_error(state, error):
 
 
 def act(state, operation, **fields):
+    """Führt eine Orchestrator-Aktion aus; eine Wiederholung derselben Aktion nutzt dieselbe `request_id`."""
     view = state.view
     signature = (view["session_id"], view["version"], operation, fields)
     previous = state.get("pending_action")
@@ -209,6 +212,7 @@ def act(state, operation, **fields):
 
 
 def evidence_rows(evidence, messages):
+    """Zeigt Belege mit Runde, Nachrichten-ID und Originalzitat."""
     for item in evidence:
         message = messages[item["message_id"]]
         help_label = " · mit Coach-Hilfe" if item["assisted"] else ""
@@ -217,6 +221,7 @@ def evidence_rows(evidence, messages):
 
 
 def render_feedback(report, messages):
+    """Zeigt das geprüfte Feedback: kritische Befunde, Kriterien, Stärken, Verbesserungen und Coach."""
     st.header("Feedback zur Übung")
     st.caption(f"Rubrik {report['rubric_version']} · Gesprächsversion {report['snapshot_version']}")
     st.subheader("Kritische Befunde")
@@ -270,6 +275,7 @@ def wait_for_feedback(state, session_id):
 
 
 def render_session(state):
+    """Gesprächsansicht mit Verlauf, Eingabe, Abschluss und Feedbackabruf."""
     try:
         view = state.core.get_session(state.view["session_id"])
     except Exception as exc:
@@ -356,6 +362,7 @@ def render_session(state):
 
 
 def main():
+    """Einstieg der Streamlit-App: Fehler anzeigen, dann Gespräch oder Startformular."""
     st.set_page_config(page_title="ISE Telefontraining", page_icon="☎️")
     st.title("Telefontraining")
     st.caption("Anonyme Textübung mit fiktiven Fällen · kein Lernprofil")

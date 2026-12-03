@@ -44,6 +44,7 @@ def select_focus(report: Feedback) -> str | None:
 
 
 def _bu_rejection_coaching(focus: str, snapshot: dict) -> Coaching | None:
+    """Feste, fallgeprüfte Formulierungshilfe für die BU-Ablehnung (ohne Modellaufruf)."""
     # Erst die offengelegte Kundenäußerung gibt den Grund für die Formulierungshilfe frei.
     clue = SCENARIOS[snapshot["scenario_id"]].card.hinweis
     reason_known = any(msg["role"] == "customer" and clue in msg["text"] for msg in snapshot["messages"])
@@ -117,5 +118,6 @@ def evaluate_and_coach(evaluation_input: dict, *, evaluation_model: Modell, coac
 
 
 def _strip_fence(text: str) -> str:
+    """Entfernt einen Markdown-Codeblock um die JSON-Antwort des Modells."""
     fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text.strip(), re.DOTALL | re.IGNORECASE)
     return fenced.group(1) if fenced else text

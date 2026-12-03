@@ -1,3 +1,5 @@
+// Freiwilliges Lernprofil (SHOULD): speichert nach Einwilligung nur Übungsmodus und Kriterienstufen
+// im localStorage dieses Browsers, nie Gesprächstexte. Löschen entfernt den Eintrag vollständig.
 import { useCallback, useEffect, useState } from 'react'
 import type { Level, RatedExercise } from '../api/types'
 
@@ -5,6 +7,7 @@ const LEVELS: readonly Level[] = ['Gezeigt', 'Teilweise gezeigt', 'Übungsbedarf
 
 export const LEARNING_PROFILE_KEY = 'ise-learning-profile-v1'
 
+/** Liest und prüft das gespeicherte Profil; null = nicht aktiviert, ungültige Daten werfen einen Fehler. */
 function readProfile(): RatedExercise[] | null {
   const saved = localStorage.getItem(LEARNING_PROFILE_KEY)
   if (saved === null) return null
@@ -21,6 +24,7 @@ function readProfile(): RatedExercise[] | null {
   return exercises.map(({ training_mode, criteria }) => ({ training_mode, criteria }))
 }
 
+/** Profilzustand mit Aktivieren, Löschen und Erfassen; Änderungen in anderen Tabs werden übernommen. */
 export function useLearningProfile() {
   const [exercises, setExercises] = useState<RatedExercise[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -43,6 +47,7 @@ export function useLearningProfile() {
     return () => window.removeEventListener('storage', sync)
   }, [])
 
+  // Einwilligung: legt ein leeres Profil an (bestehende Einträge bleiben erhalten).
   const enable = () => {
     try {
       const current = readProfile() ?? []

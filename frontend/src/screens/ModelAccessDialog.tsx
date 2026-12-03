@@ -1,3 +1,6 @@
+// Dialog „Modellzugang ändern“ in der Gesprächsleiste (Training und Simulation).
+// Das Backend prüft Anbieter und Key per kurzer Modellprobe und übernimmt sie nur bei Erfolg
+// (docs/API.md, /model-access). Der Key bleibt im Formular und wird nie im Zustand gehalten.
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { ApiError, type ApiClient } from '../api/client'
 import type { ModelAccessStatus, ModelProvider } from '../api/types'
@@ -21,6 +24,7 @@ export function ModelAccessDialog({ api, onClose, onApplied }: {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
+  // Aktuellen Status laden; „Erneut laden“ erhöht loadAttempt und löst den Abruf neu aus.
   useEffect(() => {
     let active = true
     void api.getModelAccess().then(
@@ -32,6 +36,7 @@ export function ModelAccessDialog({ api, onClose, onApplied }: {
 
   const close = () => { if (!saving) onClose() }
 
+  // Ohne neuen Key nur erlaubt, wenn derselbe Anbieter schon einen Key hat (erneute Prüfung).
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (saving || !access) return
