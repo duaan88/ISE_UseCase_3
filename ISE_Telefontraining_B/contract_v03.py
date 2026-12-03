@@ -11,6 +11,8 @@ FeedbackStatus = Literal["not_requested", "running", "ready", "failed"]
 
 @dataclass(frozen=True, slots=True)
 class Difficulty:
+    """Schwierigkeit des Falls: Preset und fünf Dimensionen (je 1–3); getrennt von der Gesprächsleistung."""
+
     preset: str
     emotional_intensity: int
     technical_complexity: int
@@ -21,6 +23,8 @@ class Difficulty:
 
 @dataclass(frozen=True, slots=True)
 class Message:
+    """Bestätigte Nachricht im Verlauf; `id` dient als Beleg, `assisted` markiert Coach-Hilfe."""
+
     id: str
     role: Literal["customer", "trainee"]
     turn: int
@@ -30,6 +34,8 @@ class Message:
 
 @dataclass(frozen=True, slots=True)
 class CompletedSessionSnapshot:
+    """Unveränderlicher Stand eines abgeschlossenen Gesprächs; einzige Gesprächsgrundlage der Bewertung."""
+
     contract_version: str
     session_id: str
     snapshot_version: int
@@ -43,18 +49,23 @@ class CompletedSessionSnapshot:
     messages: tuple[Message, ...]
 
     def to_dict(self) -> dict:
+        """JSON-fähige Kopie (Nachrichten als Liste) für die Bewertungseingabe."""
         data = asdict(self)
         data["messages"] = list(data["messages"])
         return data
 
 
 class Evidence(TypedDict):
+    """Beleg: Nachrichten-ID und Originalzitat eines `trainee`-Beitrags."""
+
     message_id: str
     quote: str
     assisted: bool
 
 
 class Observation(TypedDict):
+    """Bewertung eines Rubrikkriteriums mit Stufe, Begründung und Belegen."""
+
     criterion_id: str
     level: Literal["Gezeigt", "Teilweise gezeigt", "Übungsbedarf", "Keine Gelegenheit"]
     rationale: str
@@ -62,12 +73,16 @@ class Observation(TypedDict):
 
 
 class Finding(TypedDict):
+    """Belegte Stärke oder Verbesserung zu einem Kriterium."""
+
     criterion_id: str
     text: str
     evidence: list[Evidence]
 
 
 class CriticalFinding(TypedDict):
+    """Kritischer Befund einer Prüfregel (z. B. unbelegte Zusage), getrennt von der Kriterienbewertung."""
+
     rule_id: str
     reason: str
     evidence: list[Evidence]
@@ -82,6 +97,8 @@ class Coaching(TypedDict):
 
 
 class Feedback(TypedDict):
+    """Geprüfter Feedbackbericht zu genau einem Snapshot (`snapshot_version`) und einer Rubrikversion."""
+
     rubric_version: str
     snapshot_version: int
     criteria: list[Observation]
@@ -94,6 +111,8 @@ class Feedback(TypedDict):
 
 
 class EvaluationInput(TypedDict):
+    """Eingabe des Bewertungs-Agenten: Snapshot, Rubrik und interne Fallreferenz."""
+
     snapshot: dict
     rubric: dict
     scenario_reference: dict
@@ -106,6 +125,8 @@ class Evaluator(Protocol):
 
 
 class SessionView(TypedDict):
+    """Öffentliche Sicht auf eine Sitzung; einzige Antwortform aller Orchestrator-Aufrufe und der API."""
+
     contract_version: str
     session_id: str
     version: int
@@ -143,4 +164,5 @@ class SessionError(Exception):
         self.current = current
 
     def to_dict(self) -> dict:
+        """Fehlerdaten ohne `current` für Oberflächen und HTTP-Fehlerantwort."""
         return {"code": self.code, "message": self.message, "retryable": self.retryable}

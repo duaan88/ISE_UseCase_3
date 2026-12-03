@@ -89,6 +89,8 @@ class OpenAIChat:
 
 
 class Blablador(OpenAIChat):
+    """Blablador (FZ Jülich), Standardanbieter; Key aus `BLABLADOR_API_KEY`, Modell aus `BLABLADOR_MODEL`."""
+
     provider_name = "Blablador"
     url = BLABLADOR_URL
     key_env = "BLABLADOR_API_KEY"
@@ -98,6 +100,8 @@ class Blablador(OpenAIChat):
 
 
 class Groq(OpenAIChat):
+    """Groq als ausdrücklich gewählter Alternativanbieter (`ISE_LLM_PROVIDER=groq`, Key `GROQ_API_KEY`)."""
+
     provider_name = "Groq"
     url = GROQ_URL
     key_env = "GROQ_API_KEY"

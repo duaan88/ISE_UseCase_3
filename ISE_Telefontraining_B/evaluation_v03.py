@@ -221,12 +221,14 @@ def load_knowledge(path=KNOWLEDGE_FILE, *, scenario_id=None):
 
 
 def _required_text(value):
+    """Pflichtfeld: nichtleerer Text ohne Randleerraum, sonst `InvalidEvaluation`."""
     if not isinstance(value, str) or not value.strip():
         raise InvalidEvaluation("Textfeld der Bewertung fehlt.")
     return value.strip()
 
 
 def _entries(raw, key):
+    """Liste von Objekten unter `key` (z. B. `criteria`); jede andere Form verwirft den Bericht."""
     items = raw.get(key)
     if not isinstance(items, list) or any(not isinstance(item, dict) for item in items):
         raise InvalidEvaluation(f"Ungültige Einträge in {key}.")
@@ -250,12 +252,14 @@ def validate_feedback(raw, snapshot, rubric):
     messages = {msg["id"]: msg for msg in snapshot["messages"] if msg["role"] == "trainee"}
 
     def criterion_id(item):
+        """Kriterien-ID eines Eintrags; erlaubt sind nur IDs der Rubrik."""
         value = item.get("criterion_id")
         if not isinstance(value, str) or value not in criterion_ids:
             raise InvalidEvaluation("Unbekannte Kriterien-ID.")
         return value
 
     def evidence(item, *, no_opportunity=False, strict=False):
+        """Löst Beleg-IDs in Originalzitate bestätigter Servicebeiträge auf (`no_opportunity`: Liste leer)."""
         ids = item.get("evidence_ids")
         if not isinstance(ids, list) or bool(ids) == no_opportunity:
             raise InvalidEvaluation("Belegliste passt nicht zur Bewertungsstufe.")
@@ -344,6 +348,12 @@ def evaluate(evaluation_input, model):
 
 
 def _evaluate(evaluation_input, model, *, repair_reason=None):
+    """Ein Bewertungsdurchlauf: Auftrag fallbezogen ergänzen, Modell einmal fragen, Ausgabe prüfen.
+
+    Das Modell sieht nur Schwierigkeit, Abschlussgrund, Nachrichten und Rubrik, nie die interne
+    Fallreferenz. Nach der Prüfung (`validate_feedback`) folgen fallbezogene Schutzregeln.
+    `repair_reason` nennt beim Neuversuch nur den Prüfgrund, nicht die verworfene Ausgabe.
+    """
     snapshot = evaluation_input["snapshot"]
     template = scenario_template_id(snapshot["scenario_id"])
     rubric = evaluation_input["rubric"]

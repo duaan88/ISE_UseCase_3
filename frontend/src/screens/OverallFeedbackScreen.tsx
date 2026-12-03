@@ -1,3 +1,6 @@
+// Gesamtfeedback (alle bewerteten Übungen dieses Besuchs) und Lernprofil (freiwillig im Browser
+// gespeichert). Die Verdichtung rechnet das Backend (POST /overall-feedback) ohne Modellaufruf;
+// diese Ansicht zeigt nur Ergebnis, Übungsvorschläge und Fortschritt an.
 import { useEffect, useMemo, useState } from 'react'
 import iconPlayBlue from '../assets/figma/icon-play-blue.svg'
 import iconPhoneOffRed28 from '../assets/figma/icon-phone-off-red-28.svg'
@@ -12,6 +15,7 @@ import './screens.css'
 const MODES = [['training', 'Training'], ['testing', 'Simulation']] as const
 const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 })
 
+/** Fortschritt eines Kriteriums: Durchschnitt früherer und jüngster Bewertungen (0–2 Punkte). */
 function ProgressRow({ label, earlier, recent, sample_size }: CriterionProgress & { label: string }) {
   const change = recent > earlier ? 'Verbessert' : recent < earlier ? 'Gesunken' : 'Unverändert'
   const periods = [['Früher', earlier], ['Zuletzt', recent]] as const
@@ -33,6 +37,7 @@ function ProgressRow({ label, earlier, recent, sample_size }: CriterionProgress 
   )
 }
 
+/** personal = Lernprofil (gespeicherte Übungen), sonst Gesamtfeedback des aktuellen Besuchs. */
 export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t: Training; personal: boolean }) {
   const [result, setResult] = useState<{ exercises: RatedExercise[]; summary: OverallFeedback | null } | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -43,6 +48,8 @@ export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t:
   const summary = result?.exercises === exercises ? result.summary : null
   const failed = result?.exercises === exercises && result.summary === null
 
+  // Neu verdichten, wenn sich die Übungsliste ändert oder „Erneut versuchen“ gewählt wird.
+  // Das Ergebnis gilt nur für genau diese Liste (Vergleich über die Referenz).
   useEffect(() => {
     if (!exercises?.length) return
     let active = true

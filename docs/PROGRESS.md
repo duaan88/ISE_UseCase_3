@@ -1,5 +1,21 @@
 # Arbeitsstand
 
+## 03.12.2026 spät – Lucas (A): Kommentare in Bereich B und gemeinsamen Dateien
+
+- **Backup vorher:** Tag `backup/final-cleanup-b-2026-12-03` (= `origin/main` `ca5948e`, lokal), Bundle,
+  ZIP und Kopie unter `Documents/ISE_UseCase_3_Backup_2026-12-03_final_b`.
+- Branch `fix/final-cleanup-b`. **Nur Kommentare und Docstrings**, keine Logik-, Vertrags- oder
+  Verhaltensänderung. Pauline ist als Reviewerin eingetragen; Merge erst nach ihrer Freigabe.
+- **Bereich B:** Docstrings in `evaluation_v03.py` (u. a. `_evaluate`, Belegprüfung), `coach_v03.py`,
+  `model_access_v03.py`, `fixture_v03.py`, `streamlit_app.py`. Kopf- und Funktionskommentare in
+  `ModelAccessDialog.tsx`, `OverallFeedbackScreen.tsx`, `useLearningProfile.ts`, `practice.ts`.
+- **Gemeinsam:** Docstrings für die Datenklassen in `contract_v03.py` (AST ohne Docstrings vorher/
+  nachher identisch geprüft) und für `Blablador`/`Groq` in `llm_client.py`.
+- Geplant, ausgeführt und bestanden: 275 Python-Tests (Testadapter) und 67 Frontend-Tests nach jedem
+  Schritt, Produktionsbuild, Lint ohne Fehler (3 Warnungen wie vorher). Kein Live-Modell nötig.
+- Nur notiert: Prüfmuster für Markdown-Codeblöcke dreifach (`customer_v03`, `evaluation_v03`,
+  `coach_v03`), eine Zusammenführung wäre eine neue gemeinsame Abstraktion.
+
 ## 03.12.2026 spät – Lucas (A): Finale Code-Optimierung vor der Abgabe
 
 - **Backup vorher:** Tag `backup/final-cleanup-2026-12-03` (= `origin/main` `be30819`, lokal), Bundle,

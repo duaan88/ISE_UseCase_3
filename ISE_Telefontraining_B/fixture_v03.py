@@ -20,16 +20,19 @@ LABELS = {
 
 
 def load_fixture(name):
+    """Lädt ein festes Testgespräch aus `beispiele/v03` (nur bekannte Namen)."""
     if name not in LABELS:
         raise ValueError("Unbekanntes Testgespräch.")
     return json.loads((DIRECTORY / f"{name}.json").read_text(encoding="utf-8"))
 
 
 def _observation(criterion_id, level, rationale, *ids):
+    """Kriterienbewertung im Rohformat des Modells (mit Beleg-IDs)."""
     return dict(criterion_id=criterion_id, level=level, rationale=rationale, evidence_ids=list(ids))
 
 
 def _suggestion(criterion_id, text, *ids):
+    """Stärke oder Verbesserung im Rohformat des Modells."""
     return dict(criterion_id=criterion_id, text=text, evidence_ids=list(ids))
 
 
@@ -63,6 +66,8 @@ def fixture_model_output(name):
 
 
 class FixtureModel:
+    """Testmodell: liefert die synthetische Bewertung des gewählten Gesprächs, ohne Netz."""
+
     def __init__(self, name):
         self.name = name
 
@@ -71,12 +76,15 @@ class FixtureModel:
 
 
 class FixtureError(ValueError):
+    """Fehler im Format der Vertragsfehler (`code`, `message`, `retryable`) mit optionalem `current`."""
+
     def __init__(self, code, message, *, current=None, retryable=False):
         super().__init__(message)
         self.current = current
         self.error = dict(code=code, message=message, retryable=retryable)
 
     def to_dict(self):
+        """Fehlerdaten wie bei `SessionError.to_dict` (für `streamlit_app.report_error`)."""
         return self.error.copy()
 
 
@@ -91,6 +99,7 @@ class FixtureOrchestrator:
         self.requests = {}
 
     def start_session(self, **request):
+        """Startet das Testgespräch mit der ersten Kundennachricht der Vorlage."""
         self.view = {
             **self.fixture,
             **{key: request[key] for key in ("usage_mode", "training_mode", "coach_enabled", "profile_id", "consent_to_store")},
@@ -101,16 +110,19 @@ class FixtureOrchestrator:
         return deepcopy(self.view)
 
     def get_session(self, session_id):
+        """Kopie der Sicht; fremde oder verworfene IDs ergeben `SESSION_NOT_FOUND`."""
         if not self.view or self.view["session_id"] != session_id:
             raise FixtureError("SESSION_NOT_FOUND", "Die Sitzung wurde verworfen.")
         return deepcopy(self.view)
 
     def next_sample(self):
+        """Vorgegebener Servicebeitrag der nächsten Runde oder `None` am Ende der Vorlage."""
         messages = self.fixture["messages"]
         index = len(self.view["messages"])
         return messages[index]["text"] if index < len(messages) else None
 
     def _check(self, session_id, expected_version, request_id, action):
+        """Prüft `request_id` und Version; `None` heißt: Anfrage bereits bestätigt (Wiederholung)."""
         current = self.get_session(session_id)
         signature = (expected_version, action)
         if request_id in self.requests:
@@ -122,11 +134,13 @@ class FixtureOrchestrator:
         return signature
 
     def _commit(self, request_id, signature):
+        """Bestätigt die Anfrage, erhöht die Version und liefert die neue Sicht."""
         self.requests[request_id] = signature
         self.view["version"] += 1
         return deepcopy(self.view)
 
     def submit_turn(self, session_id, *, expected_version, request_id, text):
+        """Nimmt nur die vorgegebene Beispielantwort an und zeigt die nächste Kundenantwort."""
         signature = self._check(session_id, expected_version, request_id, ("turn", text))
         if signature is None:
             return self.get_session(session_id)
@@ -139,6 +153,7 @@ class FixtureOrchestrator:
         return self._commit(request_id, signature)
 
     def end_conversation(self, session_id, *, expected_version, request_id, action):
+        """Beenden ist nur am Anfang oder nach dem vollständigen Beispielgespräch möglich; Abbruch jederzeit."""
         signature = self._check(session_id, expected_version, request_id, ("end", action))
         if signature is None:
             return self.get_session(session_id)
@@ -154,6 +169,7 @@ class FixtureOrchestrator:
         return self._commit(request_id, signature)
 
     def request_feedback(self, session_id, *, expected_version, request_id):
+        """Bewertet den Snapshot mit dem echten Validator und dem Testmodell."""
         signature = self._check(session_id, expected_version, request_id, ("feedback",))
         if signature is None or self.view["feedback_status"] == "ready":
             return self.get_session(session_id)
@@ -176,6 +192,7 @@ class FixtureOrchestrator:
         return self._commit(request_id, signature)
 
     def discard_session(self, session_id):
+        """Verwirft das Testgespräch."""
         self.get_session(session_id)
         self.view = None
         self.requests.clear()
