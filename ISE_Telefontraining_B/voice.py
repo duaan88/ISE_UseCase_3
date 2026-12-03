@@ -1,6 +1,6 @@
 """Sprachschicht am Rand der Architektur: ElevenLabs für Stimme und Spracherkennung.
 
-Autor: Lucas (A). Entwurf: docs/superpowers/specs/2026-12-02-sprachmodus-design.md
+Entwurf: docs/superpowers/specs/2026-12-02-sprachmodus-design.md
 
 - Der Kern (Orchestrator, Agenten, Bewertung) bleibt reiner Text. Dieses Modul wandelt nur
   Kundentext in Audio und Aufnahmen der Servicekraft in Text um.
@@ -24,7 +24,7 @@ from uuid import uuid4
 
 BASE_URL = "https://api.elevenlabs.io"
 TIMEOUT_S = 20
-# Früherer Plattencache (bis 03.12.); wird nur noch von `purge_legacy_cache` aufgeräumt.
+# Plattencache älterer Versionen; wird nur noch von `purge_legacy_cache` aufgeräumt.
 CACHE_DIR = Path(__file__).with_name(".voice_cache")
 AUDIO_DIR = Path(__file__).with_name("beispiele") / "v03" / "audio"
 
@@ -47,6 +47,7 @@ class VoiceError(Exception):
 
 
 def _key() -> str:
+    """ElevenLabs-Key aus der Umgebung (nur im Backend, nie im Frontend)."""
     return os.environ.get("ELEVENLABS_API_KEY", "").strip()
 
 
@@ -95,8 +96,8 @@ def speak(text: str, scenario_id: str) -> bytes | None:
 def purge_legacy_cache() -> int:
     """Löscht den früheren Plattencache `.voice_cache` einmalig; liefert die Zahl gelöschter MP3s.
 
-    Bis 03.12. wurde Kunden-Audio dort dauerhaft abgelegt. Die API ruft das beim Start auf, damit
-    auf jedem Rechner nichts liegen bleibt (Befund Pauline: Audio löschen wie angekündigt).
+    Ältere Versionen legten Kunden-Audio dort dauerhaft ab. Die API ruft das beim Start auf, damit
+    auf keinem Rechner Audio liegen bleibt, wie in der Datenschutz-Notiz angekündigt.
     """
     if not CACHE_DIR.is_dir():
         return 0

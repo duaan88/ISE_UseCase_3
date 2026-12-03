@@ -1,9 +1,10 @@
-"""HTTP-Schicht v0.3 für das Web-Frontend (Autor: Lucas (A)).
+"""HTTP-Schicht v0.3 für das Web-Frontend (FastAPI).
 
 Bildet die Orchestrator-Aufrufe aus `contract_v03.py` 1:1 als JSON-Endpunkte ab (`docs/API.md`).
 Diese Datei enthält bewusst **keine Fachlogik**: Zustände, Hinweisfreigabe, Abschluss, Versionen
 und Idempotenz entscheidet allein der Orchestrator. Die API merkt sich nur, welcher Orchestrator
 (einer je Fall, weil die Rubrik vom Fall abhängt) zu welcher `session_id` gehört.
+API-Keys bleiben im Backend: Das Frontend spricht nie direkt mit einem Modellanbieter.
 
 Start (genau ein Worker, Sitzungen liegen im Prozessspeicher):
     python -m uvicorn api_v03:app --reload
@@ -235,9 +236,9 @@ def options() -> dict:
                       "supports_variants": supports_scenario_variants(scenario_id)})
     return {
         "contract_version": CONTRACT_VERSION,
-        # turn_limit: Rundenlimit des Falls (Teamentscheidung 03.12.: 12 Runden), damit das Briefing
+        # turn_limit: Rundenlimit des Falls (Teamentscheidung: 12 Runden), damit das Briefing
         # es anzeigen kann, ohne die Zahl im Frontend festzuschreiben.
-        # group/focus/minutes/case_file (03.12., Figma 06/08/13d): Szenario-Karte der Variante,
+        # group/focus/minutes/case_file (Figma 06/08/13d): Szenario-Karte der Variante,
         # Trainingsfokus und Dauer der Karte sowie die fiktive Personenakte (fallakten_v03).
         "scenarios": cards,
         "difficulty_presets": dict(DIFFICULTY_LABELS),
@@ -276,7 +277,7 @@ def create_app(core_builder: Callable[[str], object] = build_web_core, *,
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         """Bereinigt den früheren Audio-Plattencache und steuert den minütlichen Routing-Abgleich."""
-        # Einmalige Bereinigung des früheren Plattencaches (bis 03.12. lag Kunden-Audio dort).
+        # Einmalige Bereinigung des früheren Plattencaches (ältere Versionen legten Kunden-Audio dort ab).
         removed = voice.purge_legacy_cache()
         if removed:
             log.info("Früheren Audio-Zwischenspeicher bereinigt: %d Datei(en)", removed)
@@ -323,6 +324,9 @@ def create_app(core_builder: Callable[[str], object] = build_web_core, *,
 
     def model_call(session_id: str, operation: str, visit: UUID4 | None, **fields):
         """Leitet einen Aufruf mit Modellbedarf (Kundenrunde, Feedback) weiter.
+
+        `request_access` ist eine Kontextvariable: Sie gilt nur für diesen einen Aufruf und
+        Thread, so mischen sich Zugänge paralleler Besuche nicht.
 
         Vorher wird der Modellzugang des App-Besuchs geprüft und für genau diesen Aufruf
         gesetzt. Fehlt er, antwortet die API sofort mit `MODEL_UNAVAILABLE`, ohne den Kern

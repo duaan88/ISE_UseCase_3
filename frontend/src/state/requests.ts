@@ -10,6 +10,7 @@ export interface PendingAction {
   requestId: string
 }
 
+/** Neue, zufällige request_id (UUID) für eine Nutzeraktion. */
 export function newRequestId(): string {
   return crypto.randomUUID()
 }
@@ -20,6 +21,7 @@ export function requestIdFor(pending: PendingAction | null, signature: string): 
   return { signature, requestId: newRequestId() }
 }
 
+/** Eindeutiger Schlüssel einer Aktion: Sitzung, Version, Operation und Inhalte. */
 export function signatureOf(sessionId: string, version: number, operation: string, fields: unknown = null): string {
   return JSON.stringify([sessionId, version, operation, fields])
 }

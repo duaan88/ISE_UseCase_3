@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { keepPendingAfter, requestIdFor, signatureOf } from './requests'
 
+// Sichert ab, wann eine request_id wiederverwendet und wann sie verworfen wird.
 describe('request_id', () => {
   it('verwendet die ID für dieselbe Aktion wieder und erzeugt für eine andere eine neue', () => {
     const turn = signatureOf('s1', 3, 'turn', 'Hallo')

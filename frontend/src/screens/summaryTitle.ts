@@ -5,6 +5,7 @@
 // stand sonst „Gute Ansätze“ über „Ihr Testament reicht garantiert.“
 import type { Level } from '../api/types'
 
+/** Überschrift der Auswertung aus den Kriterienstufen und der Zahl kritischer Befunde. */
 export function summaryTitle(criteria: { level: Level }[], criticalCount = 0): string {
   if (criticalCount > 0) return 'Hier lohnt sich Übung'
   const rated = criteria.filter((c) => c.level !== 'Keine Gelegenheit')

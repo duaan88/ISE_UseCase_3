@@ -7,6 +7,8 @@ from scenarios_v03 import DIFFICULTIES, SCENARIOS, evaluate_turn, start_context,
 
 
 class DemoCasesTests(unittest.TestCase):
+    """Sichert die Fallregeln der Demo-Fälle Claudia und Heinrich ab: verdeckte Hinweise, Fakten auf Nachfrage, Einigung."""
+
     def test_hinweise_bleiben_bis_zur_passenden_nachfrage_verdeckt(self):
         fragen = {
             "bereavement_payout": ("Geht es um die Auszahlung?", "Was ist Ihnen bisher mitgeteilt worden?"),
@@ -26,13 +28,13 @@ class DemoCasesTests(unittest.TestCase):
 
     def test_claudia_hinweis_meint_die_bescheinigung_ihres_mannes(self):
         # Persona-Unterlage S. 4: Die Todesbescheinigung des Ehemanns wurde falsch zugeordnet
-        # (Befund aus der Groq-Abnahme, docs/ABNAHME.md). Autor: Lucas (A).
+        # (Befund aus der Groq-Abnahme, docs/ABNAHME.md).
         hinweis = SCENARIOS["bereavement_payout"].card.hinweis
         self.assertIn("Todesbescheinigung meines Mannes", hinweis)
         self.assertNotIn("meine Todesbescheinigung", hinweis)
 
     def test_fallakte_fakten_erst_auf_gezielte_nachfrage(self):
-        # Persona-Unterlage S. 4 und 8: weitere Fakten der Fallakte nur auf Nachfrage. Autor: Lucas (A).
+        # Persona-Unterlage S. 4 und 8: weitere Fakten der Fallakte nur auf Nachfrage.
         faelle = {
             "bereavement_payout": (("Wie lautet Ihre Vertragsnummer?", "LV 1004-5583"),
                                    ("Wie hoch ist Ihre monatliche Rate?", "1.150 €")),
@@ -172,7 +174,7 @@ class DemoCasesTests(unittest.TestCase):
 
 
 class RichterEngelTests(unittest.TestCase):
-    """Persona-Unterlage S. 5–6 (Richter) und S. 9–10 (Engel). Autor: Lucas (A)."""
+    """Sichert die Fälle Richter (Persona-Unterlage S. 5–6) und Engel (S. 9–10) ab."""
 
     def turn(self, fall, context, text, preset="medium"):
         return evaluate_turn(SCENARIOS[fall], DIFFICULTIES[preset], context, text)

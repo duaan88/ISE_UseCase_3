@@ -1,4 +1,4 @@
-"""Coach-Agent: Übungstipp und Beispielformulierung nach der Bewertung (Autor: Lucas (A)).
+"""Coach-Agent: Übungstipp und Beispielformulierung nach der Bewertung.
 
 Entwurf: docs/superpowers/specs/2026-12-02-coach-agent-design.md
 
@@ -18,6 +18,7 @@ from llm_client import Modell
 from pruefregeln import zusage_beleg
 from scenarios_v03 import SCENARIOS, critical_rule, scenario_template_id
 
+# Höchstlängen in Zeichen; längere Antworten werden verworfen statt gekürzt.
 TIP_MAX = 300
 EXAMPLE_MAX = 250
 # Reihenfolge der Dringlichkeit: erst Übungsbedarf, dann teilweise gezeigt.
@@ -67,7 +68,11 @@ def _bu_rejection_coaching(focus: str, snapshot: dict) -> Coaching | None:
 
 
 def coach(report: Feedback, snapshot: dict, rubric: dict, model: Modell) -> Coaching | None:
-    """Fragt den Coach-Agenten und liefert nur eine geprüfte Antwort, sonst None."""
+    """Fragt den Coach-Agenten und liefert nur eine geprüfte Antwort, sonst None.
+
+    Fehler des Coach-Modells führen nie zu einem Fehler im Feedback: Der Bericht bleibt
+    gültig und erscheint dann ohne `coaching`.
+    """
     focus = select_focus(report)
     if focus is None:
         return None

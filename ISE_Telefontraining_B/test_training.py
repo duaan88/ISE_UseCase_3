@@ -1,3 +1,5 @@
+"""Tests des Altkerns `training.py` ohne Netz (Altbestand, bleibt für ältere Abläufe grün)."""
+
 import io
 import json
 import os
@@ -49,6 +51,8 @@ def kritische_regie(beleg, regel_id="auszahlung_termin_offen"):
 
 
 class TelefontrainingTest(unittest.TestCase):
+    """Sichert den Grundablauf des Altkerns ab: Runde, Abbruch, Feedback mit Originalzitat."""
+
     def setUp(self):
         self.modell = Uebungsmodell()
         self.gespraech = starte("auszahlung", EINSCHAETZUNG)
@@ -127,6 +131,8 @@ class TelefontrainingTest(unittest.TestCase):
 
 
 class StartUndFallkartenTest(unittest.TestCase):
+    """Sichert im Altkern Direktstart, Fokuswahl und fallbezogene Nachfragen ab."""
+
     def test_direktstart_ohne_umfrage_mit_funktionierender_runde(self):
         gespraech = starte("auszahlung")
         self.assertIsNone(gespraech.fokus)
@@ -219,6 +225,8 @@ class StartUndFallkartenTest(unittest.TestCase):
 
 
 class RundenUndModellgrenzenTest(unittest.TestCase):
+    """Sichert im Altkern Rundenlimit, verdeckte Hinweise und die Behandlung von Modellfehlern ab."""
+
     def test_nachfrage_ohne_freigabe_verraet_keinen_privaten_formularhinweis(self):
         modell = NachgebildetesModell(Regie=regie_antwort(frage=1))
         gespraech = naechste_runde(starte("auszahlung"), "Guten Tag.", modell)
@@ -317,6 +325,8 @@ class RundenUndModellgrenzenTest(unittest.TestCase):
 
 
 class CoachUndEntwurfTest(unittest.TestCase):
+    """Sichert im Altkern die Coach-Modi und den Umgang mit Antwortentwürfen ab."""
+
     GARANTIE = "Das Geld ist morgen garantiert da"
 
     def test_aus_blockiert_abruf_und_automatischen_coach(self):
@@ -493,6 +503,8 @@ class CoachUndEntwurfTest(unittest.TestCase):
 
 
 class BewertungsVertragTest(unittest.TestCase):
+    """Sichert im Altkern ab, dass die Bewertung nur bestätigte Texte und gültige Belegstellen nutzt."""
+
     def setUp(self):
         self.modell = Uebungsmodell()
         self.ende = beende(naechste_runde(starte("auszahlung"), "Guten Tag.", self.modell))

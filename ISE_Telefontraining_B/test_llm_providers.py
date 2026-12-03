@@ -11,6 +11,8 @@ from llm_client import Blablador, Modellfehler, model_from_environment, selected
 
 
 class ModellanbieterTests(unittest.TestCase):
+    """Sichert die ausdrückliche Anbieterwahl ab: kein automatischer Wechsel, eigener Endpunkt je Anbieter."""
+
     def test_blablador_bleibt_standard(self):
         with patch.dict(os.environ, {}, clear=True):
             self.assertIs(selected_provider(), Blablador)

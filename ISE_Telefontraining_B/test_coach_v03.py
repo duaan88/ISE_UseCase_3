@@ -1,4 +1,4 @@
-"""Coach-Agent im Feedback-Ablauf, ohne Netz (Autor: Lucas (A)).
+"""Coach-Agent im Feedback-Ablauf, ohne Netz.
 
 Entwurf: docs/superpowers/specs/2026-12-02-coach-agent-design.md
 """
@@ -38,6 +38,8 @@ def model_answer(tip="Benennen Sie die Belastung konkret.", example="Ich höre, 
 
 
 class ContractTests(unittest.TestCase):
+    """Sichert ab, dass Vertrag und Bewertung das additive Feld `coaching` kennen."""
+
     def test_bewertung_hat_coaching_feld(self):
         bericht, _ = report({})
         self.assertIn("coaching", bericht)
@@ -50,6 +52,8 @@ class ContractTests(unittest.TestCase):
 
 
 class FocusTests(unittest.TestCase):
+    """Sichert die Wahl des Fokuskriteriums ab: Übungsbedarf vor „Teilweise gezeigt“, sonst kein Coaching."""
+
     def test_uebungsbedarf_vor_teilweise(self):
         from coach_v03 import select_focus
         bericht, _ = report({"empathy": "Teilweise gezeigt", "next_step": "Übungsbedarf"})
@@ -64,6 +68,8 @@ class FocusTests(unittest.TestCase):
 
 
 class CoachTests(unittest.TestCase):
+    """Sichert den Coach-Agenten ab: Auftrag, fallbezogene Verbote und das Verwerfen ungültiger Antworten."""
+
     def run_coach(self, model, levels=None, fall="bereavement_payout"):
         from coach_v03 import coach
         bericht, rubric = report(levels or {"empathy": "Übungsbedarf"}, fall)
@@ -152,6 +158,8 @@ class CoachTests(unittest.TestCase):
 
 
 class PipelineTests(unittest.TestCase):
+    """Sichert den Feedback-Teilprozess ab: Coaching wird ergänzt, ein Coach-Fehler macht das Feedback nicht ungültig."""
+
     def evaluation_input(self, levels):
         bericht, rubric = report(levels)
         raw = {"criteria": [{"criterion_id": row["criterion_id"], "level": row["level"],

@@ -1,4 +1,9 @@
-"""Mehrzügiger Textlauf, lokal oder mit dem konfigurierten Modellanbieter."""
+"""Mehrzügiger Textlauf, lokal oder mit dem konfigurierten Modellanbieter.
+
+Terminal-Demo des Orchestrators ohne Oberfläche: feste, synthetische Servicebeiträge je Fall,
+die Kundenantworten kommen vom Kunden-Agenten (lokales Beispielmodell oder mit `--live`).
+Aufruf: python demo_v03.py [--scenario FALL] [--live]
+"""
 
 import argparse
 
@@ -7,6 +12,7 @@ from customer_v03 import CustomerAgent, ExampleCustomerModel
 from llm_client import selected_provider
 from orchestrator_v03 import Orchestrator
 
+# Feste Servicebeiträge je Fall; mit dem lokalen Beispielmodell enden sie in einer Einigung.
 TURNS = {
     "payout_missing": (
         "Ich verstehe, dass die Wartezeit Sie belastet. Was wurde Ihnen zuletzt zur Auszahlung mitgeteilt?",
@@ -33,7 +39,7 @@ TURNS = {
         "Sie können die Änderung schriftlich erklären. Ich sende Ihnen das Formular. "
         "Was wäre für Sie danach der erste Schritt?",
     ),
-    # Richter und Engel (Autor: Lucas (A)): führen mit dem lokalen Beispielmodell zur Einigung.
+    # Richter und Engel: führen mit dem lokalen Beispielmodell zur Einigung.
     "bu_rejection": (
         "Ich verstehe Ihren Ärger. Warum wurde Ihr Antrag laut Brief abgelehnt?",
         "Einfach gesagt: Eine frühere Behandlung fehlte im Antrag. Sie können Widerspruch einlegen "
@@ -93,6 +99,7 @@ TURNS = {
 
 
 def demo(customer: CustomerAgent, scenario_id: str) -> None:
+    """Spielt einen Fall Runde für Runde durch, beendet ihn und verwirft die Sitzung danach."""
     orchestrator = Orchestrator(customer)
     view = orchestrator.start_session(
         contract_version=CONTRACT_VERSION, request_id="demo-start",

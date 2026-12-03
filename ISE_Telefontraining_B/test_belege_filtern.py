@@ -15,6 +15,8 @@ def ids_by_role(snapshot, role):
 
 
 class BelegeFilternTests(unittest.TestCase):
+    """Sichert die Belegprüfung ab: ungültige IDs aussortieren, ohne gültigen Beleg Bericht verwerfen."""
+
     def setUp(self):
         self.rubric, _ = load_knowledge()
         self.snapshot = load_fixture("regular")
@@ -49,7 +51,7 @@ class BelegeFilternTests(unittest.TestCase):
             validate_feedback(raw, self.snapshot, self.rubric)
 
     def test_kritischer_befund_mit_kunden_id_und_unpassender_service_id_bleibt_ungueltig(self):
-        # Review Pauline (PR #24): Nach dem Aussortieren der Kunden-ID bliebe die Begrüßung als
+        # Review-Befund: Nach dem Aussortieren der Kunden-ID bliebe die Begrüßung als
         # Beleg für eine zugesagte BU-Rente stehen. Kritische Befunde lehnen jede ungültige ID ab.
         rubric, _ = load_knowledge(scenario_id="bu_rejection")
         snapshot = {"scenario_id": "bu_rejection", "snapshot_version": 3, "difficulty": {},

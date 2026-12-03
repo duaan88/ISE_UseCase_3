@@ -1,5 +1,23 @@
 # Arbeitsstand
 
+## 03.12.2026 Nacht – Lucas (A): Kommentare im gesamten Code (Abgabekriterium „kommentiert“)
+
+- Branch `fix/kommentare` (von `main` `8677740`), **nicht committet**. **Nur Kommentare und
+  Docstrings/JSDoc**: AST-Vergleich mit HEAD ohne Docstrings bzw. Kommentare für alle 32
+  Python- und 29 TS/TSX-Dateien identisch.
+- Dateiköpfe mit Rolle in der Architektur, Docstrings mit `Args`/`Raises` (Fehlercodes),
+  Abschnittsüberschriften in langen Funktionen, je Testklasse bzw. `describe` ein Satz.
+  Namensvermerke („Autor: …“, „Befund/Review Pauline“) entfernt; Zuordnung steht in der Git-Historie.
+- Korrigiert: Kopf `contract_v03.py` (nicht nur Streamlit), `build_provider_core` (Kunde ist
+  standardmäßig live), `Modellfehler` (auch Netzfehler), Kommentar zu `DEMO_SCENARIO_IDS`.
+- **Für Pauline (Durchsicht vor Merge):** `evaluation_v03.py`, `coach_v03.py`, `model_access_v03.py`,
+  `streamlit_app.py`, `test_person_b_v03.py`, `test_streamlit_core_v03.py`, `test_belege_filtern.py`,
+  `ModelAccessDialog.tsx`; gemeinsam: `contract_v03.py`, `llm_client.py`.
+- Nicht angefasst: `app.py`, `index.html`, `lernprofil.py`, `fixture_v03.py`, `demo_lernprofil.py`,
+  `demo_uebergabe.py`, CSS-Dateien (Köpfe vorhanden). `training.py` nur als Altbestand markiert.
+- Geplant, ausgeführt, bestanden: 275 Python-Tests (Testadapter), 67 Frontend-Tests,
+  Produktionsbuild, Lint ohne Fehler (3 Warnungen wie vorher). `graphify update .` ausgeführt.
+
 ## 03.12.2026 spät – Lucas (A): Kommentare in Bereich B und gemeinsamen Dateien
 
 - **Backup vorher:** Tag `backup/final-cleanup-b-2026-12-03` (= `origin/main` `ca5948e`, lokal), Bundle,

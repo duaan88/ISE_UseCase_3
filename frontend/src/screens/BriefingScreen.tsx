@@ -41,6 +41,7 @@ const MODUS_ICON: Record<TrainingMode, [string, string]> = {
   testing: [iconHeadphonesWhite, iconHeadphones],
 }
 
+/** Briefing vor dem Gespräch: Fall, Schwierigkeit, Modus, Leitfaden; „Gespräch starten“ ruft den Orchestrator. */
 export function BriefingScreen({ api, t }: { api: ApiClient; t: Training }) {
   const [preparing, setPreparing] = useState(false)
   const [variantError, setVariantError] = useState('')
@@ -191,7 +192,7 @@ export function BriefingScreen({ api, t }: { api: ApiClient; t: Training }) {
           )}
           <p className="einrichten__hinweis">
             Der Modus gilt für das ganze Gespräch. Anonym: kein Login, das Gespräch wird nicht gespeichert.
-            {/* Datenschutz (Befund Pauline 03.12.): Mit Cloud-Stimme verlässt der Kundentext das Backend. */}
+            {/* Datenschutz: Mit Cloud-Stimme verlässt der Kundentext das Backend. */}
             {options.cloud_voice && ' Zum Vorlesen werden die Kundentexte an ElevenLabs übermittelt; das Audio '
               + 'liegt nur während der Übung im Arbeitsspeicher.'}
           </p>

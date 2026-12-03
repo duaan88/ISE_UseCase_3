@@ -10,6 +10,7 @@ export const DESIGN_HEIGHT = 900
 const MIN_SCALE = 0.75
 const MAX_SCALE = 2
 
+/** Skalierungsfaktor für die Fenstergröße, begrenzt auf MIN_SCALE bis MAX_SCALE. */
 export function uiScaleFor(width: number, height: number): number {
   const scale = Math.min(width / DESIGN_WIDTH, height / DESIGN_HEIGHT)
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))

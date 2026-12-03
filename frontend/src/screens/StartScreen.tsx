@@ -14,6 +14,7 @@ import { Button } from '../components/ui'
 import type { Training } from '../state/useTraining'
 import './screens.css'
 
+/** Startseite: Wahl zwischen Training und Simulation. */
 export function StartScreen({ t }: { t: Training }) {
   const labels = t.options?.training_modes
   return (

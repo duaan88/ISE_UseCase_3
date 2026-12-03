@@ -1,11 +1,19 @@
-"""Gemeinsame Python-Schnittstelle v0.3 für Gesprächskern und Streamlit."""
+"""Vertrag v0.3: gemeinsame Python-Schnittstelle zwischen Gesprächskern (A) und Bewertung/Oberflächen (B).
+
+Legt Datentypen, Statuswerte und Fehlerform fest, die Orchestrator, Agenten, Streamlit und
+die HTTP-Schicht (`api_v03.py`, beschrieben in `docs/API.md`) gemeinsam nutzen. Änderungen
+nur gemeinsam und mit angepassten Tests auf beiden Seiten.
+"""
 
 from dataclasses import asdict, dataclass
 from typing import Literal, Protocol, TypedDict
 
 CONTRACT_VERSION = "0.3"
+# Abschlussgründe: Einigung, Beenden durch die Servicekraft, Rundenlimit, Eskalation (Kundin
+# legt auf) und Abbruch. Nur `user_aborted` führt zum Status `aborted` ohne Feedback.
 EndReason = Literal["agreement", "user_finished", "turn_limit", "escalation", "user_aborted"]
 TrainingMode = Literal["training", "testing"]
+# Ablauf des freiwilligen Feedbacks: not_requested → running → ready bzw. failed (wiederholbar).
 FeedbackStatus = Literal["not_requested", "running", "ready", "failed"]
 
 
@@ -89,7 +97,7 @@ class CriticalFinding(TypedDict):
 
 
 class Coaching(TypedDict):
-    """Übungstipp des Coach-Agenten zu einem Kriterium mit Verbesserungsbedarf (additiv, 02.12.2026)."""
+    """Übungstipp des Coach-Agenten zu einem Kriterium mit Verbesserungsbedarf (additives Vertragsfeld)."""
 
     criterion_id: str
     tip: str
@@ -145,7 +153,7 @@ class SessionView(TypedDict):
     messages: list[dict]
     feedback_status: FeedbackStatus
     feedback: Feedback | None
-    # Additiv (03.12.2026, Figma 13/19): Stimmungswort der Kundin bzw. des Kunden nach der letzten
+    # Additiv (Figma 13/19): Stimmungswort der Kundin bzw. des Kunden nach der letzten
     # Runde (None vor der ersten Kundenantwort) und der Verlauf je Runde als {"turn", "mood"}.
     # Abgeleitet aus der internen Ärgerstufe 1–5; die Stufe selbst wird nicht ausgegeben.
     customer_mood: str | None
@@ -153,7 +161,14 @@ class SessionView(TypedDict):
 
 
 class SessionError(Exception):
-    """Fehler gemäß Vertrag, optional mit der aktuellen SessionView."""
+    """Fehler gemäß Vertrag, optional mit der aktuellen SessionView.
+
+    Wichtige Codes: `VALIDATION_ERROR` (ungültige Eingabe), `VERSION_CONFLICT` (veraltete
+    `expected_version`), `INVALID_STATE` (Aktion passt nicht zum Status), `SESSION_NOT_FOUND`
+    (verworfen oder abgelaufen), `MODEL_UNAVAILABLE` und `MODEL_OUTPUT_INVALID` (Modellfehler).
+    `retryable` sagt der Oberfläche, ob „Erneut versuchen“ sinnvoll ist. `current` liefert den
+    unveränderten Stand mit, damit die Oberfläche ohne zweiten Aufruf weiterarbeiten kann.
+    """
 
     def __init__(self, code: str, message: str, *, retryable: bool = False,
                  current: SessionView | None = None):

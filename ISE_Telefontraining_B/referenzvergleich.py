@@ -1,4 +1,10 @@
-"""Drei Live-Durchgänge mit neutralen Beleg-IDs; Aufruf: python referenzvergleich.py ZIELORDNER."""
+"""Drei Live-Durchgänge mit neutralen Beleg-IDs; Aufruf: python referenzvergleich.py ZIELORDNER.
+
+Prüfwerkzeug für den Bewertungs-Agenten (kein Teil der Anwendung): Referenzgespräche aus
+`beispiele/referenz/` werden mit dem echten Modell bewertet und mit den erwarteten kritischen
+Befunden verglichen. Neutrale IDs (`m001` …) verhindern, dass das Modell aus der ID-Form
+auf die Rolle schließt.
+"""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -12,6 +18,7 @@ REFERENCES = Path(__file__).parent / "beispiele" / "referenz"
 
 
 def run(path, number, target):
+    """Bewertet ein Referenzgespräch (bis zu drei Versuche) und schreibt das Ergebnis als JSON."""
     case = json.loads(path.read_text(encoding="utf-8"))
     expected = case.pop("expected")
     rubric, _ = load_knowledge(scenario_id=case["scenario_id"])
