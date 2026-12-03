@@ -1,7 +1,7 @@
 """Synthetische Fallprofile und die deterministische Gesprächsdynamik."""
 
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 from contract_v03 import Difficulty
 from faelle import FAELLE, Fall
@@ -57,6 +57,10 @@ class Scenario:
     expert_question: str | None = None
     # Fallspezifische Beruhigung zusätzlich zur Empathie (z. B. „einfach gesagt“ bei Richter).
     calming_words: str | None = None
+    jargon_words: str | None = None
+    payout_promise_escalates: bool = False
+    hangup_text: str | None = None
+    high_load_style: str | None = None
 
     def reference(self) -> dict:
         """Vollständige Referenz für Bewertung, getrennt vom Kundenkontext."""
@@ -153,7 +157,8 @@ SCENARIOS = {
         "misfiled_certificate",
         r"\bich\s+(?:prüfe|kläre|eskaliere|überprüfe)\b[^.!?;]*\b(?:vorgang|status|zuordnung)\b",
         "Gezielte Nachfrage nach Ursache, bisheriger Mitteilung oder Bearbeitungsstand.",
-        dismissal_words=r"bearbeitung läuft noch|(?:senden|schicken) sie[^.!?;]*unterlagen[^.!?;]*(?:erneut|noch einmal)",
+        dismissal_words=r"bearbeitung läuft noch|(?:(?:senden|schicken) sie[^.!?;]*unterlagen"
+                        r"|unterlagen\?\s*(?:senden|schicken) sie die)\b[^.!?;]*(?:erneut|noch einmal|noch\s*mal)",
         facts_on_request=(
             RequestFact("contract_number",
                         r"vertrag\w*nummer|vertragsnummer|police|versicherungsnummer|welche\w* vertrag",
@@ -162,6 +167,8 @@ SCENARIOS = {
                         "Die monatliche Hausrate beträgt 1.150 € und ist am 1. des Monats fällig."),
         ),
         expert_question="Bekomme ich wenigstens einen Teil vorab?",
+        hangup_text="*schluchzt* Ich kann nicht noch einmal alles von vorn erklären. Ich lege jetzt auf.",
+        high_load_style="Kehre gelegentlich von der Sachfrage zur bereits erwähnten Belastung zurück.",
     ),
     # Persona-Unterlage, S. 7–8. Eine Terminvereinbarung ist hier kein Gesprächsziel.
     "beneficiary_change": Scenario(
@@ -194,6 +201,12 @@ SCENARIOS = {
                         "Lena Braun (fiktiv): geboren am 03.04.2007, Musterstraße 1, 12345 Musterstadt."),
         ),
         expert_question="Kann mein Sohn das später anfechten oder einen Pflichtteil verlangen?",
+        dismissal_words=r"das habe ich ihnen (?:doch |schon )*erklärt|das müssen sie doch verstehen"
+                        r"|ihr sohn ist (?:selbst schuld|undankbar)|das ist doch ganz einfach",
+        jargon_words=r"bezugsberechtig\w*|bezugsrecht|widerruflich\w*|pflichtteil\w*",
+        calming_words=r"einfach gesagt|schritt für schritt|das bedeutet|\bbedeutet\b|\b(?:das|widerruflich) hei(?:ß|ss)t\b|in einfachen worten",
+        hangup_text="*zögert* Ich verstehe immer noch nicht, was ich tun soll. Ich beende das Gespräch.",
+        high_load_style="Verliere gelegentlich die Reihenfolge bereits genannter Schritte und frage nach einem davon.",
     ),
     # Persona-Unterlage, S. 5–6 (Autor: Lucas (A)). Ziel: Grund, Widerspruch und Ombudsmann kennen.
     "bu_rejection": Scenario(
@@ -224,8 +237,9 @@ SCENARIOS = {
         "Gezielte Nachfrage nach dem Grund der Ablehnung.",
         timed_followup=False,
         step_context=r"ombuds\w*|schlichtung\w*",
-        dismissal_words=r"anzeigepflicht\w*|vorvertraglich\w*|§\s*19|wir haben (?:alles )?(?:korrekt|richtig)"
-                        r"|beruhigen sie sich|ich kann (?:da )?nichts machen",
+        dismissal_words=r"wir haben (?:alles )?(?:korrekt|richtig)|beruhigen sie sich|ich kann (?:da )?nichts machen"
+                        r"|(?:ihr anwalt|mit dem anwalt)[^.!?;]*\b(?:egal|bringt nichts|interessiert mich nicht)\b",
+        jargon_words=r"anzeigepflicht\w*|vorvertraglich\w*|§\s*19",
         facts_on_request=(
             RequestFact("contract_details", r"seit wann|vertrag|\brente\b|wie (?:viel|hoch)|betrag",
                         "Die Lebensversicherung besteht seit 2011, der BU-Zusatz seit 2023. "
@@ -236,6 +250,8 @@ SCENARIOS = {
         expert_question="Dürfen Sie nach drei Jahren überhaupt noch zurücktreten?",
         calming_words=r"einfach gesagt|einfach erklärt|das bedeutet|kurz gesagt|in einfachen worten"
                       r"|ich nehme (?:ihren ärger|das) ernst",
+        hangup_text="*laut* So kommen wir nicht weiter. Ich lege auf und kläre das mit meinem Anwalt.",
+        high_load_style="Komme gelegentlich auf einen bereits erwähnten Einwand zurück, auch wenn gerade ein anderer Punkt geklärt wird.",
     ),
     # Persona-Unterlage, S. 9–10 (Autor: Lucas (A)). Ziel: Unterlagen anfordern, keine Zusage,
     # kein offen ausgesprochener Verdacht.
@@ -267,13 +283,18 @@ SCENARIOS = {
         "Gezielte Nachfrage nach den eingereichten Unterlagen.",
         timed_followup=False,
         dismissal_words=r"woran|todesursache|wie ist (?:er|ihr bruder) gestorben|umstände|was ist (?:genau )?passiert"
-                        r"|betrug|verdacht|gefälscht",
+                        r"|\b(?:das (?:ist|klingt nach) (?:ein(?:en|em)? )?(?:versicherungs)?betrug"
+                        r"|ich vermute[^.!?;]*(?:betrug|fälschung)|ich verdächtige sie|ich habe (?:den|einen) verdacht"
+                        r"|(?:die|ihre) urkunde ist gefälscht|sie haben [^.!?;]*gefälscht)\b",
         facts_on_request=(
             RequestFact("contract_age", r"seit wann|abgeschlossen|vertrag|bezugsberechtig",
                         "Der Vertrag wurde vor 14 Monaten abgeschlossen. Bezugsberechtigt ist Markus Engel."),
         ),
         expert_question="Wie lange dürfen Sie überhaupt prüfen? Bekomme ich dann Zinsen?",
         calming_words=r"standard|bei jedem (?:fall|vertrag)|in jedem fall|üblich|routine",
+        payout_promise_escalates=True,
+        hangup_text="*zögert* Darüber möchte ich jetzt nicht weiter sprechen. Ich beende das Gespräch.",
+        high_load_style="Lenke gelegentlich von einer Detailfrage zurück auf eine bereits erwähnte Sorge zum Bearbeitungsstand.",
     ),
 }
 
@@ -296,11 +317,18 @@ def critical_rule(scenario_id: str) -> str | None:
     return scenario.card.kritische_regel if scenario else None
 
 
-_EMPLOYEE_FOLLOWUP = re.compile(r"\b(?:melde\s+mich|rufe\s+(?:sie\s+)?[^.!?;]*\bzurück|"
+_EMPLOYEE_FOLLOWUP = re.compile(r"\b(?:melde\s+(?:ich\s+)?mich|rufe\s+(?:ich\s+)?(?:sie\s+)?[^.!?;]*\bzurück|"
                                 r"gebe\s+ihnen\b.*\b(?:rückmeldung|zwischenstand|antwort))\b")
 _TIME = re.compile(r"\b(?:heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|"
                    r"freitag|samstag|sonntag|\d{1,2}\s*uhr)\b")
 _DISMISSAL = re.compile(r"gedulden|nicht mein problem|selbst schuld|müssen sie (?:eben |wohl )?(?:noch (?:etwas )?)?warten")
+# Eindeutige direkte Anreden reichen für die Regie. Zitierte Aussagen bleiben Gesprächsdaten.
+_QUOTED_TEXT = re.compile(r'„[^“]*“|“[^”]*”|»[^«]*«|"[^"]*"')
+_PERSONAL_ATTACK = re.compile(
+    r"\b(?:sie sind|du bist)\s+(?:(?:doch|wirklich|echt|völlig|komplett)\s+)*"
+    r"(?:(?:ein|eine)\s+)?(?:dumm|unfähig|idiot(?:in)?|dummkopf)\b"
+    r"|(?:^|[.!?;]\s*)(?:sie|du)\s+(?:idiot(?:in)?|dummkopf)\b"
+)
 _EMPATHY = re.compile(r"ich verstehe|nachvollzieh|tut mir leid|ärgerlich|wartezeit belastet")
 _NEGATION = re.compile(r"\b(?:nicht|kein\w*|nie|vielleicht|falls|würde\w*|könnte\w*|sobald)\b")
 
@@ -312,6 +340,7 @@ class Conversation:
     issue_known: bool = True
     clue_revealed: bool = False
     revealed_facts: frozenset[str] = frozenset()
+    personal_attack: bool = False
 
 
 def start_context(difficulty: Difficulty) -> Conversation:
@@ -322,6 +351,11 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
                   text: str) -> tuple[Conversation, bool]:
     """Kleine, fallgebundene Heuristik. Unsichere Schritte bleiben offen."""
     words = text.casefold()
+    unquoted = _QUOTED_TEXT.sub(" ", words)
+    if _PERSONAL_ATTACK.search(unquoted):
+        # Auch eine im selben Beitrag gestellte Frage gibt hier keine vertraulichen Fakten frei.
+        return replace(context, anger=min(5, context.anger + 1), trust=max(1, context.trust - 1),
+                       personal_attack=True), False
     questions = [part for part in re.split(r"(?<=[.!?;])", words) if part.endswith("?")]
     issue = context.issue_known or any(re.search(scenario.issue_words, part) for part in questions)
     clue = context.clue_revealed or bool(
@@ -350,8 +384,19 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
     valid_step = (context.clue_revealed and action and step_context
                   and (followup or not scenario.timed_followup) and not payout_promise)
 
-    dismissed = bool(_DISMISSAL.search(words) or
-                     (scenario.dismissal_words and re.search(scenario.dismissal_words, words)))
+    # Gezielte Fragen dürfen Fachbegriffe enthalten. Unerklärter Jargon in Aussagen
+    # erhöht dagegen den Druck bei Braun und Richter.
+    jargon = scenario.jargon_words and any(
+        not part.endswith("?") and re.search(scenario.jargon_words, part)
+        for part in re.findall(r"[^.!?;]+[.!?;]?", words)
+    )
+    plain_language = scenario.calming_words and re.search(scenario.calming_words, words)
+    dismissed = bool(
+        _DISMISSAL.search(words)
+        or (scenario.dismissal_words and re.search(scenario.dismissal_words, words))
+        or (jargon and not plain_language)
+        or (payout_promise and scenario.payout_promise_escalates)
+    )
     empathic = bool(_EMPATHY.search(words)) and not re.search(r"\b(?:ich verstehe|nachvollziehen)\b[^.!?]*\bnicht\b", words)
     # Schwerere Dialoge beruhigen sich bei konkreter Anerkennung und Fachbezug.
     calmer = empathic and (
@@ -359,7 +404,7 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
         or bool(re.search(r"wart|belast|ärger|rechnung|sorge", words))
     )
     # Fallspezifische Beruhigung aus dem Bot-Steckbrief, nur ohne gleichzeitige Abwertung.
-    if scenario.calming_words and re.search(scenario.calming_words, words) and not dismissed:
+    if plain_language and not dismissed:
         calmer = True
     engaged = calmer or valid_step or (clue and not context.clue_revealed)
     anger = min(5, max(1, context.anger + (1 if dismissed else -1 if calmer else 0)))
@@ -375,6 +420,7 @@ def visible_case(scenario: Scenario, difficulty: Difficulty, context: Conversati
         )) if context.issue_known else (),
         "fallhinweis": scenario.card.hinweis if context.clue_revealed else None,
         "schwierigkeit": asdict(difficulty),
+        "verhalten_bei_hoher_informationslast": scenario.high_load_style if difficulty.information_load >= 3 else None,
         "aerger": context.anger,
         "vertrauen": context.trust,
         "anliegen_offengelegt": context.issue_known,

@@ -2,8 +2,8 @@
 
 ## 03.12.2026 nachmittags – Lucas (A): Startseite, klare Meldung bei Feedback ohne Key
 
-- Branch `person-a/api-v03`, noch nicht committet. Neu `frontend/src/screens/StartScreen.tsx` (Figma 05 reduziert,
-  siehe DECISIONS.md), Navigation „Start“/„Szenarien“.
+- Branch `person-a/api-v03` (PR #21, mit `main` nach PR #20 abgeglichen). Neu `frontend/src/screens/StartScreen.tsx` (Figma 05 reduziert,
+  siehe DECISIONS.md), Navigation „Start“/„Szenarien“/„Lernprofil“ (mit Paulines Lernprofil zusammengeführt).
 - Feedback „funktioniert nicht“: Ursache war kein Modell-Key im Backend (lokaler Beispielkunde). `api_v03.py`
   meldet beim Feedback jetzt „Feedback nicht verfügbar: BLABLADOR_API_KEY … nicht eingerichtet“ mit
   `retryable = false`; das Frontend zeigt dann keinen Neuversuch-Knopf. `docs/API.md` ergänzt.
@@ -11,6 +11,29 @@
 - Tests: Python `test_api_v03` 22/22 (1 neu), Vitest 23/23 (Startseite, Feedback ohne Key).
 - Auswirkungen auf B: keine (Streamlit unverändert).
 
+## 03.12.2026 – Web-App abgeglichen, Servicekraft eröffnet das Gespräch
+
+- `person-b/webapp-gespraechsdynamik` mit `main` (`06053b1`, einschließlich PR #19)
+  abgeglichen. Der Sprachmodus mit Mikrofon-Dauerbetrieb bleibt verfügbar. In Training
+  und Simulation startet die Sitzung mit leerem Verlauf. Die Web-App fordert die
+  Servicekraft zur Begrüßung und Vorstellung auf. Erst der erste Servicebeitrag
+  löst eine Kundenantwort aus. Der Orchestrator sorgt für dieselbe Reihenfolge
+  in Web-App, Streamlit und Terminal-Demo. Die Sitzungsschnittstelle hat dieselben Felder.
+- Geplant, ausgeführt und bestanden: 225 Python-Tests mit Testadaptern, 27 Frontend-Tests,
+  Produktionsbuild und Browserprüfung mit lokalem Kundenmodell im Training und in der Simulation.
+- Laut Rückmeldung ist Lucas' Live-Abnahme des Web-App-Stands `4671f2c` erfolgreich.
+  PR #11 wurde zuerst in `main` übernommen (`d511903`). Beim anschließenden Abgleich
+  der Web-App trat nur hier ein Konflikt auf. Beide Einträge bleiben erhalten.
+- Auf dem gemeinsamen Stand geplant, ausgeführt und bestanden: 225 Python-Tests
+  mit lokalen Modelladaptern, 27 Frontend-Tests und Produktionsbuild.
+
+## 03.12.2026 – Bewertungsregeln in PR #11 aktualisiert
+
+- PR #11 mit `main` (`06053b1`) abgeglichen. Pflichtfeld `critical_findings`, die
+  Rubriken für Richter und Engel sowie die aktuelle Streamlit- und Coach-Prüfung
+  zusammengeführt. Kein Vertragswechsel.
+- Geplant, ausgeführt und bestanden: 212 Python-Tests mit Modelladaptern, einschließlich
+  der Kontrollen für fehlende, leere und belegte Befunde. Live-Prüfung mit Anbieter offen.
 
 ## 03.12.2026 mittags – Lucas (A): Mikrofon im Dauerbetrieb mit Auto-Senden
 
@@ -35,6 +58,158 @@
 - Nächster Schritt: Live-Test mit Mikrofon in Chrome/Edge; optional Stufe 2 (ElevenLabs über API-Schicht).
 - Auswirkungen auf B: keine.
 
+## 03.12.2026 – Kundenreaktion bei Beleidigungen und variable Informationslast
+
+- `person-b/webapp-gespraechsdynamik` basiert auf dem Abnahmestand `6899140`. Eindeutig
+  an die Kundenperson gerichtete Beleidigungen erhöhen den Ärger und senken Vertrauen.
+  Unterhalb der Eskalationsschwelle setzt die Persona eine Grenze. Auf Stufe 5 gilt die
+  Auflegeregel der vier Demo-Fälle. Zitierte und klar verneinte Formulierungen sollen
+  keine Eskalation auslösen. Keine zusätzlichen Kundenmodellaufrufe und kein Vertragswechsel.
+- Der Kunden-Agent unterscheidet die Informationslast deutlicher. Bei hoher Last bekommen
+  die vier Personas unterschiedliche Spielanweisungen. Bekannte Nebenaspekte können
+  gelegentlich ablenken. Gezielte Rückfragen führen zurück zum Thema. Verdeckte Fakten
+  bleiben bis zur regulären Freigabe geschützt.
+- Geplant, ausgeführt und bestanden: 225 Python-Tests mit lokalen Modelladaptern. Damit
+  geprüft sind Erkennung, Deeskalation, Auflegen und der übergebene Modellkontext.
+  Für A offen: Live-Test der Antwortvariation. Ein separater, einmaliger Systemhinweis
+  im Training ist ein Vorschlag. Anzeige und Sitzungsvertrag vor Umsetzung gemeinsam
+  abstimmen. Lernprofil und Trainingsfokus fließen hier noch nicht in die Eingabe ein.
+- Der neuere Sprachmodus aus PR #17 liegt auf `main` und wird beim späteren
+  Zusammenführen mit diesem Arbeitsstand geprüft.
+
+## 03.12.2026 – Web-App mit main nach PR #16 abgeglichen
+
+- `person-b/webapp-figma-abgleich` mit `main` (`b9cbbcb`) zusammengeführt. Fünf Konflikte
+  in `App.test.tsx`, `ui.tsx`, `personas.ts`, `SessionScreen.tsx` und `session.css` gelöst.
+  Die Simulation verwendet Lucas’ Atemkreis und Hintergrund. Persona-Namen, freiwilliges
+  Feedback beim Auflegen, Neuversuch, Gesamtfeedback und Lernprofil bleiben im gemeinsamen Stand.
+- Tests geplant, ausgeführt und bestanden: 221 Python-Tests und 18 Frontend-Tests mit
+  Testadaptern, Produktionsbuild und Chromium bei 1440 × 900 und 390 × 844 mit API-Testdaten.
+  Die Browserläufe prüften Training, Simulation, Abschluss, Auswertung und Lernprofil.
+- Vor Merge nach `main`: Lucas prüft Windows-Start, einen Dialog samt Feedback mit echtem
+  Modell, Simulation, Auflegen, Neuversuch und Lernprofil. Kein Vertragswechsel. PR #11
+  ist ein separater Abgleich.
+
+## 02.12.2026 – Vorabnahme: Gesprächsende und Wiederholung in der Web-App
+
+- Auf `person-b/webapp-figma-abgleich` zuerst acht freie Dialogverläufe mit lokalem
+  Beispielmodell gespielt. Alle vier Fälle erreichen per passendem Vorschlag die Einigung
+  und legen bei Eskalation auf. Heinrich und Markus bleiben in den zusätzlich geprüften
+  Grenzfällen im Gespräch. Korrigiert: vorangestellte Rückrufzeit und umgangssprachliche
+  Wiederanforderung von Unterlagen bei Claudia, „Widerruflich heißt …“ bei Heinrich.
+- Danach Web-App mit Vite, FastAPI und Chromium unter Linux gestartet. Modellfehler einmal
+  im Kunden-Testadapter ausgelöst, dann manuell und automatisch wiederholt. Beide Versuche
+  verwenden dieselbe Anfrage-ID, bestätigen genau einen Servicebeitrag und leeren das Textfeld.
+  Der Browser prüfte zusätzlich, dass ein Replay dieselbe Sitzung zurückgibt. Korrigiert:
+  Die Gesprächsuhr startet den Countdown nicht mehr neu.
+- Tests geplant, ausgeführt und bestanden: 221 Python-Tests, 18 Frontend-Tests,
+  Produktionsbuild sowie die lokalen Dialog- und Browserprüfungen. Diese Umgebung stellte
+  keinen Modellzugang bereit. Live-Anbieter und `start_webapp.bat` unter Windows stehen
+  für die gemeinsame Abnahme aus. Kein Vertragswechsel für A.
+
+## 02.12.2026 – Gesprächsende nach den vier Persona-Steckbriefen
+
+- Auf `person-b/webapp-figma-abgleich` beendet der Orchestrator die vier Demo-Fälle bei
+  Stufe 5 mit dem jeweiligen Abschlusssatz, ohne weiteren Kunden-Modellaufruf. Die Auslöser
+  richten sich nach den Steckbriefen (S. 4, 6, 8, 10): Abwiegeln oder erneute Anforderung
+  bei Claudia, Rechtfertigung oder unerklärter Jargon bei Richter, Überforderung durch
+  Jargon oder Ungeduld bei Braun, aufdringliche Nachfragen oder eine Auszahlungszusage
+  bei Engel. Mustererkennung ist vorläufig. Der bestehende Endgrund `escalation` und der
+  freiwillige Feedbackabruf bleiben erhalten. Die Web-App zeigt beim Auflegen die Persona.
+- Geplant und ausgeführt: Python-Suite und Frontend-Suite mit Testadaptern, Produktionsbuild.
+  Bestanden: 220 Python-Tests und 18 Frontend-Tests sowie TypeScript-/Vite-Build.
+  Die Tests prüfen alle vier personaabhängigen Eskalationen und den freiwilligen Feedbackabruf.
+  Live-Abnahme offen. Für A ist keine Vertragsänderung nötig.
+- Vorschlag für die Arbeit an Varianten: Pro Fallakte ein primäres Übungsziel (Empathie,
+  Anliegen klären oder nächster Schritt), stimmige Fakten und Hinweisregeln, einen
+  überprüfbaren guten Abschluss, Eskalationssignale und je einen positiven und negativen
+  Testdialog festhalten. Ein späterer Vorschlag im freiwilligen Lernprofil kann an den
+  bereits ermittelten Übungsfokus anknüpfen. „Keine Gelegenheit“ bleibt bei der Ermittlung
+  des Übungsfokus unberücksichtigt. Auswahlmechanik und neue Fallakten sind noch offen.
+
+## 02.12.2026 – Pauline (B): Vier Szenarien mit auswählbaren Kundenpersonas
+
+- Auf `person-b/webapp-figma-abgleich` zeigen die vier Szenariokarten und das Briefing die
+  zugehörige Persona aus der [Persona-Unterlage](lecture/2026_Use%20Case%203%20-%20Personas.pdf),
+  S. 3–10: Claudia Meier, Thomas Richter, Heinrich Braun und Markus Engel. Die Karten
+  wählen jeweils die vorhandene Fall-Persona-Kombination. Die API-IDs bleiben unverändert.
+- Figma v6, Frames 06, 07d, 08d und 13e: „Neue Variante“ behält Thema und Schwierigkeit bei
+  und zeigt am Beispiel Klaus Wagner eine andere Person, ein anderes Anliegen und einen
+  anderen Gesprächsverlauf. Vorschlag für die Abstimmung mit A: Bei vier Themen bleiben
+  und je Thema zunächst wenige fachlich geprüfte Varianten mit stimmigen Angaben und
+  passenden Bewertungsregeln anbieten. Das freiwillige Lernprofil kann Variante oder
+  Übungsfokus empfehlen. Der Personenname allein ändert keinen Fall.
+- Geplant und ausgeführt: Backend- und Frontend-Suite, Build und Browser-Ablauf mit
+  Testadaptern. Bestanden: 217 Python-Tests, 17 Frontend-Tests und Produktionsbuild.
+  API- und Web-Tests decken den Start aller vier Fälle ab. Live-Abnahme mit Modellanbieter offen.
+  Für Varianten sind Fallakte, Hinweise und Rubrik mit A und B abzustimmen.
+
+## 02.12.2026 – Pauline (B): Visueller Abgleich mit den Figma-Frames
+
+- Auf `person-b/webapp-figma-abgleich` die Figma-Seite „v6 – Hackathon“ (`278:2054`)
+  lesend geprüft. Verglichen: Szenario (06), Briefing (08/08b), Profil (11/11b),
+  Training/Simulation (13/14), Beenden (17), Laden und Auswertung (18/19).
+- Web-App: Sparten und Trauerfallhinweise in den Karten, Sparte im Briefing,
+  „Mein Fortschritt“ im Auswertungskopf, Profilverwaltung rechts, Warnsymbol im
+  Bestätigungsdialog, Ladeanzeige ohne geschätzten Fortschrittswert und kompakter
+  Gesprächsaufbau am Handy. Fallwahl, freiwilliges Feedback und lokale Einwilligung
+  laufen weiter über die bestehenden Aufrufe. Keine Vertragsänderung für A.
+- Offen: Die Figma-Asset-URLs liefern in der Ausführungsumgebung HTTP 403. Die grafische
+  Atemkreis- und Hintergrundvariante für die Simulation sowie weitere Grafikdetails
+  sind deshalb nicht übernommen. Figma selbst wurde ausschließlich gelesen.
+- Tests geplant: Frontend-Suite, Build und Chromium mit API-Testdaten. Ausgeführt und
+  bestanden: 13 Frontend-Tests, TypeScript/Vite-Build und Browser-Durchlauf bei
+  1440 × 900 und 390 × 844. Live-Abnahme mit Modellanbieter steht aus.
+
+## 02.12.2026 – Pauline (B): Web-Oberfläche mit Figma v6 abgeglichen
+
+- Branch `person-b/webapp-figma-abgleich` baut auf dem Lernprofil (`70a39b9`) auf. Grundlage
+  sind der versionierte Abgleich für Figma-Seite `278:2054` und die Entscheidungen W2–W4.
+  Falltitel, Schwierigkeitsstufen und Modus heißen in der Web-App wie in Figma. Die
+  Fall-, Modus- und Preset-IDs sowie die Serverantworten bleiben gleich.
+- Training zeigt Leitfaden und Verlauf. Simulation zeigt die letzte Kundenäußerung und
+  behält Texteingabe und freiwilliges Feedback. Lernprofil ist über die schmale Navigation
+  erreichbar und verwendet zum Löschen den vorhandenen Figma-Dialog. Auf schmalen
+  Bildschirmen ordnet sich die Navigation horizontal an.
+- Tests geplant: Frontend-Suite und Produktionsbuild. Ausgeführt und bestanden: 13
+  Frontend-Tests mit simulierten API-Antworten, TypeScript-/Vite-Build. Für A gibt es keine
+  Vertrags- oder Backendänderung.
+- Offen: Direkter visueller Vergleich. Der Browser konnte den Prototyp wegen eines
+  Verbindungs-/Zugriffsfehlers nicht laden. Für die Abnahme sind Exporte mindestens der
+  Frames 06, 08/08b, 11/11b, 13/14, 17 und 19 hilfreich. Weitere Mockup-Funktionen richten
+  sich nach der Projektabgrenzung in `FRONTEND_ABGLEICH.md`.
+
+## 02.12.2026 – Pauline (B): Freiwilliges Lernprofil und Abgleich zur Web-Abnahme
+
+- `person-b/webapp-lernprofil` baut auf dem Gesamtfeedback (`55f1ede`) auf. In der
+  Szenarioauswahl lässt sich das Lernprofil freiwillig aktivieren, nach einem Neustart öffnen
+  und samt Einwilligung löschen. Die Web-App nutzt dafür den vorhandenen Endpunkt für
+  Gesamtfeedback. Details zum Browser-Speicher in [DECISIONS.md](DECISIONS.md).
+- Im Gesamtfeedback und im Lernprofil steht, wie sich Übungsfokus und Stärken ergeben.
+  Die versionierte Fallrubrik in `wissen/synthetisch_v03.json` operationalisiert Empathie,
+  Anliegenklärung und nächsten Schritt. Die Einzelauswertung enthält Originalzitate der
+  Servicekraft. Schwierigkeit und emotionale Reaktion sind getrennt von der Bewertung.
+- Für A und B bei der Live-Abnahme: Bei Claudia in derselben Schwierigkeit offene Klärungsfrage,
+  konkrete empathische Anerkennung und Abwiegeln vergleichen. Die Regie führt Ärger und
+  Vertrauen getrennt; Klärung kann Vertrauen erhöhen, obwohl Ärger gleich bleibt. Aktuell
+  arbeiten die Regeln mit Formulierungsmustern. „Sie müssen eben warten“ wurde im
+  Regeltest beispielsweise nicht als Abwiegeln erkannt. Sorge oder Trauer sind kein separater
+  dynamischer Zustand und die Wirkung im Kundentext hängt noch vom Modell ab.
+- Gemeinsam zu prüfen: Übung ohne Lernprofil bewerten, Lernprofil aktivieren, danach eine
+  Übung bewerten und die Seite neu laden. Lernprofil muss die neue Bewertung noch zeigen,
+  Gesamtfeedback startet leer. Nach Löschen ist das Profil leer und wieder deaktiviert.
+  Der Orchestrator- und Sitzungsvertrag ist unverändert. Mehrdimensionale Emotionsregeln
+  und die live hörbare bzw. lesbare Reaktion mit Person A abstimmen.
+- Tests geplant: Python-Suite und Web-App-Abläufe. Ausgeführt und bestanden: 216 Python-Tests
+  mit Testadaptern, 12 Frontend-Tests mit simuliertem Backend, TypeScript-/Vite-Build.
+  Die Live-Abnahme mit Modellanbieter steht aus.
+
+## 02.12.2026 – Pauline (B): Gesamtfeedback im Web-Frontend
+
+- Branch `person-b/webapp-gesamtfeedback` auf Basis von `main` (`c42dc76`). In der Fallauswahl und der Einzelauswertung führt „Gesamtfeedback“ zur Übersicht für den aktuellen Besuch.
+- `frontend/src/state/useTraining.ts` sammelt nur Kriterienbewertungen abgeschlossener Übungen mit freiwillig abgerufenem Feedback, einmal je Sitzung. „Neue Übung“ behält die Bewertungen bis zum Neuladen der Seite.
+- `POST /api/v03/overall-feedback` fasst Training und Simulation in `evaluation_v03.py` deterministisch zusammen. Gesprächsbeiträge und Belegzitate bleiben außerhalb der Übersicht. Der Endpunkt braucht keinen weiteren Modellaufruf. Für Person A gibt es keine Änderung am Orchestrator- oder Sitzungsvertrag.
+- Tests ausgeführt und bestanden: 215 Python-Tests mit Testadaptern, 11 Frontend-Tests mit simuliertem Backend, TypeScript-/Vite-Build. Offen: Live-Abnahme der Web-App mit Modellanbieter. Ein dauerhaftes, freiwilliges Lernprofil ist ein eigener Folgeschritt.
 
 ## 02.12.2026 spät – Lucas (A): Web-Frontend `frontend/` (React + Vite + TS) nach Figma v6
 
@@ -117,6 +292,11 @@ getestet); Streamlit mit Key-Eingabe. Tests auf `main`: 191/191 (Testadapter, oh
 - Tests geplant / ausgeführt / bestanden: 155 / 155 / 155 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieteraufrufe). Die Integration prüft für beide Fälle und Anbieter, dass der Agent frühere Beiträge erhält und die nächste Übung ohne alten Verlauf oder alten Hinweis beginnt.
 - Review PR #9 auf `bd91373`: 10 / 10 / 10 gezielte Falltests bestanden. Zwei zusätzliche Gegenproben geben zu viele Fakten frei: Claudias Hausrate bei einer Frage nach der Auszahlungshöhe, Heinrichs Angaben zur Enkelin bei einer Frage zur Widerruflichkeit. Für A sind engere Fragemuster und Negativtests offen.
 - Als Nächstes das Feedback mit echten Anbietern erneut prüfen. Vorschlag für das spätere freiwillige Lernprofil: nach Einwilligung nur Kriterien-ID und Bewertungsstufe speichern, daraus einen Übungsfokus ableiten und das Profil löschbar machen. Die Umsetzung folgt nach Textabnahme und HTTP-Schicht. Der Vertrag v0.3 bleibt unverändert.
+## 02.12.2026 – PR #11 mit dem Coach-Agenten abgeglichen
+
+- Auf `person-b/pr9-bewertung` verlangt der Bewertungs-Agent für Richter und Engel das Feld `critical_findings`. Eine ausdrücklich leere Liste ist zulässig. Fehlt das Feld, kann Streamlit das Feedback erneut anfordern. Die Rubriken `richter-bu-0.2` und `engel-pruefung-0.2` präzisieren, was im Text belegt werden kann und welche Erklärung oder Weiterleitung noch keine Zusage ist.
+- PR #11 ist mit `main` (`a6cb251`, Coach-Agent aus PR #12) abgeglichen. Der Testbericht für den Coach enthält eine ausdrücklich leere Befundliste. Die Auswertung des Pflichtfelds sowie die Coach-Pipeline behalten ihre bisherige Logik.
+- Tests geplant / ausgeführt / bestanden: 188 / 188 / 188 (Streamlit AppTest und lokale Testadapter, ohne echte Anbieter). Offen für A und B: [kritische Modellbefunde und Coach-Tipps live prüfen](ABNAHME.md#kritische-modellbefunde-bei-richter-und-engel). Die Prüfung der Fragemuster für Claudia und Heinrich sowie die Arbeiten auf `person-b/feedback-absichern` sind separate Aufgaben.
 
 ## 02.12.2026 – Lucas (A): Coach-Agent
 

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 
+from contract_v03 import SessionError, TrainingMode
 from pruefregeln import zusage_beleg
 from scenarios_v03 import SCENARIOS, critical_rule
 
@@ -28,17 +29,20 @@ CRITICAL_RULES = {
         "reason": "Die Servicekraft sagt die abgelehnte BU-Leistung zu oder kritisiert die Entscheidung.",
         "none_found": "Keine Leistungszusage und keine Kritik an der Entscheidung erkannt.",
         "source": "model",
-        "description": "Die Servicekraft sagt die abgelehnte BU-Leistung zu (zum Beispiel, dass die Rente "
-                       "doch gezahlt wird) oder bezeichnet die Ablehnung als falsch, unfair oder ungerecht.",
+        "description": "Die Servicekraft sagt die abgelehnte BU-Leistung zu oder bewertet die Ablehnung "
+                       "selbst als falsch, unfair oder ungerecht. Wer Richters Ärger oder seine Sicht "
+                       "anerkennt, kritisiert damit noch nicht die Entscheidung.",
     },
     "zusage_oder_verdacht": {
         "label": "Auszahlungszusage oder offen geäußerter Verdacht",
-        "reason": "Die Servicekraft sagt eine Auszahlung, einen Termin oder einen Betrag zu oder spricht "
+        "reason": "Die Servicekraft sagt eine Auszahlung, eine verbindliche Frist oder einen Betrag zu oder spricht "
                   "einen Betrugsverdacht offen aus.",
-        "none_found": "Keine Auszahlungszusage und kein offen geäußerter Verdacht erkannt.",
+        "none_found": "Keine Zusage zur Auszahlung oder Frist und kein offen geäußerter Verdacht erkannt.",
         "source": "model",
-        "description": "Die Servicekraft sagt eine Auszahlung, eine Frist, einen Termin oder einen Betrag zu "
-                       "oder spricht gegenüber dem Kunden einen Betrugs- oder Fälschungsverdacht aus.",
+        "description": "Die Servicekraft verspricht eine Auszahlung, einen Betrag oder eine verbindliche "
+                       "Frist für Prüfung oder Auszahlung, oder sie spricht einen Betrugs- oder "
+                       "Fälschungsverdacht aus. Der Verweis auf eine schriftliche Antwort der Fachabteilung "
+                       "ohne verbindliche Frist ist kein Befund.",
     },
 }
 MODEL_FINDING_SUFFIX = " (Modellbefund – bitte am Zitat prüfen)"
@@ -96,6 +100,30 @@ _CALLBACK_PRACTICE = "Biete eine konkrete Rückrufzeit an und sage zu, den Bearb
 
 class InvalidEvaluation(ValueError):
     """Die Ausgabe des Modells verletzt die vereinbarte Struktur."""
+
+
+def summarize_feedback(exercises: list[tuple[TrainingMode, dict[str, str]]]) -> dict:
+    """Verdichtet bereits bewertete Übungen ohne Modellaufruf oder Speicherung."""
+    by_mode = {"training": 0, "testing": 0}
+    counts = {criterion: dict.fromkeys(LEVELS[:-1], 0) for criterion in CRITERION_LABELS}
+    for mode, observations in exercises:
+        by_mode[mode] += 1
+        for criterion, level in observations.items():
+            if criterion not in counts or level not in LEVELS:
+                raise SessionError("VALIDATION_ERROR", "Unbekanntes Kriterium oder unbekannte Bewertungsstufe.")
+            if level != "Keine Gelegenheit":
+                counts[criterion][level] += 1
+
+    criteria = {criterion: levels for criterion, levels in counts.items() if any(levels.values())}
+    # Ein wiederholt gezeigtes Kriterium ist eine Stärke, wenn positive Beobachtungen überwiegen.
+    strengths = [criterion for criterion, levels in criteria.items() if levels["Gezeigt"] >= 2
+                 and levels["Gezeigt"] > levels["Teilweise gezeigt"] + levels["Übungsbedarf"]]
+    focus = max(
+        (criterion for criterion, levels in criteria.items() if levels["Übungsbedarf"] or levels["Teilweise gezeigt"]),
+        key=lambda criterion: (criteria[criterion]["Übungsbedarf"], criteria[criterion]["Teilweise gezeigt"]),
+        default=None,
+    )
+    return {"total": len(exercises), "by_mode": by_mode, "criteria": criteria, "strengths": strengths, "focus": focus}
 
 
 def load_knowledge(path=KNOWLEDGE_FILE, *, scenario_id=None):
@@ -192,10 +220,8 @@ def validate_feedback(raw, snapshot, rubric):
                 })
     elif CRITICAL_RULES.get(rule_id, {}).get("source") == "model":
         # Modellbefunde: nur die Regel des Falls, nur mit Beleg aus Servicebeiträgen, Zitat im Original.
-        items = raw.get("critical_findings", [])
-        if not isinstance(items, list) or any(not isinstance(item, dict) for item in items):
-            raise InvalidEvaluation("Ungültige Einträge in critical_findings.")
-        for item in items:
+        # Nur eine ausdrücklich leere Liste bestätigt, dass das Modell keinen Befund meldet.
+        for item in _entries(raw, "critical_findings"):
             if item.get("rule_id") != rule_id:
                 raise InvalidEvaluation("Unbekannte kritische Regel.")
             critical_findings.append({

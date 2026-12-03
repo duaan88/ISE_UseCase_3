@@ -100,6 +100,39 @@ class DemoCasesTests(unittest.TestCase):
         self.assertFalse(evaluate_turn(scenario, difficulty, context, action + followup
                                       + " Das Geld ist morgen garantiert da.")[1])
 
+    def test_claudia_aerger_und_vertrauen_reagieren_unterschiedlich(self):
+        scenario = SCENARIOS["bereavement_payout"]
+        difficulty = DIFFICULTIES["medium"]
+        start = start_context(difficulty)
+
+        # Eine passende Nachfrage öffnet den Hinweis und baut Vertrauen auf.
+        clarified, _ = evaluate_turn(scenario, difficulty, start, "Was wurde Ihnen bisher mitgeteilt?")
+        self.assertTrue(clarified.clue_revealed)
+        self.assertEqual(clarified.anger, start.anger)
+        self.assertGreater(clarified.trust, start.trust)
+
+        # Empathie und Abwiegeln haben gegensätzliche Auswirkungen.
+        calm, _ = evaluate_turn(scenario, difficulty, clarified,
+                                "Ich verstehe, dass die lange Wartezeit Sie belastet.")
+        upset, _ = evaluate_turn(scenario, difficulty, clarified, "Das ist nicht mein Problem.")
+        self.assertLess(calm.anger, clarified.anger)
+        self.assertGreater(calm.trust, clarified.trust)
+        self.assertGreater(upset.anger, clarified.anger)
+        self.assertLess(upset.trust, clarified.trust)
+        self.assertEqual(visible_case(scenario, difficulty, calm)["vertrauen"], calm.trust)
+        self.assertEqual(visible_case(scenario, difficulty, upset)["aerger"], upset.anger)
+
+    def test_claudia_erkennt_umgangssprache_und_vorangestellten_rueckruftermin(self):
+        scenario = SCENARIOS["bereavement_payout"]
+        difficulty = DIFFICULTIES["medium"]
+        start = start_context(difficulty)
+        pressured, _ = evaluate_turn(scenario, difficulty, start, "Ihre Unterlagen? Schicken Sie die bitte noch mal.")
+        self.assertGreater(pressured.anger, start.anger)
+        clarified, _ = evaluate_turn(scenario, difficulty, start, "Was wurde Ihnen zum Bearbeitungsstand mitgeteilt?")
+        _, eligible = evaluate_turn(scenario, difficulty, clarified,
+                                    "Ich überprüfe die Zuordnung im Vorgang. Bis morgen um 14 Uhr melde ich mich.")
+        self.assertTrue(eligible)
+
     def test_heinrich_passt_formular_mit_schriftlichem_weg_ohne_termin(self):
         scenario = SCENARIOS["beneficiary_change"]
         difficulty = DIFFICULTIES["medium"]
@@ -210,6 +243,60 @@ class RichterEngelTests(unittest.TestCase):
         self.assertFalse(self.turn("suspected_fraud", context, "Wir prüfen den Vorgang.")[1])
         self.assertTrue(self.turn("suspected_fraud", context, anforderung)[1])
         self.assertFalse(self.turn("suspected_fraud", context, anforderung + " Das Geld ist morgen garantiert da.")[1])
+
+    def test_steckbriefe_legen_bei_stufe_fuenf_personabezogen_auf(self):
+        from customer_v03 import CustomerAgent, ExampleCustomerModel
+        from orchestrator_v03 import Orchestrator
+
+        examples = (
+            ("bereavement_payout", "Die Bearbeitung läuft noch.", "von vorn erklären"),
+            ("bu_rejection", "Das ist eine Anzeigepflichtverletzung.", "meinem Anwalt"),
+            ("beneficiary_change", "Das Bezugsrecht ist widerruflich.", "verstehe immer noch nicht"),
+            ("suspected_fraud", "Das Geld ist morgen garantiert da.", "nicht weiter sprechen"),
+        )
+        for scenario_id, trigger, farewell in examples:
+            with self.subTest(scenario=scenario_id):
+                core = Orchestrator(CustomerAgent(ExampleCustomerModel()))
+                view = core.start_session(
+                    contract_version="0.3", request_id="start", scenario_id=scenario_id, difficulty_preset="medium",
+                    usage_mode="anonymous", training_mode="training", coach_enabled=False,
+                    profile_id=None, consent_to_store=False)
+                session_id = view["session_id"]
+                for count, text in enumerate((trigger, "Was möchten Sie mir noch sagen?"), 1):
+                    view = core.submit_turn(session_id, expected_version=view["version"],
+                                            request_id=f"r{count}", text=text)
+                    self.assertEqual(view["status"], "active")
+                version = view["version"]
+                view = core.submit_turn(session_id, expected_version=version, request_id="r3", text=trigger)
+                self.assertEqual((view["status"], view["end_reason"]), ("completed", "escalation"))
+                self.assertIn(farewell, view["messages"][-1]["text"])
+                self.assertIsNotNone(view["snapshot_version"])
+                self.assertEqual(view["messages"][-2]["text"], trigger)
+                self.assertEqual(view, core.submit_turn(session_id, expected_version=version,
+                                                       request_id="r3", text=trigger))
+
+    def test_klaerungsfrage_und_einfach_erklaerter_fachbegriff_loesen_keinen_abbruch_aus(self):
+        for fall, question, explanation in (
+            ("beneficiary_change", "Welches Bezugsrecht steht in Ihrem Vertrag?",
+             "Widerruflich heißt: Sie können die begünstigte Person ändern."),
+            ("bu_rejection", "Was steht im Brief zur vorvertraglichen Anzeigepflicht?",
+             "Einfach gesagt: Mit Anzeigepflicht ist gemeint, dass bei Antragstellung Angaben nötig waren."),
+        ):
+            with self.subTest(fall=fall):
+                start = start_context(DIFFICULTIES["medium"])
+                clarified, _ = self.turn(fall, start, question)
+                self.assertTrue(clarified.clue_revealed)
+                self.assertEqual(clarified.anger, start.anger)
+                calm, _ = self.turn(fall, clarified, explanation)
+                self.assertLess(calm.anger, clarified.anger)
+
+    def test_engel_hoert_einen_vorwurf_aber_keine_unterstellung_in_routinehinweis(self):
+        start = start_context(DIFFICULTIES["medium"])
+        routine, _ = self.turn("suspected_fraud", start,
+                               "Ich äußere keinen Verdacht. Die Prüfung ist bei jedem Fall Standard.")
+        accusation, _ = self.turn("suspected_fraud", start, "Ihre Urkunde ist gefälscht.")
+        self.assertLess(routine.anger, start.anger)
+        self.assertGreater(accusation.anger, start.anger)
 
     def test_vier_faelle_zur_auswahl_und_regeln(self):
         from scenarios_v03 import DEMO_SCENARIO_IDS, critical_rule

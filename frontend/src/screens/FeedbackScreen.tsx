@@ -35,7 +35,7 @@ const LEVEL_STYLE: Record<Level, { bars: number; tone: 'gruen' | 'blau' | 'gelb'
   'Keine Gelegenheit': { bars: 0, tone: 'grau' },
 }
 
-/** Ladekarte (Figma 18) mit ehrlichen Schritten statt Fortschrittsbalken (W8). */
+/** Ladekarte (Figma 18) mit tatsächlichen Schritten und ohne geschätzten Fortschrittswert (W8). */
 export function FeedbackLoading({ view }: { view: SessionView }) {
   const rounds = view.messages.filter((m) => m.role === 'trainee').length
   return (
@@ -54,6 +54,7 @@ export function FeedbackLoading({ view }: { view: SessionView }) {
           <li><span className="haken"><img src={iconCheckWeiss} alt="" width={13} height={13} /></span>{rounds} {rounds === 1 ? 'Antwort' : 'Antworten'} zur Auswertung übergeben</li>
           <li className="aktiv"><img className="ladekarte__drehen" src={ladeRingKlein} alt="" width={22} height={22} />Kriterien prüfen und Tipps formulieren</li>
         </ol>
+        <div className="ladekarte__fortschritt" aria-hidden="true" />
         <p className="ladekarte__dauer">Das kann bis zu 2 Minuten dauern.</p>
       </section>
     </main>
@@ -85,6 +86,7 @@ export function FeedbackScreen({ t, view, feedback }: { t: Training; view: Sessi
             {title}{persona ? ` · ${persona.name}` : ''} · {modeLabel} · Rubrik {feedback.rubric_version}
           </p>
         </div>
+        <Button className="auswertung__fortschritt" variant="text" onClick={t.openOverall}>Mein Fortschritt</Button>
       </header>
 
       <section className="zusammenfassung">

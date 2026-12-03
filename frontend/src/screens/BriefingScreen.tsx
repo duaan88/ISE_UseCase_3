@@ -13,13 +13,14 @@ import iconPlay from '../assets/figma/icon-play-white.svg'
 import radioOff from '../assets/figma/radio-off.svg'
 import radioOn from '../assets/figma/radio-on.svg'
 import type { TrainingMode } from '../api/types'
+import { personaFor } from '../personas'
 import { Button, Chip, Panel } from '../components/ui'
 import type { Training } from '../state/useTraining'
 import './screens.css'
 
 /** Ablauf wie im Orchestrator (Rundenlimit 6, Abschluss, freiwilliges Feedback). */
 const SCHRITTE: [string, string][] = [
-  ['Kunde meldet sich', 'Der Anruf beginnt mit der ersten Kundenäußerung.'],
+  ['Begrüßen', 'Begrüße die Kundin oder den Kunden und stelle dich vor.'],
   ['Antworten', 'Du schreibst deine Antworten – höchstens 6 Runden.'],
   ['Beenden', 'Gespräch beenden oder abbrechen; es kann auch von selbst enden.'],
   ['Feedback', 'Freiwillig: Auswertung mit Belegen aus deinen Antworten.'],
@@ -39,6 +40,7 @@ export function BriefingScreen({ t }: { t: Training }) {
   const options = t.options
   if (!options) return null
   const scenario = options.scenarios.find((s) => s.scenario_id === t.selection.scenarioId)
+  const persona = personaFor(t.selection.scenarioId)
   const starting = t.busy === 'start'
   const startError = t.error?.operation === 'start' ? t.error : null
 
@@ -50,6 +52,10 @@ export function BriefingScreen({ t }: { t: Training }) {
       <header className="kopf kopf--briefing">
         <h1 className="titel">Szenario: {scenario?.title ?? t.selection.scenarioId}</h1>
         <div className="chips">
+          {persona && <>
+            <Chip>{persona.product}</Chip>
+            <Chip tone="blue">{persona.name}</Chip>
+          </>}
           <Chip>{options.difficulty_presets[t.selection.preset] ?? t.selection.preset}</Chip>
           <Chip tone="blue">Fiktiver Fall</Chip>
         </div>
@@ -62,11 +68,11 @@ export function BriefingScreen({ t }: { t: Training }) {
             <div>
               <h2 className="auftrag__titel">Gleich klingelt das Telefon</h2>
               <p className="auftrag__text">
-                Wer anruft und warum, erfährst du erst im Gespräch – wie im echten Kundenservice.
+                Was die Person braucht und welche Details relevant sind, klärst du im Gespräch.
               </p>
             </div>
           </div>
-          <div className="leitfaden">
+          {t.selection.mode === 'training' && <div className="leitfaden">
             <h3 className="leitfaden__titel">So läuft jedes Gespräch ab</h3>
             <ol className="leitfaden__schritte">
               {SCHRITTE.map(([titel, text], i) => (
@@ -76,7 +82,7 @@ export function BriefingScreen({ t }: { t: Training }) {
                 </li>
               ))}
             </ol>
-          </div>
+          </div>}
         </Panel>
 
         <Panel as="aside" className="einrichten" aria-label="Gespräch einrichten">

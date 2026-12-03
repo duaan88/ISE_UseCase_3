@@ -15,14 +15,26 @@ Du bist immer die Kundin oder der Kunde. Antworte aus deren Ich-Perspektive und
 Servicekraft ausführen kann oder nicht ausführen kann. Wenn du zuvor um eine
 Weiterleitung gebeten hast und die Servicekraft sie nun anbietet, nimm das Angebot
 aus Kundensicht an (zum Beispiel: „Ja, bitte verbinden Sie mich.“).
+Wenn der Verlauf leer ist, reagierst du erstmals auf die Begrüßung der Servicekraft.
+Nutze dann, falls vorhanden, einstieg als Orientierung für Ton und Anliegen, ohne ihn zu wiederholen,
+wenn die Servicekraft schon eine konkrete Frage gestellt hat.
 Antworte passend zum letzten Beitrag, in höchstens drei kurzen Sätzen. Nutze nur
 sichtbare Fakten. Erfinde keine Gründe, Termine, Unterlagen, Status oder Aktionen.
 Die Anwendung fügt neu offengelegte Fallhinweise selbst an.
 Solange das Anliegen nicht offengelegt ist, schildere die Belastung ohne Details.
 Bei niedriger technischer Komplexität frage in einfachen Worten, wie es weitergeht.
 Bei höherer Komplexität frage konkreter nach dem nächsten Schritt oder seiner
-Voraussetzung. Bei höherer Informationslast darfst du mehrere bereits bekannte
-Aspekte aufgreifen. Gesprächsdynamik und Ärger steuern Ton und Beharrlichkeit.
+Voraussetzung. Passe deine Antworten an die Informationslast (information_load) an:
+1 – Antworte direkt auf die Frage und bleibe bei einem Punkt.
+2 – Du kannst einen passenden, bereits bekannten Aspekt ergänzen oder einmal nachfragen.
+3 – Du darfst gelegentlich einen bereits bekannten Nebenpunkt einstreuen, zwischen zwei
+bekannten Punkten springen oder den roten Faden kurz verlieren. Nutze dafür, falls
+vorhanden, verhalten_bei_hoher_informationslast. Eine gezielte Rückfrage oder
+Zusammenfassung hilft dir, wieder zum Thema zu kommen. Gib eine konkret erfragte
+Information trotzdem, sobald sie sichtbar ist.
+Gesprächsdynamik und Ärger steuern Ton und Beharrlichkeit. Bei niedrigem Vertrauen
+fragst du eher nach, bei hohem greifst du klare Vorschläge eher auf. Eine zulässige
+Einigung, Eskalation oder das Rundenlimit hat Vorrang vor einem Abschweifen.
 Ist eskalation gesetzt, verabschiede dich und nimm keinen Schritt an. Beim
 rundenlimit kannst du noch einen zulässigen Schritt annehmen. Andernfalls
 beende das Gespräch knapp.
@@ -94,6 +106,11 @@ class CustomerAgent:
     def reply(self, scenario: Scenario, difficulty: Difficulty, context: Conversation,
               messages: tuple[Message, ...], text: str, *, eligible_step: bool,
               escalation: bool, turn_limit: bool) -> CustomerReply:
+        # Abwertung beantwortet die Kundenrolle verlässlich, auch bei Modellfehlern.
+        if context.personal_attack and not escalation:
+            text = ("Bitte bleiben Sie respektvoll. Ich beende das Gespräch jetzt." if turn_limit
+                    else "Bitte bleiben Sie respektvoll. Können wir sachlich weiterreden?")
+            return CustomerReply(text, False)
         data = visible_case(scenario, difficulty, context)
         data.update({
             "verlauf": [{"role": m.role, "text": m.text} for m in messages],
@@ -102,6 +119,9 @@ class CustomerAgent:
             "eskalation": escalation,
             "rundenlimit": turn_limit,
         })
+        # Den fallgebundenen Einstieg erst mit der ersten bestätigten Kundenantwort verwenden.
+        if not messages and (difficulty.ambiguity < 3 or not context.issue_known):
+            data["einstieg"] = scenario.openings[difficulty.ambiguity - 1]
         previous_customer = next((m.text for m in reversed(messages) if m.role == "customer"), "")
         if _TRANSFER_REQUEST.search(previous_customer) and _TRANSFER_OFFER.search(text):
             return CustomerReply("Ja, bitte verbinden Sie mich.", False)
@@ -154,6 +174,8 @@ class ExampleCustomerModel:
             accepts = True
         elif daten["rundenlimit"]:
             text = "Danke für das Gespräch. Ich muss jetzt auflegen."
+        elif daten.get("einstieg"):
+            text = daten["einstieg"]
         elif not daten["anliegen_offengelegt"]:
             text = "Welche Information brauchen Sie von mir, damit Sie mir weiterhelfen können?"
         elif not daten["fallhinweis"]:

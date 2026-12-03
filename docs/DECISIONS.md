@@ -28,6 +28,19 @@ wer prüfen will, nutzt das Textfeld.
 Chrome/Edge senden die Aufnahme zur Erkennung an Google bzw. Microsoft; Hinweis vor der ersten
 Aufnahme, nur fiktive Angaben (README, „Sprachmodus“). Stimme, Pausen, Sprechtempo bleiben
 „nicht bewertbar“, weil nur der Text bewertet wird.
+## 02.12.2026 – Freiwilliges Lernprofil im Browser
+
+Das Web-Frontend speichert nach ausdrücklicher Zustimmung nur Modus, Kriterien-IDs und
+Bewertungsstufen abgeschlossener Übungen, für die anschließend Feedback abgerufen wird. Die
+Einwilligung und die Daten gelten für diese Browser-Herkunft. „Profil und Daten löschen“
+widerruft die Einwilligung und entfernt den gesamten Eintrag. Der anonyme Gesprächsablauf
+und der Sitzungsvertrag v0.3 gelten weiter. Es gibt keine Übernahme älterer Bewertungen.
+
+Der Browser speichert keine Dialoge, Zitate, Sitzungs-IDs, Namen oder Schlüssel im Profil.
+Für die Anzeige sendet er die kompakten Bewertungen an den bestehenden Endpunkt für
+Gesamtfeedback, der die Kriterien mit denselben Regeln verdichtet. Der serverseitige
+Speicher bleibt auf flüchtige Gesprächssitzungen begrenzt. Das Lernprofil gibt einen
+Übungsfokus an. Fall und Schwierigkeit wählt die Servicekraft weiterhin selbst.
 
 ## 02.12.2026 – Web-Frontend nach Figma v6 mit React + FastAPI, Streamlit bleibt Fallback
 **Entscheidung (Lucas):** Das Figma-Design (Seite „v6 – Hackathon“) wird als Web-Frontend in

@@ -1,8 +1,9 @@
 // Basiskomponenten nach Figma v6: Hintergrund, schmale Navigation, Buttons, Chips, Glas-Panel, Dialog.
 // Nur Darstellung; keine Komponente ruft die API auf.
 
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import hintergrund from '../assets/figma/hintergrund-verlauf.svg'
+import iconTarget from '../assets/figma/icon-target.svg'
 import iconGrid from '../assets/figma/icon-grid.svg'
 import iconHome from '../assets/figma/icon-home.svg'
 import logo from '../assets/figma/logo-allianz.svg'
@@ -14,24 +15,28 @@ export function Background() {
 }
 
 /**
- * Schmale Navigation mit „Start“ und „Szenarien“. Figma zeigt zusätzlich „Lernen“ und ein
- * Nutzerkürzel; diese Ziele gibt es im anonymen Modus nicht (W11, Gruppe C).
+ * Schmale Figma-Navigation für die verfügbaren Ansichten: „Start“ (Figma 05, reduziert),
+ * „Szenarien“ und „Lernprofil“. „Lernen“ und das Nutzerkürzel gibt es nicht (Gruppe C).
  */
-export function NavRail({ active, onStart, onScenarios }:
-  { active: 'start' | 'szenarien'; onStart: () => void; onScenarios: () => void }) {
-  const entry = (key: 'start' | 'szenarien', icon: string, label: string, onClick: () => void) => (
-    <button type="button" className={`nav__eintrag${active === key ? ' nav__eintrag--aktiv' : ''}`} onClick={onClick}
-      aria-current={active === key ? 'page' : undefined}>
-      <img src={icon} alt="" width={22} height={22} />
-      <span>{label}</span>
-    </button>
-  )
+export function NavRail({ page, onStart, onScenarios, onProfile }: {
+  page: 'start' | 'scenarios' | 'profile'
+  onStart: () => void; onScenarios: () => void; onProfile: () => void
+}) {
+  const links = [
+    { id: 'start', label: 'Start', icon: iconHome, action: onStart },
+    { id: 'scenarios', label: 'Szenarien', icon: iconGrid, action: onScenarios },
+    { id: 'profile', label: 'Lernprofil', icon: iconTarget, action: onProfile },
+  ]
   return (
     <nav className="nav" aria-label="Hauptnavigation">
       <img className="nav__logo" src={logo} alt="Allianz" width={61.735} height={15.84} />
-      <div className="nav__abstand" />
-      {entry('start', iconHome, 'Start', onStart)}
-      {entry('szenarien', iconGrid, 'Szenarien', onScenarios)}
+      {links.map(({ id, label, icon, action }) => (
+        <button key={id} type="button" className={`nav__eintrag${page === id ? ' nav__eintrag--aktiv' : ''}`}
+          onClick={action} aria-current={page === id ? 'page' : undefined}>
+          <img src={icon} alt="" width={22} height={22} />
+          <span>{label}</span>
+        </button>
+      ))}
     </nav>
   )
 }
@@ -72,6 +77,7 @@ export function Dialog({ open, title, children, actions, onClose, image, icon }:
   icon?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -80,11 +86,11 @@ export function Dialog({ open, title, children, actions, onClose, image, icon }:
     if (!open && el.open) { if (el.close) el.close(); else el.removeAttribute('open') }
   }, [open])
   return (
-    <dialog ref={ref} className="dialog" aria-labelledby="dialog-titel"
+    <dialog ref={ref} className="dialog" aria-labelledby={titleId}
       onCancel={(e) => { e.preventDefault(); onClose?.() }}>
       {image && <img className="dialog__bild" src={image} alt="" width={150} height={150} />}
       {icon && <span className="dialog__icon"><img src={icon} alt="" width={28} height={28} /></span>}
-      <h2 id="dialog-titel" className="dialog__titel">{title}</h2>
+      <h2 id={titleId} className="dialog__titel">{title}</h2>
       {children && <div className="dialog__text">{children}</div>}
       <div className="dialog__aktionen">{actions}</div>
     </dialog>

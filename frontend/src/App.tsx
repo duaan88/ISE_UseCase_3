@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { ApiClient } from './api/client'
 import { Background, NavRail } from './components/ui'
 import { BriefingScreen } from './screens/BriefingScreen'
+import { OverallFeedbackScreen } from './screens/OverallFeedbackScreen'
 import { SelectScreen } from './screens/SelectScreen'
 import { StartScreen } from './screens/StartScreen'
 import { SessionScreen } from './screens/SessionScreen'
@@ -17,13 +18,15 @@ export default function App() {
   return (
     <>
       <Background />
-      {t.screen !== 'session' && (
-        <NavRail active={t.screen === 'start' ? 'start' : 'szenarien'} onStart={t.goHome} onScenarios={t.backToSelect} />
-      )}
+      {(t.screen === 'start' || t.screen === 'select' || t.screen === 'briefing' || t.screen === 'profile')
+        && <NavRail page={t.screen === 'profile' ? 'profile' : t.screen === 'start' ? 'start' : 'scenarios'}
+          onStart={t.goHome} onScenarios={t.backToSelect} onProfile={t.openProfile} />}
       {t.screen === 'start' && <StartScreen t={t} />}
       {t.screen === 'select' && <SelectScreen t={t} />}
       {t.screen === 'briefing' && <BriefingScreen t={t} />}
       {t.screen === 'session' && <SessionScreen t={t} />}
+      {(t.screen === 'overall' || t.screen === 'profile')
+        && <OverallFeedbackScreen key={t.screen} api={api} t={t} personal={t.screen === 'profile'} />}
     </>
   )
 }

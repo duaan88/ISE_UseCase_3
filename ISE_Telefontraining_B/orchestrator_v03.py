@@ -13,7 +13,7 @@ from contract_v03 import (
     CONTRACT_VERSION, CompletedSessionSnapshot, Difficulty, EndReason, Evaluator,
     Feedback, FeedbackStatus, Message, SessionError, SessionView, TrainingMode,
 )
-from customer_v03 import CustomerAgent
+from customer_v03 import CustomerAgent, CustomerReply
 from scenarios_v03 import (
     DIFFICULTIES, RUNDENLIMIT, SCENARIOS, VERSION, Conversation, Scenario,
     evaluate_turn, start_context,
@@ -114,11 +114,9 @@ class Orchestrator:
             else:
                 session_id = token_urlsafe(18)
                 scenario, difficulty = SCENARIOS[scenario_id], DIFFICULTIES[difficulty_preset]
-                opening = scenario.openings[difficulty.ambiguity - 1]
                 state = _Session(
                     session_id, request_id, scenario, difficulty, training_mode,
-                    (Message(f"{session_id}-m001", "customer", 0, opening),),
-                    start_context(difficulty), self._clock(),
+                    (), start_context(difficulty), self._clock(),
                 )
                 state.requests[request_id] = ("start", *fingerprint)
                 state.completed_requests.add(request_id)
@@ -141,10 +139,14 @@ class Orchestrator:
                 return state.view()
             self._require_active(state)
             context, eligible_step = evaluate_turn(state.scenario, state.difficulty, state.context, text.strip())
+            # Ein bestätigter Zug enthält immer einen Servicebeitrag und eine Kundenantwort.
             turn = len(state.messages) // 2 + 1
-            escalation = state.context.anger == context.anger == 5 and turn > 1
+            # Die vier Steckbriefe verwenden Stufe 5 als Auflegen. Ältere Testfälle
+            # behalten ihr bisheriges Verhalten mit zwei Runden auf Stufe 5.
+            hangup = state.scenario.hangup_text if context.anger == 5 else None
+            escalation = bool(hangup) or (state.context.anger == context.anger == 5 and turn > 1)
             try:
-                reply = self._customer.reply(
+                reply = CustomerReply(hangup, False) if hangup else self._customer.reply(
                     state.scenario, state.difficulty, context, state.messages, text.strip(),
                     eligible_step=eligible_step and not escalation,
                     escalation=escalation, turn_limit=turn >= RUNDENLIMIT,
@@ -156,7 +158,7 @@ class Orchestrator:
                 state.last_activity = self._clock()
 
             customer_text = reply.text
-            if context.clue_revealed and not state.context.clue_revealed:
+            if not hangup and context.clue_revealed and not state.context.clue_revealed:
                 # Die Fallkarte beantwortet die auslösende Nachfrage vollständig.
                 # Freitext kann denselben Fakt auch mit ganz anderen Worten wiederholen.
                 customer_text = state.scenario.card.hinweis

@@ -83,6 +83,48 @@ class TextFlowTests(unittest.TestCase):
             view = self.turn(view, text)
         return view
 
+    def test_personal_attack_sets_boundary_and_second_attack_ends_demo_case(self):
+        view = self.start(scenario_id="bereavement_payout")
+        attack = "Sie sind völlig unfähig. Was wurde Ihnen zur Ursache der Verzögerung mitgeteilt?"
+        first = self.turn(view, attack)
+        self.assertEqual(first["status"], "active")
+        self.assertIn("respektvoll", first["messages"][-1]["text"])
+        self.assertNotIn("falsch zugeordnet", first["messages"][-1]["text"])
+        self.assertEqual(self.model.calls, [])
+        final = self.turn(first, "Du bist ein Idiot.")
+        self.assertEqual(final["end_reason"], "escalation")
+        self.assertIsNotNone(final["snapshot_version"])
+        self.assertEqual(self.model.calls, [])
+
+    def test_quoted_or_negated_insult_does_not_trigger_boundary(self):
+        view = self.start(scenario_id="bereavement_payout")
+        for text in ('Hat jemand gesagt: „Sie sind unfähig“?', "Sie sind nicht unfähig."):
+            view = self.turn(view, text)
+            self.assertEqual(view["status"], "active")
+            self.assertNotIn("respektvoll", view["messages"][-1]["text"])
+        self.assertEqual([data["aerger"] for _, data in self.model.calls], [3, 3])
+
+    def test_targeted_question_can_restore_dialog_after_a_personal_attack(self):
+        view = self.start(scenario_id="beneficiary_change")
+        view = self.turn(view, "Sie sind dumm.")
+        view = self.turn(view, "Das tut mir leid. Was steht in Ihrem Vertrag zum Bezugsrecht?")
+        self.assertEqual(view["status"], "active")
+        self.assertIn("widerruflich", view["messages"][-1]["text"])
+        self.assertEqual(self.model.calls[-1][1]["aerger"], 3)
+
+    def test_high_information_load_passes_persona_direction_without_revealing_hidden_facts(self):
+        for preset, expected_load in (("easy", 1), ("medium", 2), ("hard", 3)):
+            with self.subTest(preset=preset):
+                view = self.start(scenario_id="beneficiary_change", difficulty_preset=preset,
+                                  request_id=f"start-{preset}")
+                self.turn(view, "Wie kann ich Ihnen helfen?")
+                data = self.model.calls[-1][1]
+                self.assertEqual(data["schwierigkeit"]["information_load"], expected_load)
+                self.assertEqual(bool(data["verhalten_bei_hoher_informationslast"]), preset == "hard")
+                self.assertIsNone(data["fallhinweis"])
+                if preset == "hard":
+                    self.assertEqual(data["sichtbare_fakten"], ())
+
     def test_petra_agreement_at_turn_three_without_regie_or_early_clue(self):
         view0 = self.start()
         self.assertEqual(view0, self.start())
@@ -97,9 +139,10 @@ class TextFlowTests(unittest.TestCase):
         self.assertEqual(view3["feedback_status"], "not_requested")
         self.assertEqual([role for role, _ in self.model.calls], ["Kunde"] * 3)
         self.assertEqual([data["aerger"] for _, data in self.model.calls], [2, 2, 2])
-        self.assertEqual(view0["messages"][0], view3["messages"][0])
-        self.assertEqual([m["turn"] for m in view3["messages"]], [0, 1, 1, 2, 2, 3, 3])
-        self.assertEqual(len({m["id"] for m in view3["messages"]}), 7)
+        self.assertEqual(view0["messages"], [])
+        self.assertEqual(view1["messages"], view3["messages"][:2])
+        self.assertEqual([m["turn"] for m in view3["messages"]], [1, 1, 2, 2, 3, 3])
+        self.assertEqual(len({m["id"] for m in view3["messages"]}), 6)
 
     def test_first_disclosure_uses_one_answer_even_when_model_paraphrases_it(self):
         from scenarios_v03 import SCENARIOS
@@ -118,7 +161,7 @@ class TextFlowTests(unittest.TestCase):
 
     def test_second_scenario_has_own_clue_and_agreement(self):
         view = self.run_case("missing_followup")
-        self.assertIn("alte E-Mail-Adresse", view["messages"][2]["text"])
+        self.assertIn("alte E-Mail-Adresse", view["messages"][1]["text"])
         self.assertEqual(view["end_reason"], "agreement")
         self.assertNotIn("Petra", json.dumps(self.model.calls))
         reference = self.orchestrator.get_completed_snapshot(view["session_id"])
@@ -148,7 +191,7 @@ class TextFlowTests(unittest.TestCase):
         view = self.start(difficulty_preset="hard", training_mode="testing")
         self.assertEqual(view["difficulty"]["ambiguity"], 3)
         self.assertFalse(view["coach_enabled"])
-        self.assertNotIn("Auszahlung", view["messages"][0]["text"])
+        self.assertEqual(view["messages"], [])
         view = self.turn(view, "Da müssen Sie sich gedulden.")
         self.assertEqual(view["status"], "active")
         self.assertEqual(self.model.calls[-1][1]["aerger"], 5)
@@ -249,7 +292,7 @@ class FeedbackLifecycleTests(unittest.TestCase):
         def evaluator(data):
             calls.append(data)
             if len(calls) == 1:
-                data["snapshot"]["messages"][1]["text"] = "Mutierter Übergabewert"
+                data["snapshot"]["messages"][0]["text"] = "Mutierter Übergabewert"
                 raise TimeoutError()
             return example_evaluation(data)
 
@@ -269,7 +312,7 @@ class FeedbackLifecycleTests(unittest.TestCase):
         self.assertEqual(ready["version"], 6)
         self.assertEqual(ready["feedback_status"], "ready")
         evidence = ready["feedback"]["strengths"][0]["evidence"][0]
-        self.assertEqual(evidence["message_id"], snapshot.messages[1].id)
+        self.assertEqual(evidence["message_id"], snapshot.messages[0].id)
         self.assertEqual(evidence["quote"], TURNS["payout_missing"][0])
         self.assertIn("bank_form_missing", str(calls[1]["scenario_reference"]))
         self.assertEqual(core.get_completed_snapshot(sid), snapshot)

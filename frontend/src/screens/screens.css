@@ -6,6 +6,7 @@
   display: flex; flex-direction: column; gap: 24px;
 }
 @media (max-width: 825px) /* = 1100 Design-px bei Mindestskalierung 0,75 */ { .inhalt { margin-left: 136px; margin-right: 24px; } }
+@media (max-width: 700px) { .inhalt { margin: 0; padding: 24px 16px; } }
 
 .kopf { display: flex; flex-direction: column; gap: 4px; }
 .kopf--briefing { gap: 10px; }
@@ -24,6 +25,17 @@
 
 /* Filterleiste + Dropdown Schwierigkeit */
 .filterleiste { display: flex; justify-content: flex-end; }
+.filterleiste--aktionen { flex-wrap: wrap; gap: 12px; }
+.filterleiste--aktionen > .btn { margin-right: auto; }
+
+.gesamtfeedback:not(.lernprofil) { margin: 0 auto; padding: 40px clamp(16px, 4vw, 48px) 28px; }
+.gesamtfeedback__karte { display: grid; gap: 12px; padding: 22px; min-width: 0; }
+.gesamtfeedback__karte h2 { font-size: 19px; }
+.gesamtfeedback__karte ul { padding-inline-start: 20px; }
+.gesamtfeedback__raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.gesamtfeedback__tabelle { overflow-x: auto; }
+.gesamtfeedback table { width: 100%; border-collapse: collapse; text-align: left; }
+.gesamtfeedback th, .gesamtfeedback td { padding: 10px 12px; border-bottom: 1px solid var(--linie); }
 .dropdown { position: relative; }
 .dropdown__knopf {
   display: flex; align-items: center; gap: 8px; padding: 9px 12px 9px 14px; border-radius: 999px;
@@ -127,3 +139,44 @@
 .weg__text h2 { font-size: 22px; font-weight: 700; }
 .weg__text p { font-size: 14px; line-height: 21px; color: var(--text-2); }
 @media (max-width: 825px) /* = 1100 Design-px bei Mindestskalierung 0,75 */ { .start__wege { flex-direction: column; } }
+
+@media (max-width: 760px) {
+  .spalten { flex-direction: column; align-items: stretch; }
+  .einrichten { width: auto; }
+}
+@media (max-width: 520px) {
+  .raster, .leitfaden__schritte { grid-template-columns: 1fr; }
+}
+
+/* Figma 06: Thema unter dem Bild, Inhaltshinweis und ausgewählte Persona auf dem Bild. */
+.fallkarte__bild { width: 100%; }
+.fallkarte__bildhinweise {
+  position: absolute; inset: 6px 6px auto; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px;
+}
+.fallkarte__hinweis {
+  padding: 6px 12px; border-radius: 999px;
+  background: rgba(255,255,255,0.92); border: 1px solid var(--linie); font-size: 12px; font-weight: 600;
+}
+.fallkarte__persona { margin-inline-start: auto; }
+.fallkarte__thema {
+  align-self: flex-start; padding: 4px 10px; border-radius: 999px;
+  background: var(--chip-bg); color: var(--chip-text); font-size: 12px; font-weight: 500;
+}
+
+/* Figma 11: Profilverwaltung rechts, persönliche Auswertung links. */
+.gesamtfeedback__layout { display: grid; align-content: start; gap: 20px; min-width: 0; }
+.lernprofil__spalten {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 400px);
+  align-items: start; gap: 20px;
+}
+.lernprofil__spalten > .gesamtfeedback__layout { grid-row: 1; grid-column: 1; }
+.lernprofil__datenschutz { grid-column: 2; grid-row: 1; font-size: 14px; line-height: 1.5; }
+.lernprofil__datenschutz .btn { justify-self: start; white-space: normal; }
+@media (max-width: 920px) {
+  .lernprofil__spalten { grid-template-columns: minmax(0, 1fr); }
+  .lernprofil__spalten > .gesamtfeedback__layout, .lernprofil__datenschutz { grid-column: auto; grid-row: auto; }
+}
+
+/* Die zusätzliche Aktion bleibt auf der Höhe des Figma-Schwierigkeitsfilters. */
+.filterleiste--aktionen { align-items: center; }
+.filterleiste--aktionen > .btn { padding: 9px 14px; border-radius: 999px; font-size: 13px; }
