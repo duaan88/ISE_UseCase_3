@@ -16,6 +16,14 @@ const PERSONAS = [
   ['bu_rejection', 'Abgelehnte BU-Leistung', 'Thomas Richter'],
   ['beneficiary_change', 'Begünstigten ändern', 'Heinrich Braun'],
   ['suspected_fraud', 'Unklarer Todesfall im Ausland', 'Markus Engel'],
+  ['beneficiary_unmarried_partner', 'Unverheirateten Partner begünstigen', 'Laura Fischer'],
+  ['beneficiary_children', 'Nach der Trennung die Kinder begünstigen', 'Julia Weber'],
+  ['benefit_business_partner', 'Auszahlung für einen Geschäftspartner unter Zeitdruck', 'Andreas Schmitt'],
+  ['benefit_bereavement_review', 'Todesfall prüfen und fehlende Nachweise klären', 'Sandra Keller'],
+  ['benefit_identification', 'Auszahlung wartet auf Identifizierung', 'Bernd Krause'],
+  ['benefit_inheritance', 'Erbnachweis und veraltete Anschrift klären', 'Daniel Hoffmann'],
+  ['bu_rejection_assessment', 'BU-Ablehnung nach Gutachten besprechen', 'Julia Brandt'],
+  ['bu_rejection_intermediary', 'BU-Ablehnung mit Einwand zum Vermittler klären', 'Martin Vogt'],
 ] as const
 
 const OPTIONS = {

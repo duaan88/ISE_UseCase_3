@@ -44,6 +44,45 @@ TURNS = {
         "Diese Prüfung ist bei jedem Fall Standard. Bitte senden Sie uns einen ärztlichen Bericht, einen "
         "Polizeibericht und eine beglaubigte Sterbeurkunde. Ist das in Ordnung für Sie?",
     ),
+    "beneficiary_unmarried_partner": (
+        "Guten Tag, hier ist Anna. Ich gehe Ihre Frage gern noch einmal durch. Was steht im Vertrag zum Bezugsrecht?",
+        "Ich sende Ihnen das Formular. Die Änderung reichen Sie schriftlich ein. "
+        "Ich kläre die Vertragsvoraussetzungen zur fehlenden Heirat.",
+    ),
+    "beneficiary_children": (
+        "Guten Tag, hier ist Anna. Ich nehme Ihre Sorge ernst. Was steht im Vertrag zum Bezugsrecht?",
+        "Ich sende Ihnen das Formular. Wir brauchen die Änderung schriftlich. "
+        "Ich prüfe, ob eine Benachrichtigung nötig ist.",
+    ),
+    "benefit_business_partner": (
+        "Guten Tag, hier ist Anna. Welche Todesfallnachweise liegen bereits vor?",
+        "Ich prüfe, welche Nachweise offen sind. Ich leite den Vorgang an die Leistungsabteilung weiter.",
+    ),
+    "benefit_bereavement_review": (
+        "Guten Tag, hier ist Anna. Mein Beileid. Welche Nachweise zum Todesfall liegen vor?",
+        "Ich sende Ihnen eine Übersicht der noch benötigten Nachweise. Wir gleichen die Angaben in der Prüfung ab.",
+    ),
+    "benefit_identification": (
+        "Guten Tag, mein Name ist Anna Berger. Mein Beileid. Was fehlt laut Ihrem Schreiben noch?",
+        "Die Identifizierung ist ein regulärer Prüfschritt. Ich sende Ihnen den Link für Video-Ident. "
+        "Ich melde mich morgen mit einem Zwischenstand.",
+    ),
+    "benefit_inheritance": (
+        "Guten Tag, ich bin Anna Berger. An welche Adresse ging das Schreiben zum Erbnachweis?",
+        "Ich gleiche Ihre Adresse und E-Mail ab. Über meineAllianz können Sie das eröffnete Testament hochladen. "
+        "Ob es genügt, prüft die Leistungsabteilung. Ich melde mich morgen mit einem Zwischenstand.",
+    ),
+    "bu_rejection_assessment": (
+        "Guten Tag, ich bin Anna Berger. Sie stören nicht. Was steht im Gutachten?",
+        "Sie können Widerspruch mit neuen Befunden einlegen. Zusätzlich können Sie sich an den Ombudsmann wenden. "
+        "Ich fasse das gern schriftlich für Sie zusammen.",
+    ),
+    "bu_rejection_intermediary": (
+        "Guten Tag, mein vollständiger Name ist Anna Berger. Was steht im Schreiben zum Ablehnungsgrund?",
+        "Was hat der Vermittler damals zum Antrag gesagt?",
+        "Ich dokumentiere Ihre Aussage und leite sie an die Leistungsabteilung weiter. "
+        "Sie können Widerspruch einlegen und den Ombudsmann kontaktieren.",
+    ),
 }
 
 

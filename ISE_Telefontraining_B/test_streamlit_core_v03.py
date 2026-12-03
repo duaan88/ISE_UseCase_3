@@ -9,8 +9,9 @@ from unittest.mock import patch
 from contract_v03 import SessionError
 from customer_v03 import ExampleCustomerModel
 from demo_v03 import TURNS
+from evaluation_v03 import CRITICAL_RULES
 from llm_client import Blablador, FallbackModel, Groq, Modellfehler
-from scenarios_v03 import DEMO_SCENARIO_IDS
+from scenarios_v03 import DEMO_SCENARIO_IDS, critical_rule
 from test_person_b_v03 import AppTest, button
 
 
@@ -59,12 +60,20 @@ class CoreIntegrationTests(unittest.TestCase):
     def test_both_live_flows_with_simulated_models(self):
         profiles = {"bereavement_payout": "claudia-auszahlung-0.1",
                     "beneficiary_change": "heinrich-bezugsrecht-0.1",
-                    "bu_rejection": "richter-bu-0.2", "suspected_fraud": "engel-pruefung-0.2"}
+                    "bu_rejection": "richter-bu-0.2", "suspected_fraud": "engel-pruefung-0.2",
+                    "beneficiary_unmarried_partner": "laura-fallrubrik-0.1",
+                    "beneficiary_children": "julia-fallrubrik-0.1",
+                    "benefit_business_partner": "andreas-fallrubrik-0.1",
+                    "benefit_bereavement_review": "sandra-fallrubrik-0.1",
+                    "benefit_identification": "bernd-identifizierung-0.1",
+                    "benefit_inheritance": "daniel-erbnachweis-0.1",
+                    "bu_rejection_assessment": "brandt-gutachten-0.1",
+                    "bu_rejection_intermediary": "vogt-vermittler-0.1"}
         for scenario, provider in product(DEMO_SCENARIO_IDS, (Blablador, Groq)):
             with self.subTest(scenario=scenario, provider=provider.provider_name):
                 turns = TURNS[scenario]
                 calls = []
-                model_findings_required = scenario in ("bu_rejection", "suspected_fraud")
+                model_findings_required = CRITICAL_RULES.get(critical_rule(scenario), {}).get("source") == "model"
                 customer_inputs = []
                 attempts_before_retry = 2 if provider is Blablador else 1
 

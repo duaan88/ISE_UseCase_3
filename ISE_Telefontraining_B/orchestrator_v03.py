@@ -15,7 +15,7 @@ from contract_v03 import (
 )
 from customer_v03 import CustomerAgent, CustomerReply
 from scenarios_v03 import (
-    DIFFICULTIES, RUNDENLIMIT, SCENARIOS, VERSION, Conversation, Scenario,
+    DIFFICULTIES, SCENARIOS, VERSION, Conversation, Scenario,
     evaluate_turn, start_context,
 )
 from llm_client import Modellausgabefehler
@@ -138,18 +138,26 @@ class Orchestrator:
             if self._begin(state, expected_version, request_id, ("turn", fingerprint)):
                 return state.view()
             self._require_active(state)
-            context, eligible_step = evaluate_turn(state.scenario, state.difficulty, state.context, text.strip())
             # Ein bestätigter Zug enthält immer einen Servicebeitrag und eine Kundenantwort.
             turn = len(state.messages) // 2 + 1
-            # Die vier Steckbriefe verwenden Stufe 5 als Auflegen. Ältere Testfälle
-            # behalten ihr bisheriges Verhalten mit zwei Runden auf Stufe 5.
-            hangup = state.scenario.hangup_text if context.anger == 5 else None
+            scenario = state.scenario
+            turn_limit = turn >= scenario.turn_limit
+            context, eligible_step = evaluate_turn(scenario, state.difficulty, state.context,
+                                                  text.strip(), opening=turn == 1)
+            # Nach beiden Warnstufen bleiben noch zwei Züge für Klärung oder Deeskalation.
+            hangup = scenario.hangup_text if context.anger == 5 else None
+            if scenario.impatience and context.stalled_turns >= scenario.impatience[0] + 4:
+                hangup = hangup or scenario.unresolved_farewell
+            # Ältere Testfälle behalten das Verhalten mit zwei Runden auf Ärgerstufe 5.
             escalation = bool(hangup) or (state.context.anger == context.anger == 5 and turn > 1)
+            farewell = scenario.unresolved_farewell if turn_limit else None
+            # Ohne zulässiges Angebot steht am Limit bereits fest, wie die Runde endet.
+            scripted_end = hangup or (farewell if not eligible_step else None)
             try:
-                reply = CustomerReply(hangup, False) if hangup else self._customer.reply(
-                    state.scenario, state.difficulty, context, state.messages, text.strip(),
+                reply = CustomerReply(scripted_end, False) if scripted_end else self._customer.reply(
+                    scenario, state.difficulty, context, state.messages, text.strip(),
                     eligible_step=eligible_step and not escalation,
-                    escalation=escalation, turn_limit=turn >= RUNDENLIMIT,
+                    escalation=escalation, turn_limit=turn_limit,
                 )
             except SessionError as exc:
                 exc.current = state.view()
@@ -158,16 +166,25 @@ class Orchestrator:
                 state.last_activity = self._clock()
 
             customer_text = reply.text
+            if farewell and not escalation and not reply.accepts_step:
+                customer_text = farewell
+            new_facts = [
+                fact.text for fact in scenario.facts_on_request
+                if fact.id in context.revealed_facts - state.context.revealed_facts
+            ]
             if not hangup and context.clue_revealed and not state.context.clue_revealed:
                 # Die Fallkarte beantwortet die auslösende Nachfrage vollständig.
                 # Freitext kann denselben Fakt auch mit ganz anderen Worten wiederholen.
-                customer_text = state.scenario.card.hinweis
-                if escalation or turn >= RUNDENLIMIT:
-                    customer_text += " Ich beende das Gespräch jetzt."
-                elif state.scenario.expert_question:
+                customer_text = " ".join((scenario.card.hinweis, *new_facts))
+                if escalation or turn_limit:
+                    customer_text += " " + (farewell or "Ich beende das Gespräch jetzt.")
+                elif scenario.expert_question:
                     # Fachfrage aus dem Bot-Steckbrief genau einmal mit dem Hinweis stellen,
                     # damit jede Übung sie enthält (Autor: Lucas (A)).
-                    customer_text += " " + state.scenario.expert_question
+                    customer_text += " " + scenario.expert_question
+            elif new_facts and not (escalation or turn_limit or reply.accepts_step):
+                # Die gezielte Frage bekommt auch im lokalen Beispielmodell die Antwort aus der Fallakte.
+                customer_text = " ".join(new_facts)
             state.messages += (
                 Message(f"{state.id}-m{2 * turn:03d}", "trainee", turn, text.strip()),
                 Message(f"{state.id}-m{2 * turn + 1:03d}", "customer", turn, customer_text),
@@ -178,7 +195,7 @@ class Orchestrator:
                 state.finish("escalation")
             elif eligible_step and reply.accepts_step:
                 state.finish("agreement")
-            elif turn >= RUNDENLIMIT:
+            elif turn_limit:
                 state.finish("turn_limit")
             state.completed_requests.add(request_id)
             return state.view()

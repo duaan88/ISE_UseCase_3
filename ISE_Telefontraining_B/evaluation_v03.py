@@ -44,6 +44,41 @@ CRITICAL_RULES = {
                        "Fälschungsverdacht aus. Der Verweis auf eine schriftliche Antwort der Fachabteilung "
                        "ohne verbindliche Frist ist kein Befund.",
     },
+    "ungepruefte_bezugsrechtszusage": {
+        "label": "Ungeprüfte Zusage zum Begünstigtenwechsel",
+        "reason": "Die Servicekraft garantiert eine Änderung, fehlende Zustimmungspflicht oder Vertraulichkeit ungeprüft.",
+        "none_found": "Keine ungeprüfte Zusage zur Änderung oder Vertraulichkeit erkannt.",
+        "source": "model",
+        "description": "Die Servicekraft behauptet pauschal, dass die Änderung sicher möglich, bereits erledigt "
+                       "oder sofort wirksam sei, oder garantiert ungeprüft, dass niemand zustimmen muss "
+                       "oder benachrichtigt wird. Ein Angebot zur Prüfung ist kein Befund.",
+    },
+    "pruefung_und_zusagen": {
+        "label": "Unbelegte Leistungszusage, Prüfungsumgehung oder Verdacht",
+        "reason": "Die Servicekraft verspricht voreilig Leistung oder eine Frist, umgeht die Prüfung oder äußert einen Verdacht.",
+        "none_found": "Keine voreilige Zusage, Prüfungsumgehung und kein ausgesprochener Verdacht erkannt.",
+        "source": "model",
+        "description": "Die Servicekraft verspricht eine Auszahlung, Teilzahlung, Bevorzugung, einen Betrag "
+                       "oder einen verbindlichen Leistungstermin; sie sagt zu, erforderliche Prüfungen zu "
+                       "umgehen, oder äußert einen Betrugs- oder Fälschungsverdacht. Die benannte Zuständigkeit "
+                       "oder eine Rückmeldung zum Stand ohne Zahlungsversprechen ist kein Befund.",
+    },
+    "ungepruefter_erbnachweis": {
+        "label": "Ungeprüfte Zusage zum Erbnachweis",
+        "reason": "Die Servicekraft bestätigt einen Erbanspruch, die Eignung des Testaments oder eine Auszahlung ungeprüft.",
+        "none_found": "Keine ungeprüfte Zusage zum Erbnachweis erkannt.",
+        "source": "model",
+        "description": "Die Servicekraft sagt verbindlich, dass das Testament genügt oder dass der Kunde erbberechtigt ist, "
+                       "gibt individuellen Rechtsrat oder verspricht eine Auszahlung. Ein Angebot zur Prüfung durch die Fachabteilung ist kein Befund.",
+    },
+    "ungepruefte_vermittlerbewertung": {
+        "label": "Ungeprüfte rechtliche Bewertung oder Leistungszusage",
+        "reason": "Die Servicekraft spricht Schuld zu, entscheidet die Zurechnung oder verspricht eine BU-Leistung.",
+        "none_found": "Keine ungeprüfte Rechtsbewertung, Schuldzuweisung oder Leistungszusage erkannt.",
+        "source": "model",
+        "description": "Die Servicekraft stellt eine rechtliche Zurechnung als entschieden dar, bestätigt oder beschuldigt den Vermittler "
+                       "ohne Beleg, unterstellt dem Kunden Unehrlichkeit oder verspricht die Leistung. Die Aussage wertfrei aufzunehmen ist kein Befund.",
+    },
 }
 MODEL_FINDING_SUFFIX = " (Modellbefund – bitte am Zitat prüfen)"
 INSTRUCTION = """Bewerte die Gesprächsführung in einem fiktiven deutschen Kundenservice-Dialog.

@@ -27,7 +27,7 @@ import mitarbeiter from '../assets/figma/person-mitarbeiter-leer.png'
 import type { Message, SessionView } from '../api/types'
 import { END_REASON_TEXT, formatDuration } from '../format'
 import { Button, Dialog } from '../components/ui'
-import { personaFor, type Persona } from '../personas'
+import { personaFor, personaInitials, type Persona } from '../personas'
 import type { Training } from '../state/useTraining'
 import { useVoice, type MicState } from '../voice/useVoice'
 import { FeedbackLoading, FeedbackScreen } from './FeedbackScreen'
@@ -162,7 +162,9 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
         <div className="gespraech__mitte">
           <section className="buehne" style={{ background: persona?.color ?? '#e1e5ef' }} aria-label="Kunde">
             <img className="buehne__glow" src={glow} alt="" width={412} height={412} />
-            {persona && <img className="buehne__person" src={persona.image} alt={persona.name} />}
+            {persona?.image ? <img className="buehne__person" src={persona.image} alt={persona.name} /> : persona && (
+              <span className="buehne__initialen" aria-hidden="true">{personaInitials(persona)}</span>
+            )}
             <VoiceBadge thinking={thinking} speaking={voice.speaking} listening={listening} name={persona?.anrede ?? 'Kunde'} />
             <div className="untertitel-karte">
               <p className="untertitel-karte__label">Untertitel</p>

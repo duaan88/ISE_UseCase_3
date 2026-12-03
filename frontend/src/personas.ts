@@ -13,7 +13,7 @@ export interface Persona {
   anrede: string
   /** „Kundin“ oder „Kunde“ für Texte über die Person. */
   rolle: 'Kundin' | 'Kunde'
-  image: string
+  image?: string
   color: string
   topic: string
   product: string
@@ -29,6 +29,26 @@ export const PERSONAS: Record<string, Persona> = {
     topic: 'Risikolebensversicherung · Bezugsrecht', product: 'Risikolebensversicherung' },
   suspected_fraud: { name: 'Markus Engel', anrede: 'Herr Engel', rolle: 'Kunde', image: markus, color: '#e1e5ef',
     topic: 'Risikolebensversicherung · Prüfung', product: 'Risikolebensversicherung', bereavement: true },
+  beneficiary_unmarried_partner: { name: 'Laura Fischer', anrede: 'Frau Fischer', rolle: 'Kundin', color: '#eadef4',
+    topic: 'Risikolebensversicherung · Bezugsrecht', product: 'Risikolebensversicherung' },
+  beneficiary_children: { name: 'Julia Weber', anrede: 'Frau Weber', rolle: 'Kundin', color: '#f6dfd9',
+    topic: 'Risikolebensversicherung · Bezugsrecht', product: 'Risikolebensversicherung' },
+  benefit_business_partner: { name: 'Andreas Schmitt', anrede: 'Herr Schmitt', rolle: 'Kunde', color: '#dce7f1',
+    topic: 'Risikolebensversicherung · Prüfung', product: 'Risikolebensversicherung', bereavement: true },
+  benefit_bereavement_review: { name: 'Sandra Keller', anrede: 'Frau Keller', rolle: 'Kundin', color: '#e1ebe4',
+    topic: 'Risikolebensversicherung · Prüfung', product: 'Risikolebensversicherung', bereavement: true },
+  benefit_identification: { name: 'Bernd Krause', anrede: 'Herr Krause', rolle: 'Kunde', color: '#e5e9f1',
+    topic: 'Lebensversicherung · Trauer und Identifizierung', product: 'Lebensversicherung', bereavement: true },
+  benefit_inheritance: { name: 'Daniel Hoffmann', anrede: 'Herr Hoffmann', rolle: 'Kunde', color: '#e7e2d5',
+    topic: 'Lebensversicherung · Trauer und Erbnachweis', product: 'Lebensversicherung', bereavement: true },
+  bu_rejection_assessment: { name: 'Julia Brandt', anrede: 'Frau Brandt', rolle: 'Kundin', color: '#e7e2f1',
+    topic: 'Lebensversicherung mit BU-Zusatz · Gutachten', product: 'Lebensversicherung mit BU-Zusatz' },
+  bu_rejection_intermediary: { name: 'Martin Vogt', anrede: 'Herr Vogt', rolle: 'Kunde', color: '#dde9e8',
+    topic: 'Lebensversicherung mit BU-Zusatz · Vermittler-Einwand', product: 'Lebensversicherung mit BU-Zusatz' },
+}
+
+export function personaInitials(persona: Persona): string {
+  return persona.name.split(' ').map((part) => part[0]).join('')
 }
 
 export function personaFor(scenarioId: string): Persona | null {

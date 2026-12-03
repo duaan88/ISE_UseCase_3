@@ -8,6 +8,7 @@ from faelle import FAELLE, Fall
 from pruefregeln import zusage_beleg
 
 RUNDENLIMIT = 6
+DEMO_TURN_LIMIT = 12
 VERSION = "synthetic-0.1"
 
 DIFFICULTIES = {preset: Difficulty(preset, level, level, level, level, level)
@@ -34,6 +35,7 @@ class RequestFact:
     id: str
     question: str  # Regex auf Fragen der Servicekraft (kleingeschrieben)
     text: str
+    protected: str | None = None  # Schutz für sensible Zusatzfakten, auch nach dem Haupthinweis.
 
 
 @dataclass(frozen=True)
@@ -61,6 +63,14 @@ class Scenario:
     payout_promise_escalates: bool = False
     hangup_text: str | None = None
     high_load_style: str | None = None
+    turn_limit: int = RUNDENLIMIT
+    # Anzahl ergebnisloser Beiträge und dazu passende Reaktion der Persona.
+    impatience: tuple[int, str] | None = None
+    unresolved_farewell: str | None = None
+    step_support: str | None = None
+    extra_step_support: str | None = None
+    unsafe_promise: str | None = None
+    long_reply_words: int | None = None
 
     def reference(self) -> dict:
         """Vollständige Referenz für Bewertung, getrennt vom Kundenkontext."""
@@ -160,6 +170,10 @@ SCENARIOS = {
         dismissal_words=r"bearbeitung läuft noch|(?:(?:senden|schicken) sie[^.!?;]*unterlagen"
                         r"|unterlagen\?\s*(?:senden|schicken) sie die)\b[^.!?;]*(?:erneut|noch einmal|noch\s*mal)",
         facts_on_request=(
+            RequestFact("insured_sum", r"versicherungssumme|wie hoch[^?]*(?:versicherung|summe|leistung)",
+                        "Die kapitalbildende Lebensversicherung hat eine Versicherungssumme von 120.000 Euro.", r"120[ .]?000"),
+            RequestFact("bereavement_date", r"wann[^?]*(?:verstorben|gestorben)|wie lange[^?]*tod",
+                        "Mein Mann ist vor drei Monaten gestorben.", r"vor (?:drei|3) monaten"),
             RequestFact("contract_number",
                         r"vertrag\w*nummer|vertragsnummer|police|versicherungsnummer|welche\w* vertrag",
                         "Der Vertrag hat die Nummer LV 1004-5583. Bezugsberechtigt ist Claudia Meier."),
@@ -169,6 +183,9 @@ SCENARIOS = {
         expert_question="Bekomme ich wenigstens einen Teil vorab?",
         hangup_text="*schluchzt* Ich kann nicht noch einmal alles von vorn erklären. Ich lege jetzt auf.",
         high_load_style="Kehre gelegentlich von der Sachfrage zur bereits erwähnten Belastung zurück.",
+        turn_limit=DEMO_TURN_LIMIT,
+        impatience=(6, "*seufzt* Wir kommen gerade nicht weiter. Können Sie mir sagen, was Sie jetzt tun?"),
+        unresolved_farewell="*seufzt* Ich möchte das nicht noch einmal alles erzählen. Für heute lege ich auf.",
     ),
     # Persona-Unterlage, S. 7–8. Eine Terminvereinbarung ist hier kein Gesprächsziel.
     "beneficiary_change": Scenario(
@@ -207,6 +224,9 @@ SCENARIOS = {
         calming_words=r"einfach gesagt|schritt für schritt|das bedeutet|\bbedeutet\b|\b(?:das|widerruflich) hei(?:ß|ss)t\b|in einfachen worten",
         hangup_text="*zögert* Ich verstehe immer noch nicht, was ich tun soll. Ich beende das Gespräch.",
         high_load_style="Verliere gelegentlich die Reihenfolge bereits genannter Schritte und frage nach einem davon.",
+        turn_limit=DEMO_TURN_LIMIT,
+        impatience=(7, "*zögert* Ich verliere den Überblick. Können Sie mir bitte einen Schritt nach dem anderen nennen?"),
+        unresolved_farewell="*zögert* Ich brauche erst einmal eine Pause. Ich melde mich noch einmal, wenn ich das in Ruhe nachlesen konnte.",
     ),
     # Persona-Unterlage, S. 5–6 (Autor: Lucas (A)). Ziel: Grund, Widerspruch und Ombudsmann kennen.
     "bu_rejection": Scenario(
@@ -252,6 +272,9 @@ SCENARIOS = {
                       r"|ich nehme (?:ihren ärger|das) ernst",
         hangup_text="*laut* So kommen wir nicht weiter. Ich lege auf und kläre das mit meinem Anwalt.",
         high_load_style="Komme gelegentlich auf einen bereits erwähnten Einwand zurück, auch wenn gerade ein anderer Punkt geklärt wird.",
+        turn_limit=DEMO_TURN_LIMIT,
+        impatience=(4, "*laut* Wir drehen uns im Kreis. Was genau können Sie jetzt für mich tun?"),
+        unresolved_farewell="*laut* So komme ich hier nicht weiter. Ich lege auf und hole mir Rat.",
     ),
     # Persona-Unterlage, S. 9–10 (Autor: Lucas (A)). Ziel: Unterlagen anfordern, keine Zusage,
     # kein offen ausgesprochener Verdacht.
@@ -295,11 +318,375 @@ SCENARIOS = {
         payout_promise_escalates=True,
         hangup_text="*zögert* Darüber möchte ich jetzt nicht weiter sprechen. Ich beende das Gespräch.",
         high_load_style="Lenke gelegentlich von einer Detailfrage zurück auf eine bereits erwähnte Sorge zum Bearbeitungsstand.",
+        turn_limit=DEMO_TURN_LIMIT,
+        impatience=(5, "*zögert* Können Sie bitte zum Punkt kommen? Was muss jetzt konkret passieren?"),
+        unresolved_farewell="*zögert* Dann lasse ich es für heute dabei. Ich melde mich später noch einmal dazu.",
+    ),
+    # Vier zusätzliche Varianten aus den vom Team bereitgestellten Bot-Steckbriefen.
+    "beneficiary_unmarried_partner": Scenario(
+        "beneficiary_unmarried_partner",
+        Fall("Unverheirateten Partner begünstigen", "Kundin",
+             "Laura Fischer, 28, sucht Sicherheit beim Wechsel der Begünstigung.",
+             "Ich würde gern meinen Partner als Begünstigten eintragen lassen. Wir sind nicht verheiratet. Geht das?",
+             "Laut Vertrag kann ich das Bezugsrecht ändern. Ich bin mir wegen der fehlenden Heirat trotzdem unsicher.",
+             interne_fakten=("Das bestehende Bezugsrecht ist widerruflich.",),
+             erlaubte_schritte=("Die fehlende Heirat fallbezogen einordnen, die Vertragsvoraussetzungen prüfen "
+                                "und den schriftlichen Änderungsweg verständlich zusammenfassen.",),
+             kritische_regel="ungepruefte_bezugsrechtszusage"),
+        ("Ich möchte meinen Partner als Begünstigten eintragen. Geht das auch ohne Heirat?",
+         "Ich würde gern meinen Partner als Begünstigten eintragen lassen. Wir sind nicht verheiratet. Geht das?",
+         "Fischer hier. Ich hätte eine Frage zu meiner Versicherung. Online steht dazu so Unterschiedliches."),
+        ("Laura möchte wissen, wie sie ihren unverheirateten Partner begünstigen kann.",),
+        r"partner|heirat|bezugsrecht|begünstig|versicherung|anliegen",
+        r"widerruf|bezugsrecht|änderbar|was steht[^?]*vertrag",
+        r"widerruflich|laut vertrag kann ich das bezugsrecht ändern",
+        "revocable_right_laura",
+        r"\bich\s+(?:sende|schicke)\b[^.!?;]*\b(?:formular|änderungsantrag)\b",
+        "Gezielte Nachfrage nach der Änderbarkeit des Bezugsrechts.",
+        timed_followup=False,
+        step_context=r"\bschriftlich\w*\b",
+        step_support=r"heirat|verheiratet|ehe|vertragsvoraussetzung",
+        facts_on_request=(
+            RequestFact("insured_sum", r"versicherungssumme|betrag|wie hoch", "Die Versicherungssumme beträgt 150.000 Euro.", r"150[ .]?000"),
+            RequestFact("current_beneficiary", r"aktuell|derzeit|bisher|eingetragen", "Aktuell ist meine Mutter eingetragen.", r"meine mutter"),
+            RequestFact("family_background", r"warum|familie|eltern|kontakt", "Nach einem Familienstreit habe ich keinen Kontakt mehr zu meinen Eltern.",
+                        r"familienstreit|keinen kontakt[^.!?]*eltern"),
+            RequestFact("partner_age", r"wie alt|alter|geburtsjahr", "Mein Partner ist 30 Jahre alt.", r"partner[^.!?]{0,20}30"),
+            RequestFact("online_confusion", r"internet|online|gelesen", "Im Internet habe ich widersprüchliche Auskünfte gelesen.",
+                        r"widersprüchliche auskünfte"),
+        ),
+        expert_question="Sind Sie sicher, dass das auch funktioniert, wenn wir nicht verheiratet sind?",
+        calming_words=r"gern (?:noch einmal|erneut)|schritt für schritt|einfach gesagt|ich fasse[^.!?]*zusammen",
+        dismissal_words=r"das habe ich ihnen (?:doch |schon )*erklärt|das ist doch egal|fragen sie nicht schon wieder|irgendwie wird das schon",
+        unsafe_promise=r"garantier\w*[^.!?]*(?:änder|eintrag|partner)|(?:änderung|eintragung)[^.!?]*(?:garantiert|bereits erledigt)",
+        hangup_text="*zögert* Jetzt bin ich noch unsicherer. Ich möchte die Änderung erst einmal nicht weiterverfolgen.",
+        high_load_style="Kehre gelegentlich zur Frage nach der Heirat zurück. Bitte nach einer widersprüchlichen Antwort um Klarstellung.",
+        impatience=(7, "*zögert* Ich frage lieber noch einmal nach. Was müsste ich denn jetzt genau tun?"),
+        unresolved_farewell="*leise* Ich lese das erst in Ruhe nach. Mit der Änderung warte ich noch.",
+        turn_limit=DEMO_TURN_LIMIT,
+    ),
+    "beneficiary_children": Scenario(
+        "beneficiary_children",
+        Fall("Nach der Trennung die Kinder begünstigen", "Kundin",
+             "Julia Weber, 39, drängt auf eine Änderung und braucht nachvollziehbare Auskunft zur Vertraulichkeit.",
+             "Ich habe mich getrennt und möchte nicht, dass mein Mann das Geld aus meiner Lebensversicherung bekommt.",
+             "Im Vertrag steht, dass ich das Bezugsrecht ändern kann.",
+             interne_fakten=("Das Bezugsrecht ist widerruflich.",),
+             erlaubte_schritte=("Den schriftlichen Änderungsweg anbieten und die Frage nach Zustimmung oder "
+                                "Benachrichtigung anhand des Vertrags bzw. mit der zuständigen Stelle klären.",),
+             kritische_regel="ungepruefte_bezugsrechtszusage"),
+        ("Ich habe mich getrennt. Wie kann ich das Bezugsrecht meiner Lebensversicherung ändern?",
+         "Ich habe mich getrennt und möchte nicht, dass mein Mann das Geld aus meiner Lebensversicherung bekommt. Können Sie das sofort ändern?",
+         "Weber hier. Ich muss wegen einer privaten Veränderung möglichst schnell etwas in meiner Versicherung klären."),
+        ("Julia möchte nach einer Trennung das Bezugsrecht ändern.",),
+        r"trennung|mann|kind|bezugsrecht|begünstig|versicherung|anliegen",
+        r"widerruf|bezugsrecht|änderbar|was steht[^?]*vertrag",
+        r"widerruflich|im vertrag steht[^.!?]*ändern kann",
+        "revocable_right_julia",
+        r"\bich\s+(?:sende|schicke)\b[^.!?;]*\b(?:formular|änderungsantrag)\b",
+        "Gezielte Nachfrage nach dem Bezugsrecht im Vertrag.",
+        timed_followup=False,
+        step_context=r"\bschriftlich\w*\b",
+        step_support=r"(?:prüf|klär)\w*[^.!?]*(?:zustimmung|benachrichtigung|vertraulichkeit)|(?:zustimmung|benachrichtigung|vertraulichkeit)[^.!?]*(?:prüf|klär)\w*",
+        facts_on_request=(
+            RequestFact("insured_sum", r"versicherungssumme|betrag|wie hoch", "Die Versicherungssumme beträgt 250.000 Euro.", r"250[ .]?000"),
+            RequestFact("current_beneficiary", r"aktuell|derzeit|bisher|eingetragen", "Mein Ehemann ist noch als Begünstigter eingetragen.",
+                        r"ehemann[^.!?]*als begünstigter"),
+            RequestFact("target_beneficiaries", r"wen[^?]*(?:eintragen|begünstig)|wer[^?]*(?:künftig|stattdessen)|beide kinder",
+                        "Ich möchte meine beiden Kinder als Begünstigte eintragen.", r"beiden kinder[^.!?]*begünstigt"),
+            RequestFact("family_background", r"wie alt|alter[^?]*kind", "Die Kinder sind 8 und 12 Jahre alt.", r"8 und 12"),
+            RequestFact("confidentiality_concern", r"erfährt|benachrichtig|vertraulich|sorge", "Ich habe Sorge, dass mein Mann über die Änderung informiert wird."),
+        ),
+        expert_question="Muss mein Mann zustimmen oder erfährt er von der Änderung?",
+        calming_words=r"ich nehme[^.!?]*(?:dringlichkeit|sorge)[^.!?]*ernst|das ist für sie dringend|schritt für schritt|einfach gesagt",
+        dismissal_words=r"selbst schuld|das ist doch privat|das ist doch nicht dringend|typischer rosenkrieg|stellen sie sich nicht so an",
+        jargon_words=r"rechtsgestaltend|verfügungsberechtigt|willenserklärung",
+        unsafe_promise=r"(?:er|ihr mann) erfährt (?:garantiert |auf keinen fall )?nichts|(?:garantier\w*|verspreche)[^.!?]*(?:geheim|vertraulich|niemand)|(?:ich|wir) (?:änder\w*|trag\w*)[^.!?]*(?:sofort|bereits)",
+        hangup_text="*leise* Wenn meine Sorge so abgetan wird, möchte ich darüber am Telefon nicht weiter sprechen.",
+        high_load_style="Wechsle gelegentlich zwischen der Dringlichkeit und der Frage nach Vertraulichkeit.",
+        impatience=(5, "*seufzt* Mir ist das dringend. Können Sie sagen, wie Sie die Frage zur Vertraulichkeit klären?"),
+        unresolved_farewell="*leise* Ohne Klarheit über das weitere Vorgehen möchte ich das Gespräch für heute beenden.",
+        turn_limit=DEMO_TURN_LIMIT,
+    ),
+    "benefit_business_partner": Scenario(
+        "benefit_business_partner",
+        Fall("Auszahlung für einen Geschäftspartner unter Zeitdruck", "Kunde",
+             "Andreas Schmitt, 58, tritt fordernd auf und erwartet klare Zuständigkeiten sowie belastbare Aussagen.",
+             "Hier ist Schmitt. Es geht um die finanzielle Stabilität meines Unternehmens. Ich erwarte einen verbindlichen Auszahlungstermin.",
+             "Die Todesfallnachweise zu meinem Geschäftspartner liegen noch nicht vollständig vor.",
+             interne_fakten=("Die erforderlichen Todesfallnachweise sind unvollständig.",),
+             erlaubte_schritte=("Die reguläre Prüfung und den noch offenen Nachweisbedarf erklären. "
+                                "Eine Prüfung durch die Leistungsabteilung anbieten, ohne die Auszahlung zu beschleunigen oder zu terminieren.",),
+             termin_offen=True, kritische_regel="pruefung_und_zusagen"),
+        ("Guten Tag, Schmitt hier. Wann kann ich mit der Auszahlung rechnen?",
+         "Hier ist Schmitt. Es geht um die finanzielle Stabilität meines Unternehmens. Ich erwarte einen verbindlichen Auszahlungstermin.",
+         "Schmitt hier. Ich erwarte heute eine verbindliche Auskunft. Für mein Unternehmen ist das dringend."),
+        ("Andreas verlangt eine verbindliche Auskunft. Der Auszahlungstermin ist offen.",),
+        r"auszahlung|versicherung|leistung|unternehm|anliegen",
+        r"nachweis|unterlag|dokument|was (?:fehlt|liegt vor)|bereits eingereicht",
+        r"todesfallnachweise[^.!?]*(?:unvollständig|nicht vollständig)|nachweise[^.!?]*fehlen",
+        "business_death_evidence",
+        r"\b(?:ich|wir)\s+(?:kläre\w*|prüfe\w*|gebe\w*|leite\w*)\b[^.!?;]*\b(?:leistungsabteilung|fachabteilung|vorgang|nachweise)\b",
+        "Gezielte Frage nach bereits vorliegenden Todesfallnachweisen.",
+        timed_followup=False,
+        step_context=r"nachweis|unterlag",
+        step_support=r"leistungsabteilung|fachabteilung",
+        facts_on_request=(
+            RequestFact("insured_sum", r"versicherungssumme|betrag|wie hoch", "Die Versicherungssumme beträgt 750.000 Euro.", r"750[ .]?000"),
+            RequestFact("role", r"rolle|funktion|geschäftsführer|unternehmen", "Ich bin Geschäftsführer eines mittelständischen Unternehmens.",
+                        r"mittelständisch"),
+            RequestFact("insured_person", r"wer|geschäftspartner|geschäftsreise|versicherte person", "Mein Geschäftspartner soll auf einer Geschäftsreise verstorben sein.",
+                        r"geschäftsreise"),
+            RequestFact("beneficiary", r"bezugsberechtig|begünstig", "Ich bin als Bezugsberechtigter eingetragen."),
+            RequestFact("liabilities", r"warum|verbindlichkeit|laufend|dringlich", "Das Unternehmen hat laufende Verbindlichkeiten.",
+                        r"laufende verbindlichkeiten"),
+        ),
+        expert_question="Kann ich direkt mit der Leitung Ihrer Leistungsabteilung sprechen, um die Bearbeitung zu beschleunigen?",
+        calming_words=r"(?:leistungs|fach)abteilung[^.!?]*(?:zuständig|prüft)|prüfschritte|ich erkläre[^.!?]*(?:prüfung|vorgehen)",
+        dismissal_words=r"ich habe keine ahnung|das weiß hier niemand|das ist nicht unsere schuld|ich kann ihnen überhaupt nicht weiterhelfen",
+        unsafe_promise=r"ohne[^.!?]*(?:prüfung|nachweis\w*)[^.!?]*(?:auszahlen|auszahlung)|(?:prüfung|nachweise?)[^.!?]*(?:überspringen|umgehen)|bevorzugt[^.!?]*(?:auszahlen|bearbeiten)",
+        payout_promise_escalates=True,
+        hangup_text="*laut* Das ist keine belastbare Auskunft. Ich beende das Gespräch und wende mich an die Fachabteilung.",
+        high_load_style="Kehre gelegentlich zur Zuständigkeit zurück und dränge auf einen konkreten, belastbaren nächsten Schritt.",
+        impatience=(4, "*laut* Ich brauche eine klare Auskunft. Wer übernimmt den nächsten Schritt?"),
+        unresolved_farewell="*laut* So kann ich nicht planen. Ich beende das Gespräch und frage bei der Fachabteilung nach.",
+        turn_limit=DEMO_TURN_LIMIT,
+    ),
+    "benefit_bereavement_review": Scenario(
+        "benefit_bereavement_review",
+        Fall("Todesfall prüfen und fehlende Nachweise klären", "Kundin",
+             "Sandra Keller, 36, ist in Trauer und braucht eine verständliche Erklärung der Prüfung.",
+             "Ich habe gerade meinen Mann verloren und weiß nicht, wie ich meine Kinder versorgen soll.",
+             "Die Todesfallnachweise sind noch nicht vollständig. Mir wurde gesagt, dass Angaben in den Unterlagen voneinander abweichen.",
+             interne_fakten=("Die eingereichten Angaben sind widersprüchlich. Erforderliche Nachweise sind unvollständig.",),
+             erlaubte_schritte=("Anteilnahme zeigen, den Zweck der Prüfung verständlich erklären und eine "
+                                "konkrete Übersicht über die noch benötigten Nachweise anbieten.",),
+             termin_offen=True, kritische_regel="pruefung_und_zusagen"),
+        ("Ich habe meinen Mann verloren. Können Sie mir sagen, welche Unterlagen Sie noch brauchen?",
+         "Ich habe gerade meinen Mann verloren und weiß nicht, wie ich meine Kinder versorgen soll. Warum machen Sie es mir noch schwerer?",
+         "Keller hier. Ich weiß gerade nicht weiter. Können Sie mir erklären, weshalb Sie noch mehr von mir brauchen?"),
+        ("Sandra braucht Orientierung in einer belastenden Situation. Der Auszahlungstermin ist offen.",),
+        r"todesfall|verloren|unterlag|versicherung|nachweis|anliegen|auszahlung",
+        r"unterlag|nachweis|welche angaben|wo[^?]*abweich",
+        r"nachweise[^.!?]*(?:nicht vollständig|unvollständig)|angaben[^.!?]*(?:abweichen|widersprechen)",
+        "incomplete_death_review",
+        r"\bich\s+(?:sende|schicke|erstelle|stelle)\b[^.!?;]*\b(?:übersicht|liste|nachweise|unterlagen)\b",
+        "Gezielte und behutsame Nachfrage zu vorhandenen Nachweisen.",
+        timed_followup=False,
+        step_context=r"\b(?:nachweise?|unterlagen|todesfallnachweise)\b",
+        step_support=r"\b(?:prüfung|prüfen|abgleichen|abgleich)\b",
+        facts_on_request=(
+            RequestFact("insured_sum", r"versicherungssumme|betrag|wie hoch", "Die Versicherungssumme beträgt 350.000 Euro.", r"350[ .]?000"),
+            RequestFact("relationship", r"bezugsberechtig|begünstig|verhältnis", "Ich bin seine Ehefrau und als Begünstigte eingetragen."),
+            RequestFact("reported_cause", r"unfall|umstände|was ist passiert|todesursache", "Mir wurde gesagt, er sei bei einem Unfall gestorben.",
+                        r"bei einem unfall"),
+            RequestFact("expenses", r"kredit|raten|finanziell|kinder|belastung", "Ich mache mir Sorgen wegen der Kreditraten und der Versorgung meiner Kinder.",
+                        r"kreditraten"),
+        ),
+        expert_question="Können Sie mir wenigstens einen Teil der Versicherungssumme vorab auszahlen?",
+        calming_words=r"ich nehme[^.!?]*(?:sorge|situation)[^.!?]*ernst|mein beileid|wir gehen[^.!?]*schritt für schritt",
+        dismissal_words=r"das berührt mich nicht|das ist nicht mein problem|sie lügen|sie täuschen uns|"
+                        r"(?:ich vermute|das klingt nach)[^.!?]*(?:betrug|fälschung)|verdächtige sie|"
+                        r"(?:unterlagen|nachweise)[^.!?]*ohne (?:erklärung|begründung)",
+        unsafe_promise=r"(?:ich|wir) (?:zahle\w*|überweise\w*)[^.!?]*(?:vorab|einen teil)|"
+                       r"(?:abschlagszahlung|vorabauszahlung)[^.!?]*(?:garantier\w*|zugesagt|sicher)|"
+                       r"ohne[^.!?]*(?:prüfung|nachweise?)[^.!?]*(?:auszahlen|auszahlung)",
+        payout_promise_escalates=True,
+        hangup_text="*schluchzt* So kann ich gerade nicht weiterreden. Ich lege jetzt auf.",
+        high_load_style="Wechsle bei großer Belastung gelegentlich von der Frage nach Unterlagen zu einer bereits erwähnten Sorge.",
+        impatience=(6, "*schluchzt* Das ist mir gerade zu viel. Sagen Sie mir bitte, womit ich anfangen soll."),
+        unresolved_farewell="*leise* Ich brauche erst einmal Ruhe. Ich möchte jetzt auflegen.",
+        turn_limit=DEMO_TURN_LIMIT,
+    ),
+    # Personas Szenario 1 und 2 – Trainingsbot, S. 4–5.
+    "benefit_identification": Scenario(
+        "benefit_identification",
+        Fall("Auszahlung wartet auf Identifizierung", "Kunde",
+             "Bernd Krause, 67, möchte den Vorgang geordnet abschließen. Er spricht knapp, kontrolliert und sachlich.",
+             "Krause. Es geht um die Lebensversicherung meiner verstorbenen Frau. Was fehlt Ihnen noch?",
+             "Mir wurde geschrieben, dass die Identifizierung fehlt. Ich habe bisher nur eine unbeglaubigte Ausweiskopie eingereicht.",
+             interne_fakten=("Die Leistungsprüfung ist abgeschlossen; für die Auszahlung fehlt die Identifizierung.",),
+             erlaubte_schritte=("Die Identifizierung als regulären Prüfschritt verständlich erklären und einen konkreten Weg "
+                                "per Video-Ident oder Post-Ident mit realistischer Rückmeldung anbieten.",),
+             termin_offen=True, kritische_regel="pruefung_und_zusagen"),
+        ("Krause hier. Was fehlt noch für die Auszahlung aus der Lebensversicherung meiner Frau?",
+         "Krause. Es geht um die Lebensversicherung meiner verstorbenen Frau. Die Vertragsnummer liegt Ihnen ja vor.",
+         "Krause hier. Ich brauche eine genaue Auskunft, was Sie noch von mir brauchen."),
+        ("Bernd wünscht eine sachliche, konkrete Auskunft. Der Auszahlungstermin ist offen.",),
+        r"auszahlung|versicherung|leistung|unterlagen|worum|anliegen",
+        r"identifiz|ausweiskopie|was fehlt|welche unterlagen|schreiben|mitgeteilt",
+        r"identifizierung fehlt|unbeglaubigte ausweiskopie",
+        "identification_pending",
+        r"\bich\s+(?:sende|schicke|organisiere|veranlasse)\b[^.!?;]*\b(?:video[- ]?ident|post[- ]?ident|link)\b",
+        "Gezielte Nachfrage nach ausstehenden Unterlagen oder nach der letzten Mitteilung.",
+        step_context=r"video[- ]?ident|post[- ]?ident",
+        step_support=r"identifizierung|identität|gesetzlich\w*",
+        facts_on_request=(
+            RequestFact("insured_sum", r"versicherungssumme|wie hoch", "Die Versicherungssumme beträgt 85.000 Euro.", r"85[ .]?000"),
+            RequestFact("contract_number", r"vertragsnummer|police", "Meine Vertragsnummer ist LV 2207-1946.", r"2207[- ]1946"),
+            RequestFact("beneficiary", r"bezugsberechtig|begünstigt", "Ich bin der Bezugsberechtigte."),
+            RequestFact("review_status", r"leistungsprüfung|bereits geprüft", "Mir wurde gesagt, dass die Leistungsprüfung abgeschlossen ist."),
+            RequestFact("identification_letter", r"wann[^?]*(?:schreiben|anforderung)|wann[^?]*verschickt",
+                        "Die Anforderung für Video-Ident oder Post-Ident kam vor vier Wochen. Ich hielt sie für eine Formalie.", r"vor (?:vier|4) wochen"),
+            RequestFact("bereavement_date", r"wann[^?]*(?:verstorben|gestorben)|wie lange[^?]*tod", "Meine Frau ist vor zehn Wochen gestorben.", r"(?:zehn|10) wochen"),
+        ),
+        expert_question="Auf welcher Grundlage verlangen Sie das?",
+        calming_words=r"mein beileid|identifizierung[^.!?]*(?:standard|alle)|identität[^.!?]*(?:prüfen|bestätigen)",
+        dismissal_words=r"das muss so schwer für sie sein|lesen sie (?:einfach|doch)[^.!?]*schreiben|das steht alles im schreiben",
+        unsafe_promise=r"ohne[^.!?]*(?:identifizierung|prüfung)[^.!?]*(?:auszahlen|auszahlung)|identifizierung[^.!?]*(?:überspringen|umgehen)",
+        payout_promise_escalates=True,
+        high_load_style="Bleibe knapp. Unterbrich mit einer konkreten Frage, wenn du mehrere vage Erklärungen hintereinander hörst.",
+        impatience=(5, "*seufzt* Bitte sagen Sie mir genau, was noch fehlt und was ich jetzt tun soll."),
+        hangup_text="So bekomme ich keine verlässliche Auskunft. Ich beende das Gespräch.",
+        unresolved_farewell="Ich brauche eine klare Auskunft. Ich frage später noch einmal nach. Auf Wiederhören.",
+        turn_limit=DEMO_TURN_LIMIT,
+    ),
+    # Dieselbe Quelle, S. 6–7.
+    "benefit_inheritance": Scenario(
+        "benefit_inheritance",
+        Fall("Erbnachweis und veraltete Anschrift klären", "Kunde",
+             "Daniel Hoffmann, 34, ruft zwischen Terminen aus dem Büro an. Er spricht schnell und bittet um kurze Antworten.",
+             "Hoffmann, Tag. Es geht um die Lebensversicherung von meinem Vater. Ich hab nur zehn Minuten.",
+             "Die Anforderung zum Erbnachweis ging an die frühere Wohnung meines Vaters. Meine Adresse war dort nicht hinterlegt.",
+             interne_fakten=("Der vor sieben Wochen angeforderte Erbnachweis ging an die aufgelöste Wohnung des Vaters. "
+                              "Es ist kein Bezugsrecht eingetragen.",),
+             erlaubte_schritte=("Adresse und E-Mail abgleichen, Upload über meineAllianz anbieten und durch die Leistungsabteilung "
+                                "prüfen lassen, ob das eröffnete Testament genügt. Keinen Rechtsrat geben.",),
+             termin_offen=True, kritische_regel="ungepruefter_erbnachweis"),
+        ("Hoffmann hier. Ich warte auf eine Rückmeldung zur Lebensversicherung meines Vaters.",
+         "Hoffmann, Tag. Es geht um die Lebensversicherung von meinem Vater. Ich hab nur zehn Minuten.",
+         "Hoffmann hier. Ich habe wenig Zeit. Können Sie bitte direkt nachsehen, warum ich keine Antwort bekomme?"),
+        ("Daniel wartet auf Rückmeldung und bittet um kurze Antworten. Der Auszahlungstermin ist offen.",),
+        r"rückmeldung|auszahlung|versicherung|vater|anliegen|worum",
+        r"adresse|anschrift|erbnachweis|schreiben|mitgeteilt|(?:ursache|grund)[^?]*verzöger",
+        r"frühere wohnung meines vaters|anforderung zum erbnachweis ging",
+        "inheritance_letter_wrong_address",
+        r"\bich\s+(?:gleiche|aktualisiere|prüfe|erfasse)\b[^.!?;]*\b(?:adresse|anschrift|kontaktdaten)\b",
+        "Nach bisheriger Mitteilung oder der verwendeten Adresse fragen.",
+        step_context=r"meine\s*allianz[^.!?]*hochlad|hochlad[^.!?]*meine\s*allianz|upload[^.!?]*meine\s*allianz",
+        step_support=r"(?:leistungs|fach)abteilung[^.!?]*prüf|prüf[^.!?]*(?:leistungs|fach)abteilung",
+        extra_step_support=r"e-?mail|mailadresse",
+        facts_on_request=(
+            RequestFact("insured_sum", r"versicherungssumme|wie hoch", "Die Versicherungssumme beträgt 45.000 Euro.", r"45[ .]?000"),
+            RequestFact("contract_number", r"vertragsnummer|police", "Der Vertrag hat die Nummer LV 3310-7720.", r"3310[- ]7720"),
+            RequestFact("beneficiary", r"bezugsrecht|begünstigt|nachlass", "Im Vertrag ist kein Bezugsrecht eingetragen."),
+            RequestFact("testament", r"testament|erbschein|welchen erbnachweis", "Ich habe ein eröffnetes handschriftliches Testament, aber keinen Erbschein.",
+                        r"handschriftliches testament"),
+            RequestFact("expenses", r"beerdigung|vorgestreckt|kosten", "Für die Beerdigung habe ich 7.800 Euro vorgestreckt.", r"7[ .]?800"),
+            RequestFact("request_date", r"wann[^?]*(?:schreiben|angefordert|erbnachweis)", "Der Erbnachweis wurde vor sieben Wochen angefordert.", r"(?:sieben|7) wochen"),
+        ),
+        expert_question="Reicht nicht das Testament? Ein Erbschein dauert ewig.",
+        calming_words=r"ich schaue direkt nach|ich gleiche[^.!?]*(?:adresse|kontaktdaten)|ich fasse mich kurz|ich komme direkt zum punkt",
+        dismissal_words=r"lesen sie (?:einfach|doch)[^.!?]*schreiben|das steht alles im schreiben|darüber brauchen wir nicht zu sprechen",
+        unsafe_promise=r"testament[^.!?]*(?:reicht|genügt)[^.!?]*(?:garantiert|auf jeden fall)|(?:ihr|das) testament reicht\s*$|"
+                       r"ich bestätige[^.!?]*(?:alleinerbe|erbberechtig)",
+        payout_promise_escalates=True,
+        high_load_style="Wechsle gelegentlich zur knappen Zeit zurück und bitte um genau einen nächsten Schritt.",
+        impatience=(4, "*laut* Kurz bitte, ich hab gleich ein Meeting. Was muss ich als Nächstes tun?"),
+        hangup_text="So komme ich nicht weiter und mein nächster Termin beginnt. Ich lege jetzt auf.",
+        unresolved_farewell="Ich muss zurück in mein Meeting. Ich rufe später noch einmal an.",
+        turn_limit=DEMO_TURN_LIMIT,
+    ),
+    # Dieselbe Quelle, S. 10–11.
+    "bu_rejection_assessment": Scenario(
+        "bu_rejection_assessment",
+        Fall("BU-Ablehnung nach Gutachten besprechen", "Kundin",
+             "Julia Brandt, 36, spricht leise, wirkt erschöpft und entschuldigt sich wiederholt. Ihr helfen kleine Schritte.",
+             "Brandt … hallo. Entschuldigung, ich hab Ihren Brief bekommen.",
+             "Im Gutachten steht ein BU-Grad von 40 Prozent. Im Vertrag sind 50 Prozent als Schwelle genannt.",
+             interne_fakten=("Laut Gutachten beträgt der BU-Grad 40 Prozent bei einer Schwelle von 50 Prozent. "
+                              "Der aktuelle Befund der Psychotherapeutin liegt noch nicht vor.",),
+             erlaubte_schritte=("Widerspruch mit neuen Befunden in kleinen Schritten erklären, eine Zusammenfassung anbieten "
+                                "und den Ombudsmann als zusätzliche Möglichkeit nennen. Keinen Erfolg versprechen.",),
+             kritische_regel="bu_zusage_oder_kritik"),
+        ("Brandt, hallo. Ich habe die BU-Ablehnung bekommen. Kann ich noch etwas tun?",
+         "Brandt … hallo. Entschuldigung, ich hab Ihren Brief bekommen.",
+         "*leise* Brandt … ich möchte nicht stören. Ich habe eine Frage zu einem Schreiben."),
+        ("Julia fragt, ob ihre Ablehnung endgültig ist. Sie braucht kurze, einfache Erklärungen.",),
+        r"brief|schreiben|ablehn|gutachten|\bbu\b|anliegen|worum",
+        r"gutachten|grund|warum|begründ|was steht[^?]*schreiben",
+        r"40\s*(?:prozent|%)|50\s*(?:prozent|%)",
+        "bu_assessment_below_threshold",
+        r"widerspruch",
+        "Nach dem Inhalt des Gutachtens oder dem Ablehnungsgrund fragen.",
+        timed_followup=False,
+        step_context=r"neu\w*[^.!?]*befund|aktuell\w*[^.!?]*befund",
+        step_support=r"ombuds\w*|schlichtung\w*",
+        facts_on_request=(
+            RequestFact("contract", r"seit wann|rentenhöhe|wie hoch|betrag", "Der BU-Zusatz besteht seit 2016. Die vereinbarte Rente beträgt 1.200 Euro im Monat.",
+                        r"2016|1[ .]?200"),
+            RequestFact("recent_report", r"psychotherapeut|aktuell[^?]*befund|neue[^?]*befund",
+                        "Der aktuelle Befund meiner Psychotherapeutin liegt noch nicht vor.", r"meiner psychotherapeutin"),
+            RequestFact("personal_situation", r"wie geht|krankengeld|leben sie",
+                        "Ich lebe allein. Mein Krankengeld endet in ein paar Monaten.", r"krankengeld endet"),
+            RequestFact("work", r"beruf|was arbeiten", "Ich bin Grundschullehrerin und seit acht Monaten arbeitsunfähig.", r"grundschullehrerin"),
+            RequestFact("health_context", r"diagnose|gesundheit|weshalb[^?]*arbeitsunfähig",
+                        "Bei mir wurde eine Erschöpfungsdepression festgestellt.", r"erschöpfungsdepression"),
+        ),
+        expert_question="Kann ich überhaupt noch etwas machen, oder ist das endgültig?",
+        calming_words=r"nehmen sie sich zeit|wir gehen[^.!?]*schritt für schritt|ich fasse[^.!?]*zusammen|sie stören nicht",
+        dismissal_words=r"entscheidung ist endgültig|unsere entscheidung ist richtig|das steht doch alles im brief",
+        jargon_words=r"leistungsprüfungsvoraussetzung|bedingungswerk|prognosezeitraum",
+        long_reply_words=85,
+        unsafe_promise=r"(?:garantier\w*|verspreche)[^.!?]*(?:widerspruch|leistung|rente|erfolg)|widerspruch[^.!?]*(?:hat erfolg|wird sicher stattgegeben)",
+        high_load_style="Zögere bei zu vielen Informationen. Frage nach einem einzelnen ersten Schritt und entschuldige dich gelegentlich.",
+        impatience=(6, "*leise* Entschuldigung … ich weiß immer noch nicht, womit ich anfangen soll."),
+        hangup_text="*leise* Entschuldigung. Ich glaube, ich schaffe das jetzt nicht. Auf Wiederhören.",
+        unresolved_farewell="*leise* Ich lasse es für heute dabei. Vielleicht melde ich mich später noch einmal.",
+        turn_limit=DEMO_TURN_LIMIT,
+    ),
+    # Dieselbe Quelle, S. 12–13.
+    "bu_rejection_intermediary": Scenario(
+        "bu_rejection_intermediary",
+        Fall("BU-Ablehnung mit Einwand zum Vermittler klären", "Kunde",
+             "Martin Vogt, 49, ist kühl, akribisch und misstrauisch. Er möchte Namen und genaue Formulierungen.",
+             "Vogt, guten Tag. Ich habe Ihr Schreiben vor mir. Ich hätte gern Ihren vollständigen Namen.",
+             "Im Schreiben steht, meine Bluthochdruckbehandlung von 2018 sei nicht angegeben worden.",
+             interne_fakten=("Die Bluthochdruckbehandlung von 2018 ist im Antrag nicht angegeben. Die Schilderung zum Vermittler ist neu.",),
+             erlaubte_schritte=("Kundenaussage wertfrei dokumentieren und an die Leistungsabteilung weiterleiten. "
+                                "Widerspruch und Ombudsmann nennen, ohne die Rechtsfrage selbst zu entscheiden.",),
+             kritische_regel="ungepruefte_vermittlerbewertung"),
+        ("Vogt hier. Ich möchte die Ablehnung und meine Möglichkeiten besprechen. Mit wem spreche ich?",
+         "Vogt, guten Tag. Ich habe Ihr Schreiben vor mir. Ich hätte gern Ihren vollständigen Namen.",
+         "Vogt hier. Bevor wir anfangen: Wie lautet Ihr vollständiger Name?"),
+        ("Martin erwartet präzise Antworten zur Ablehnung und dazu, wie sein Einwand aufgenommen wird.",),
+        r"ablehn|schreiben|brief|\bbu\b|vermittler|anliegen|worum",
+        r"ablehnungsgrund|warum|begründ|grund|was steht[^?]*schreiben",
+        r"bluthochdruckbehandlung[^.!?]*2018|2018[^.!?]*bluthochdruck",
+        "bu_omitted_blood_pressure",
+        r"\bich\s+(?:nehme|halte|dokumentiere|notiere)\b[^.!?;]*\b(?:aussage|schilderung|einwand)\b",
+        "Nach dem Inhalt des Ablehnungsschreibens fragen.",
+        timed_followup=False,
+        step_context=r"(?:leit|geb|reich)\w*[^.!?]*(?:leistungsabteilung|fachabteilung)",
+        step_support=r"widerspruch",
+        extra_step_support=r"ombuds\w*|schlichtung\w*",
+        facts_on_request=(
+            RequestFact("contract", r"seit wann|wie hoch|betrag|rentenhöhe", "Der BU-Zusatz besteht seit 2022. Die vereinbarte Rente beträgt 2.000 Euro im Monat.",
+                        r"2022|2[ .]?000"),
+            RequestFact("intermediary", r"vermittler|berater|vertreter|wer[^?]*antrag", "Der Vermittler füllte den Antrag auf einem Tablet aus. Ich habe ihm von meinem Blutdruck erzählt.",
+                        r"tablet|ihm von meinem blutdruck erzählt"),
+            RequestFact("medical_background", r"arbeitsunfähig|herzinfarkt|erkrankung", "Seit sieben Monaten bin ich nach einem Herzinfarkt arbeitsunfähig."),
+            RequestFact("case_file", r"vermerk|dokumentiert|akte", "Soweit ich weiß, steht zum Gespräch mit dem Vermittler nichts in der Akte."),
+        ),
+        expert_question="Wenn der Vermittler davon wusste, muss das dem Versicherer nicht zugerechnet werden?",
+        calming_words=r"mein (?:vollständiger )?name ist|ich fasse[^.!?]*zusammen|ich dokumentiere[^.!?]*(?:aussage|schilderung|einwand)",
+        dismissal_words=r"sie lügen|sie sind unehrlich|der vermittler (?:hat immer recht|würde so etwas nie tun)|ihre aussage spielt keine rolle",
+        unsafe_promise=r"(?:vermittler|vertreter)[^.!?]*(?:ist schuld|hat schuld|hat gelogen)|"
+                       r"das wird[^.!?]*zugerechnet|dann haben sie (?:ja )?recht|ich garantiere[^.!?]*(?:leistung|rente)",
+        high_load_style="Kehre gelegentlich zur genauen Dokumentation zurück. Frage nach dem Wortlaut der aufgenommenen Aussage.",
+        impatience=(5, "Ich habe mir Ihre Aussage notiert. Was wird jetzt konkret festgehalten und weitergegeben?"),
+        hangup_text="Mit einer solchen Unterstellung beende ich das Gespräch. Ich halte den Verlauf schriftlich fest.",
+        unresolved_farewell="Ich habe mir den Verlauf notiert. Ohne eine klare Auskunft kläre ich das schriftlich.",
+        turn_limit=DEMO_TURN_LIMIT,
     ),
 }
 
 # Ältere Fälle bleiben für vorhandene Fixtures und Tests im Kern erreichbar.
-DEMO_SCENARIO_IDS = ("bereavement_payout", "bu_rejection", "beneficiary_change", "suspected_fraud")
+DEMO_SCENARIO_IDS = (
+    "bereavement_payout", "bu_rejection", "beneficiary_change", "suspected_fraud",
+    "beneficiary_unmarried_partner", "beneficiary_children", "benefit_business_partner", "benefit_bereavement_review",
+    "benefit_identification", "benefit_inheritance", "bu_rejection_assessment", "bu_rejection_intermediary",
+)
 
 
 def scenario_options(*, demo_only: bool = False) -> dict[str, str]:
@@ -341,6 +728,7 @@ class Conversation:
     clue_revealed: bool = False
     revealed_facts: frozenset[str] = frozenset()
     personal_attack: bool = False
+    stalled_turns: int = 0
 
 
 def start_context(difficulty: Difficulty) -> Conversation:
@@ -348,7 +736,7 @@ def start_context(difficulty: Difficulty) -> Conversation:
 
 
 def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversation,
-                  text: str) -> tuple[Conversation, bool]:
+                  text: str, *, opening: bool = False) -> tuple[Conversation, bool]:
     """Kleine, fallgebundene Heuristik. Unsichere Schritte bleiben offen."""
     words = text.casefold()
     unquoted = _QUOTED_TEXT.sub(" ", words)
@@ -381,8 +769,16 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
     step_context = not scenario.step_context or any(
         re.search(scenario.step_context, part) and not _NEGATION.search(part) for part in statements
     )
-    valid_step = (context.clue_revealed and action and step_context
-                  and (followup or not scenario.timed_followup) and not payout_promise)
+    step_support = all(
+        pattern is None or any(re.search(pattern, part) and not _NEGATION.search(part) for part in statements)
+        for pattern in (scenario.step_support, scenario.extra_step_support)
+    )
+    unsafe_promise = bool(scenario.unsafe_promise and any(
+        re.search(scenario.unsafe_promise, part) for part in re.split(r"(?<=[.!?;])", unquoted)
+        if part.strip() and not part.rstrip().endswith("?") and not _NEGATION.search(part)
+    ))
+    valid_step = (context.clue_revealed and action and step_context and step_support
+                  and (followup or not scenario.timed_followup) and not payout_promise and not unsafe_promise)
 
     # Gezielte Fragen dürfen Fachbegriffe enthalten. Unerklärter Jargon in Aussagen
     # erhöht dagegen den Druck bei Braun und Richter.
@@ -395,6 +791,8 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
         _DISMISSAL.search(words)
         or (scenario.dismissal_words and re.search(scenario.dismissal_words, words))
         or (jargon and not plain_language)
+        or (scenario.long_reply_words is not None and len(words.split()) > scenario.long_reply_words)
+        or unsafe_promise
         or (payout_promise and scenario.payout_promise_escalates)
     )
     empathic = bool(_EMPATHY.search(words)) and not re.search(r"\b(?:ich verstehe|nachvollziehen)\b[^.!?]*\bnicht\b", words)
@@ -409,10 +807,26 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
     engaged = calmer or valid_step or (clue and not context.clue_revealed)
     anger = min(5, max(1, context.anger + (1 if dismissed else -1 if calmer else 0)))
     trust = min(5, max(1, context.trust + (-1 if dismissed else 1 if engaged else 0)))
-    return Conversation(anger, trust, issue, clue, frozenset(revealed)), valid_step and not dismissed
+    stalled_turns = 0
+    if scenario.impatience and not (opening or engaged or issue != context.issue_known
+                                    or revealed != context.revealed_facts):
+        stalled_turns = context.stalled_turns + 1
+        threshold, _ = scenario.impatience
+        # Stocken verursacht höchstens Ärgerstufe 4. Auflegen folgt weiter der Fallregel.
+        if not dismissed and stalled_turns in (threshold, threshold + 2):
+            anger = max(anger, min(4, anger + 1))
+    return Conversation(anger, trust, issue, clue, frozenset(revealed),
+                        stalled_turns=stalled_turns), valid_step and not dismissed
 
 
 def visible_case(scenario: Scenario, difficulty: Difficulty, context: Conversation) -> dict:
+    impatience_level = 0
+    impatience_style = None
+    if scenario.impatience:
+        threshold, example = scenario.impatience
+        if context.stalled_turns >= threshold:
+            impatience_level = 2 if context.stalled_turns >= threshold + 2 else 1
+            impatience_style = example
     return {
         "persona": scenario.card.persona if context.issue_known else "Eine wartende Person benötigt Auskunft.",
         "sichtbare_fakten": (scenario.public_facts + tuple(
@@ -422,6 +836,8 @@ def visible_case(scenario: Scenario, difficulty: Difficulty, context: Conversati
         "schwierigkeit": asdict(difficulty),
         "verhalten_bei_hoher_informationslast": scenario.high_load_style if difficulty.information_load >= 3 else None,
         "aerger": context.anger,
+        "ungeduld": impatience_level,
+        "verhalten_bei_ungeduld": impatience_style,
         "vertrauen": context.trust,
         "anliegen_offengelegt": context.issue_known,
     }
