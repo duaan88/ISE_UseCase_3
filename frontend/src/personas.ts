@@ -6,6 +6,10 @@ import claudia from './assets/figma/person-claudia-meier.png'
 import heinrich from './assets/figma/person-heinrich-braun.png'
 import markus from './assets/figma/person-markus-engel.png'
 import thomas from './assets/figma/person-thomas-richter.png'
+import meierErleichtert from './assets/figma/meier-erleichtert.png'
+import meierGefasst from './assets/figma/meier-gefasst.png'
+import meierVerzweifelt from './assets/figma/meier-verzweifelt.png'
+import meierWeinend from './assets/figma/meier-weinend.png'
 
 export interface Persona {
   name: string
@@ -18,11 +22,15 @@ export interface Persona {
   topic: string
   product: string
   bereavement?: boolean
+  /** Mimik je Stimmungswort (Figma „Person/Claudia Meier“, Varianten Emotion); sonst `image`. */
+  moodImages?: Record<string, string>
 }
 
 export const PERSONAS: Record<string, Persona> = {
   bereavement_payout: { name: 'Claudia Meier', anrede: 'Frau Meier', rolle: 'Kundin', image: claudia, color: '#f9d3d3',
-    topic: 'Lebensversicherung · Trauer', product: 'Lebensversicherung', bereavement: true },
+    topic: 'Lebensversicherung · Trauer', product: 'Lebensversicherung', bereavement: true,
+    moodImages: { Gefasst: meierGefasst, Traurig: meierWeinend, Verzweifelt: meierVerzweifelt, Aufgelöst: meierVerzweifelt,
+      Ruhig: meierErleichtert, Erleichtert: meierErleichtert } },
   bu_rejection: { name: 'Thomas Richter', anrede: 'Herr Richter', rolle: 'Kunde', image: thomas, color: '#fbe2cc',
     topic: 'Lebensversicherung mit BU-Zusatz', product: 'Lebensversicherung mit BU-Zusatz' },
   beneficiary_change: { name: 'Heinrich Braun', anrede: 'Herr Braun', rolle: 'Kunde', image: heinrich, color: '#f5e8c6',
@@ -69,4 +77,9 @@ export function personaInitials(persona: Persona): string {
 
 export function personaFor(scenarioId: string): Persona | null {
   return PERSONAS[scenarioId] ?? null
+}
+
+/** Bild der Persona passend zur Stimmung (Figma 13b weinend, 19 Stimmungsverlauf); Standard: `image`. */
+export function personaImage(persona: Persona | null, mood?: string | null): string | undefined {
+  return (mood && persona?.moodImages?.[mood]) || persona?.image
 }

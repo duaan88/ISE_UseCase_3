@@ -67,6 +67,12 @@ Fall-IDs oder Bezeichnungen fest einbaut. Quellen: `scenarios_v03` und `evaluati
 Die sichtbaren Namen folgen Figma v6 und gelten gleich für Web-Frontend und Streamlit
 (`DIFFICULTY_LABELS`, `TRAINING_MODE_LABELS`, `DISPLAY_TITLES`); das Frontend benennt nichts um.
 IDs (`easy`, `testing`, Fall-IDs) bleiben stabil. `turn_limit` ist das Rundenlimit des Falls.
+Seit 03.12. (Figma-Abgleich, `fallakten_v03`) hat jeder Fall zusätzlich `group` (Fall-ID der
+Szenario-Karte, zu der die Persona-Variante gehört), `focus` (Trainingsfokus der Karte), `minutes`
+(geschätzte Dauer) und `case_file` (fiktive Personenakte: `kontakt` mit `name`, `geburtsdatum`, `mobil`,
+`email`, `anschrift` – `null` = nicht hinterlegt –, `rolle`; `vertrag` mit `nummer`, `produkt`, `summe`,
+`versicherte_person`; `vorgang` mit `titel`, `status`, `seit`; `meine_allianz` als Boolean). Die Akte ist
+reine Anzeige; der Kunden-Agent kennt dieselben Kontaktdaten und nennt sie nur auf Nachfrage.
 
 ```json
 {
@@ -166,7 +172,10 @@ fügt die erste Kundenantwort hinzu. Ein Abschluss davor erzeugt keinen Feedback
 Genau die Felder aus `contract_v03.SessionView`: `contract_version`, `session_id`, `version`,
 `usage_mode`, `training_mode`, `scenario_id`, `scenario_version`, `knowledge_version`,
 `difficulty`, `coach_enabled`, `profile_id`, `consent_to_store`, `status`, `end_reason`,
-`snapshot_version`, `messages`, `feedback_status`, `feedback`. `feedback` folgt
+`snapshot_version`, `messages`, `feedback_status`, `feedback`, `customer_mood`, `mood_history`.
+`customer_mood` (additiv, 03.12.) ist das Stimmungswort nach der letzten Runde (`null` vor der ersten
+Kundenantwort), `mood_history` die Liste `{"turn", "mood"}` je bestätigter Runde. Beide werden aus der
+internen Ärgerstufe abgeleitet; die Stufe 1–5 selbst wird nicht ausgegeben. `feedback` folgt
 `contract_v03.Feedback` inklusive `critical_findings` und `coaching` (Coach-Agent: `criterion_id`, `tip`,
 `example`; `null`, wenn kein Coaching vorliegt); jeder Beleg hat `message_id`, das
 Originalzitat `quote` und `assisted`.

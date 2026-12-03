@@ -14,6 +14,7 @@ from contract_v03 import (
     Feedback, FeedbackStatus, Message, SessionError, SessionView, TrainingMode,
 )
 from customer_v03 import CustomerAgent, CustomerReply
+from fallakten_v03 import stimmung
 from scenarios_v03 import (
     DIFFICULTIES, SCENARIOS, VERSION, Conversation, Scenario,
     evaluate_turn, start_context,
@@ -41,6 +42,8 @@ class _Session:
     feedback_status: FeedbackStatus = "not_requested"
     feedback: Feedback | None = None
     discarded: bool = False
+    # Stimmung je bestätigter Runde: (Runde, Stimmungswort) für Figma 13 (Chip) und 19 (Verlauf).
+    moods: tuple[tuple[int, str], ...] = ()
 
     def view(self) -> SessionView:
         return {
@@ -54,6 +57,8 @@ class _Session:
             "snapshot_version": self.snapshot.snapshot_version if self.snapshot else None,
             "messages": [asdict(message) for message in self.messages],
             "feedback_status": self.feedback_status, "feedback": deepcopy(self.feedback),
+            "customer_mood": self.moods[-1][1] if self.moods else None,
+            "mood_history": [{"turn": turn, "mood": mood} for turn, mood in self.moods],
         }
 
     def finish(self, reason: EndReason) -> None:
@@ -190,6 +195,7 @@ class Orchestrator:
                 Message(f"{state.id}-m{2 * turn + 1:03d}", "customer", turn, customer_text),
             )
             state.context = context
+            state.moods += ((turn, stimmung(scenario.id, context.anger)),)
             state.version += 1
             if escalation:
                 state.finish("escalation")

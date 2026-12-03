@@ -2,7 +2,7 @@
 // Prüft: Fallwahl → Briefing → Start → Runde → Beenden mit Feedback → Auswertung,
 // sowie Abbruch ohne Feedback und den Fehlerdialog mit „Erneut versuchen“ (gleiche request_id).
 
-import iconCheckBig from './assets/figma/icon-check-big.svg'
+import medaille from './assets/figma/medaille.svg'
 import iconInfo from './assets/figma/icon-info.svg'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -112,11 +112,12 @@ describe('App', () => {
     await screen.findByText('„Danke.“')
 
     await user.click(screen.getByRole('button', { name: 'Beenden' }))
-    await user.click(screen.getByRole('button', { name: 'Beenden & Feedback erhalten' }))
+    await user.click(screen.getByRole('button', { name: 'Auflegen & zum Feedback' }))
 
     const heading = await screen.findByRole('heading', { name: 'Gut gemacht!' })
-    expect(heading.closest('.zusammenfassung')?.querySelector('.zusammenfassung__symbol img')?.getAttribute('src'))
-      .toBe(iconCheckBig)
+    // Figma 19: Medaille in der Ergebniskarte, wenn es keinen kritischen Befund gibt.
+    expect(heading.closest('.zusammenfassung')?.querySelector('.zusammenfassung__medaille')?.getAttribute('src'))
+      .toBe(medaille)
     expect(screen.getAllByText('Mein Beileid').length).toBeGreaterThan(0)
     expect(screen.getByText('Runde 1')).toBeTruthy()
     const ops = calls.map((c) => c.url.split('/').pop())
@@ -160,7 +161,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Senden' }))
     await screen.findByText('„Ist die Auszahlung sicher?“')
     await user.click(screen.getByRole('button', { name: 'Beenden' }))
-    await user.click(screen.getByRole('button', { name: 'Beenden & Feedback erhalten' }))
+    await user.click(screen.getByRole('button', { name: 'Auflegen & zum Feedback' }))
 
     const heading = await screen.findByRole('heading', { name: 'Hier lohnt sich Übung' })
     expect(heading.closest('.zusammenfassung')?.querySelector('.zusammenfassung__symbol--hinweis img')?.getAttribute('src'))
@@ -185,7 +186,7 @@ describe('App', () => {
     }
     const user = await startConversation()
     await user.click(screen.getByRole('button', { name: 'Beenden' }))
-    await user.click(screen.getByRole('button', { name: 'Beenden & Feedback erhalten' }))
+    await user.click(screen.getByRole('button', { name: 'Auflegen & zum Feedback' }))
     if (recovers) {
       expect(await screen.findByRole('heading', { name: 'Gut gemacht!' })).toBeTruthy()
     } else {
@@ -206,7 +207,7 @@ describe('App', () => {
     }
     const user = await startConversation()
     await user.click(screen.getByRole('button', { name: 'Beenden' }))
-    await user.click(screen.getByRole('button', { name: 'Beenden & Feedback erhalten' }))
+    await user.click(screen.getByRole('button', { name: 'Auflegen & zum Feedback' }))
     expect(await screen.findByText(/BLABLADOR_API_KEY ist im Backend nicht eingerichtet/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Feedback erneut anfordern|Feedback ansehen/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'Neue Übung' })).toBeTruthy()
@@ -255,7 +256,7 @@ describe('App', () => {
     await user.type(screen.getByLabelText('Deine Antwort'), 'Mein Beileid')
     await user.click(screen.getByRole('button', { name: 'Senden' }))
     await user.click(await screen.findByRole('button', { name: 'Beenden' }))
-    await user.click(screen.getByRole('button', { name: 'Beenden & Feedback erhalten' }))
+    await user.click(screen.getByRole('button', { name: 'Auflegen & zum Feedback' }))
     await screen.findByText('Gut gemacht!')
     const rated = [{ training_mode: 'training', criteria: { empathy: 'Gezeigt' } }]
     expect(JSON.parse(localStorage.getItem(LEARNING_PROFILE_KEY) ?? 'null')).toEqual(rated)
@@ -322,15 +323,17 @@ describe('App', () => {
     await user.click(await screen.findByRole('button', { name: 'Simulation starten' }))
     await screen.findByText('Fortgeschritten')
     expect(screen.getByText('Lebensversicherung · Trauer')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }).getAttribute('aria-describedby')).toBe('fallpersona-bereavement_payout fallinfo-bereavement_payout')
+    expect(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }).getAttribute('aria-describedby')).toBe('fallinfo-bereavement_payout')
     await user.click(screen.getByRole('button', { name: /Schwierigkeit/ }))
     await user.click(screen.getByRole('button', { name: 'Experte' }))
     await user.click(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }))
     expect(screen.getByRole('heading', { name: 'Szenario: Auszahlung nach Todesfall' })).toBeTruthy()
     expect(screen.getByText('Experte')).toBeTruthy()
     expect(screen.getByRole('radio', { name: /Simulation/ }).getAttribute('aria-checked')).toBe('true')
-    // Figma 08b: Der Gesprächsleitfaden steht auch im Simulations-Briefing.
-    expect(screen.getByText('So läuft jedes Gespräch ab')).toBeTruthy()
+    // Figma 08b/08h: Der Gesprächsleitfaden öffnet sich als Overlay, auch im Simulations-Briefing.
+    await user.click(screen.getByRole('button', { name: /Gesprächsleitfaden/ }))
+    expect(within(screen.getByRole('dialog', { name: 'Gesprächsleitfaden' })).getByText('Daten abgleichen')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Schließen' }))
     await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
     await screen.findByText('Begrüße die Kundin oder den Kunden und stelle dich vor.')
     expect(screen.getByLabelText('Deine Antwort')).toBeTruthy()
@@ -409,17 +412,19 @@ describe('App', () => {
     expect((screen.getByLabelText('Deine Antwort') as HTMLTextAreaElement).disabled).toBe(false)
   })
 
-  it.each(PERSONAS)('startet %s mit der ausgewählten Persona', async (scenarioId, title, persona) => {
+  // Ohne Gruppen im Backend (älteres /options) ist jeder Fall eine eigene Karte; der Name der Persona
+  // erscheint wie in Figma 08 nicht im Briefing, sondern erst im Gespräch.
+  it.each(PERSONAS)('startet %s ohne Gruppierung direkt', async (scenarioId, title, persona) => {
     handler = (url) => url.endsWith('/sessions')
       ? [201, sessionView({ scenario_id: scenarioId })] : [500, undefined]
     const user = userEvent.setup()
     render(<App />)
     await user.click(await screen.findByRole('button', { name: 'Training starten' }))
-    const card = await screen.findByRole('button', { name: title, description: new RegExp(persona) })
-    await user.click(card)
-    expect(screen.getByText(persona)).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: title }))
+    expect(screen.getByRole('heading', { name: `Szenario: ${title}` })).toBeTruthy()
+    expect(screen.queryByText(persona)).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
-    expect(await screen.findByText(`Anruf: ${persona}`)).toBeTruthy()
+    expect(await screen.findByText(title)).toBeTruthy()
     expect(calls.at(-1)?.body?.scenario_id).toBe(scenarioId)
   })
 
@@ -436,8 +441,8 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Senden' }))
     const hangup = await screen.findByRole('dialog', { name: 'Frau Meier hat aufgelegt' })
     // Figma 17c (Training).
-    expect(within(hangup).getByText(/Die Kundin war so aufgebracht, dass sie das Gespräch abgebrochen hat\. Das passiert im Training/)).toBeTruthy()
-    expect(within(hangup).getByRole('button', { name: 'Zur Auswertung' })).toBeTruthy()
+    expect(within(hangup).getByText('Im Feedback erfährst du, woran es lag.')).toBeTruthy()
+    expect(within(hangup).getByRole('button', { name: 'Zum Feedback' })).toBeTruthy()
     await user.click(within(hangup).getByRole('button', { name: 'Ohne Feedback schließen' }))
     expect(screen.queryByRole('dialog', { name: 'Frau Meier hat aufgelegt' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Feedback ansehen' })).toBeTruthy()
@@ -550,5 +555,131 @@ describe('App', () => {
     await user.click(within(hold).getByRole('button', { name: 'Gespräch beenden' }))
     const end = await screen.findByRole('dialog', { name: 'Gespräch beenden?' })
     expect(within(end).getByText(/Minuten mit Herrn Richter gesprochen/)).toBeTruthy()
+  })
+})
+
+// Überarbeitetes Figma v6 (03.12.): Szenario-Karten mit Varianten, Personenakte, Stimmung, Ende-Overlays.
+describe('Figma-Abgleich 03.12.', () => {
+  const CASE_FILE = {
+    kontakt: { name: 'Claudia Meier', geburtsdatum: '14.03.1968', mobil: '+49 171 234 5678', email: null,
+      anschrift: 'Lindenweg 4, 70173 Stuttgart', rolle: 'Bezugsberechtigte' },
+    vertrag: { nummer: 'LV 1004-5583', produkt: 'Kapitalbildende Lebensversicherung', summe: '120.000 €', versicherte_person: 'Werner Meier †' },
+    vorgang: { titel: 'Leistungsfall Tod', status: 'In Prüfung', seit: 'vor 8 Wochen' },
+    meine_allianz: false,
+  }
+  const GROUPED = {
+    ...OPTIONS,
+    scenarios: [
+      { scenario_id: 'bereavement_payout', title: 'Auszahlung nach Todesfall', critical_rule: null, turn_limit: 12,
+        group: 'bereavement_payout', focus: 'Mitgefühl bei Trauer zeigen.', minutes: 10, case_file: CASE_FILE },
+      { scenario_id: 'benefit_inheritance', title: 'Erbnachweis und veraltete Anschrift klären', critical_rule: null,
+        turn_limit: 12, group: 'bereavement_payout', focus: 'Mitgefühl bei Trauer zeigen.', minutes: 10, case_file: null },
+    ],
+  }
+
+  it('zeigt eine Karte mit „+1 Persona“, wählt eine Variante und wechselt mit „Anderer Fall“', async () => {
+    options = GROUPED
+    handler = (url) => (url.endsWith('/sessions') ? [201, sessionView({ scenario_id: 'benefit_inheritance' })] : [500, undefined])
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Training starten' }))
+    expect(screen.getAllByRole('button', { name: 'Auszahlung nach Todesfall' })).toHaveLength(1)
+    expect(screen.getByText('+1 Persona')).toBeTruthy()
+    expect(screen.getByText('10 Min')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }))
+    expect(screen.getByText('Mitgefühl bei Trauer zeigen.')).toBeTruthy()
+    expect(screen.getByText('ca. 10 Min')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Anderer Fall' }))
+    await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
+    await screen.findByText('Begrüße die Kundin oder den Kunden und stelle dich vor.')
+    // Erst Hauptfall (random = 0), „Anderer Fall“ nimmt die einzige andere Variante.
+    expect(calls.at(-1)?.body?.scenario_id).toBe('benefit_inheritance')
+    // Kopfzeile nennt das Szenario der Karte (Figma 13), nicht den internen Variantentitel.
+    expect(screen.getByText('Auszahlung nach Todesfall')).toBeTruthy()
+    vi.restoreAllMocks()
+  })
+
+  it('öffnet die Personenakte, verlangt fehlende Angaben und zeigt Stimmung sowie Verlauf', async () => {
+    options = GROUPED
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/turns')) return [200, sessionView({ version: 2, customer_mood: 'Besorgt',
+        mood_history: [{ turn: 1, mood: 'Besorgt' }], messages: [
+          { id: 'm2', role: 'trainee', turn: 1, text: 'Allianz, guten Tag.', assisted: false },
+          { id: 'm3', role: 'customer', turn: 1, text: '*seufzt* Meier hier.', assisted: false },
+        ] })]
+      return [500, undefined]
+    }
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const user = await startConversation()
+    const akte = screen.getByRole('complementary', { name: 'Personenakte' })
+    expect(within(akte).getByText('Anruf von +49 171 234 5678')).toBeTruthy()
+    await user.click(within(akte).getByRole('button', { name: 'Akte öffnen' }))
+    const confirm = within(akte).getByRole('button', { name: 'Daten als aktuell bestätigen' }) as HTMLButtonElement
+    expect(confirm.disabled).toBe(true)
+    await user.type(within(akte).getByLabelText('E-Mail'), 'claudia.meier@beispiel.de')
+    expect(confirm.disabled).toBe(false)
+    await user.click(confirm)
+    expect(within(akte).getByText('Geprüft')).toBeTruthy()
+
+    await user.type(screen.getByLabelText('Deine Antwort'), 'Allianz, guten Tag.')
+    await user.click(screen.getByRole('button', { name: 'Senden' }))
+    expect(await screen.findByLabelText('Stimmung: Besorgt')).toBeTruthy()
+    // Tonlage-Markierung grau und kursiv im Live-Untertitel.
+    expect(screen.getByText('*seufzt*').tagName).toBe('EM')
+    await user.click(within(akte).getByRole('tab', { name: 'Verlauf' }))
+    expect(within(akte).getByText('Allianz, guten Tag.')).toBeTruthy()
+    vi.restoreAllMocks()
+  })
+
+  it('zeigt nach Einigung „hat sich verabschiedet“ mit „Zum Feedback“ (Figma 17d)', async () => {
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/turns')) return [200, sessionView({ version: 2, status: 'completed', end_reason: 'agreement', snapshot_version: 2 })]
+      return [500, undefined]
+    }
+    const user = await startConversation()
+    await user.type(screen.getByLabelText('Deine Antwort'), 'Ich rufe Sie Donnerstag um 10 Uhr zurück.')
+    await user.click(screen.getByRole('button', { name: 'Senden' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Frau Meier hat sich verabschiedet' })
+    expect(within(dialog).getByRole('button', { name: 'Zum Feedback' })).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Ohne Feedback schließen' }))
+    expect(screen.getByRole('button', { name: 'Feedback ansehen' })).toBeTruthy()
+  })
+
+  it('fragt beim Klick aufs Logo während des Anrufs „Erst auflegen“ (Figma 13f)', async () => {
+    handler = (url) => (url.endsWith('/sessions') ? [201, sessionView()] : [500, undefined])
+    const user = await startConversation()
+    await user.click(screen.getByRole('button', { name: 'Zur Startseite' }))
+    const dialog = screen.getByRole('dialog', { name: 'Erst auflegen' })
+    await user.click(within(dialog).getByRole('button', { name: 'Weiter telefonieren' }))
+    expect(screen.queryByRole('dialog', { name: 'Erst auflegen' })).toBeNull()
+    expect(calls.some(({ url }) => url.endsWith('/end'))).toBe(false)
+  })
+
+  it('zeigt im Feedback Stimmungsverlauf und springt mit „Im Gespräch ansehen“ zum Zitat', async () => {
+    const messages = [
+      { id: 'm2', role: 'trainee', turn: 1, text: 'Mein Beileid', assisted: false },
+      { id: 'm3', role: 'customer', turn: 1, text: 'Danke.', assisted: false },
+    ]
+    const history = [{ turn: 1, mood: 'Verzweifelt' }, { turn: 2, mood: 'Traurig' }, { turn: 3, mood: 'Gefasst' }]
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/end')) return [200, sessionView({ version: 3, status: 'completed', end_reason: 'user_finished',
+        snapshot_version: 3, messages, mood_history: history })]
+      if (url.endsWith('/feedback')) return [200, sessionView({ version: 4, status: 'completed', end_reason: 'user_finished',
+        snapshot_version: 3, feedback_status: 'ready', feedback: FEEDBACK, messages, mood_history: history })]
+      return [500, undefined]
+    }
+    const user = await startConversation()
+    await user.click(screen.getByRole('button', { name: 'Beenden' }))
+    await user.click(screen.getByRole('button', { name: 'Auflegen & zum Feedback' }))
+    await screen.findByRole('heading', { name: 'Gut gemacht!' })
+    expect(screen.getByText('Stimmung der Kundin')).toBeTruthy()
+    expect(screen.getByText('Wende')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Im Gespräch ansehen' }))
+    expect(screen.getByRole('button', { name: /Gesprächsverlauf/ }).getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelector('.transkript li.fokus')?.textContent).toContain('Mein Beileid')
   })
 })

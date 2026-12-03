@@ -1,5 +1,28 @@
 # Arbeitsstand
 
+## 03.12.2026 abends – Lucas (A): Web-App nach überarbeitetem Figma v6
+
+- **Backup vorher:** Tag `backup/webapp-2026-12-03` (= `origin/main` `069ac1a`, lokal), Bundle/ZIP/lauffähige
+  Kopie unter `Documents/ISE_UseCase_3_Backup_2026-12-03` (259/259 Python-Tests in der Kopie).
+- Branch `person-a/figma-neu` (von `origin/main`), **noch nicht committet**. Analyse und Status je Punkt:
+  [FIGMA_ABGLEICH_2026-12-03.md](FIGMA_ABGLEICH_2026-12-03.md).
+- **Backend (A):** neu `fallakten_v03.py` (Szenario-Gruppen, Trainingsfokus/Dauer, 13 fiktive Personenakten,
+  Stimmungswörter). `/options` liefert je Fall `group`, `focus`, `minutes`, `case_file`. Kunden-Agent bekommt
+  `eigene_stammdaten` (nur auf Nachfrage nennen). **Vertrag additiv:** `SessionView.customer_mood` und
+  `mood_history` (aus Ärger 1–5 abgeleitet, Stufe bleibt verborgen). `docs/API.md` nachgezogen.
+- **Frontend:** Szenario-Karten mit „+N Personas“ und Zufallsvariante; Briefing mit Trainingsfokus,
+  Leitfaden-Overlay, „Anderer Fall“, „Mikrofon bereit“; Gespräch Training mit Leitfaden links (abhakbar),
+  Stimmungs-Chip, Live-Untertitel (Tonlage grau kursiv), Personenakte/Verlauf rechts; Simulation mit Akte-Leiste;
+  Ende-Overlays 17c–17f, Beenden-Dialog nach Figma, „Erst auflegen“ (13f); Auswertung mit Medaille,
+  Kriterien-Chips, Stimmungsverlauf, „Im Gespräch ansehen“, „Zum Dashboard / Neue Variante / Erneut üben“.
+- Bewusst weiter nicht umgesetzt: Lernvideos, Lernpfad, Login/Einführung, Name „Max“, „Ab hier neu üben“;
+  Texteingabe bleibt (MUST).
+- Tests: Python geplant/ausgeführt/bestanden **266/266** (7 neu, Testadapter); Vitest **62/62** (7 neu), Build ok,
+  Lint ohne neue Warnungen. Browserprüfung mit lokalem Beispielkunden (Training, Simulation, Akte, Dialoge);
+  Auswertungsseite nur per Vitest geprüft (ohne Modell-Key kein Feedback).
+- **Auswirkungen auf B (Pauline):** Vertragsfelder `customer_mood`/`mood_history` (additiv, Streamlit unverändert
+  lauffähig); im PR abstimmen. Nächster Schritt: Live-Test mit Blablador (Akte-Daten im Gespräch, Stimmung).
+
 ## 03.12.2026 abends – Lucas (A): Befunde Pauline 1, 2, 3, 5b
 
 - Branch `person-a/pauline-befunde` (Worktree `../ISE_UseCase_3_befunde`, von `main` = `db82099`).

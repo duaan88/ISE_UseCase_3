@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiClient, ApiError } from '../api/client'
 import type { ErrorCode, Options, RatedExercise, SessionView, TrainingMode } from '../api/types'
 import { useLearningProfile } from './useLearningProfile'
+import { groupOf, pickVariant } from '../scenarios'
 import { keepPendingAfter, newRequestId, requestIdFor, signatureOf, type PendingAction } from './requests'
 
 export type Screen = 'start' | 'select' | 'briefing' | 'session' | 'overall' | 'profile'
@@ -115,11 +116,24 @@ export function useTraining(api: ApiClient) {
     }
   }, [resetSession, setView])
 
+  /**
+   * Szenario-Karte gewählt (Figma 06): Eine zufällige Persona-Variante der Karte wird der Fall
+   * („Bei jedem Start erwartet dich ein neuer Fall“). Wer anruft, zeigt erst das Gespräch.
+   */
   const chooseScenario = useCallback((scenarioId: string) => {
-    setSelection((s) => ({ ...s, scenarioId }))
+    const group = groupOf(options, scenarioId)
+    setSelection((s) => ({ ...s, scenarioId: group ? pickVariant(group) : scenarioId }))
     setError(null)
     setScreen('briefing')
-  }, [])
+  }, [options])
+
+  /** Briefing „Anderer Fall“ (Figma 08): andere Variante derselben Karte. */
+  const otherCase = useCallback(() => {
+    setSelection((s) => {
+      const group = groupOf(options, s.scenarioId)
+      return group ? { ...s, scenarioId: pickVariant(group, s.scenarioId) } : s
+    })
+  }, [options])
 
   /** Startseite (Figma 05): Modus vorwählen, dann Fall wählen. */
   const chooseMode = useCallback((mode: TrainingMode) => {
@@ -246,6 +260,27 @@ export function useTraining(api: ApiClient) {
     await start(again)
   }, [discard, selection, start])
 
+  /** Feedback „Neue Variante“ (Figma 19): andere Persona derselben Karte, gleiche Einstellungen. */
+  const newVariant = useCallback(async () => {
+    const current = viewRef.current
+    if (!current) return
+    const group = groupOf(options, current.scenario_id)
+    const next: Selection = {
+      scenarioId: group ? pickVariant(group, current.scenario_id) : current.scenario_id,
+      preset: current.difficulty.preset, mode: current.training_mode,
+    }
+    await discard()
+    setSelection(next)
+    await start(next)
+  }, [discard, options, start])
+
+  /** Feedback „Zum Dashboard“ (Figma 19): Sitzung verwerfen, zurück zur Startseite. */
+  const closeToStart = useCallback(async () => {
+    await discard()
+    setError(null)
+    setScreen('start')
+  }, [discard])
+
   const backToSelect = useCallback(() => {
     setError(null)
     setScreen('select')
@@ -260,7 +295,7 @@ export function useTraining(api: ApiClient) {
 
   return {
     options, screen, selection, view, busy, error, startedAt, endedAt, ratedExercises, profile,
-    chooseScenario, chooseMode, goHome, setPreset, setMode, start, sendTurn, finish, abort, requestFeedback,
+    chooseScenario, otherCase, newVariant, closeToStart, chooseMode, goHome, setPreset, setMode, start, sendTurn, finish, abort, requestFeedback,
     retry, newExercise, repeatExercise, backToSelect, openOverall, openProfile, closeOverall, excludePause,
     dismissError: () => setError(null),
   }

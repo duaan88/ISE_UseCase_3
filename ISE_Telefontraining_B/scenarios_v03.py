@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass, replace
 
 from contract_v03 import Difficulty
 from faelle import FAELLE, Fall
+from fallakten_v03 import eigene_stammdaten
 from pruefregeln import zusage_beleg
 
 RUNDENLIMIT = 6
@@ -899,4 +900,7 @@ def visible_case(scenario: Scenario, difficulty: Difficulty, context: Conversati
         "verhalten_bei_ungeduld": impatience_style,
         "vertrauen": context.trust,
         "anliegen_offengelegt": context.issue_known,
+        # Eigene Kontaktdaten wie in der Personenakte der Web-App (fallakten_v03), damit Akte und
+        # Gespräch dieselben fiktiven Angaben nennen (Figma 13d, Autor: Lucas (A)).
+        "eigene_stammdaten": eigene_stammdaten(scenario.id),
     }
