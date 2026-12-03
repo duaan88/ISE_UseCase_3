@@ -1,5 +1,17 @@
 # Arbeitsstand
 
+## 03.12.2026 abends – Lucas (A): Vorschlag gegen Feedback-Abbruch (Bereich B, Review durch Pauline)
+
+- Branch `fix/belege-filtern`, PR an Pauline. `evaluation_v03.py`:
+  - (A) Ungültige Beleg-IDs (Kundenbeiträge, erfundene IDs) werden aussortiert statt den Bericht zu verwerfen.
+    Bleibt kein gültiger Beleg, ist der Bericht weiterhin ungültig. „Keine Gelegenheit“ mit Beleg bleibt ungültig.
+    Angezeigt werden nach wie vor nur bestätigte Servicebeiträge im Originaltext.
+  - (B) Der Auftrag an den Bewertungs-Agenten nennt die erlaubten `evidence_ids` (nur Servicebeiträge).
+- Tests: Python geplant/ausgeführt/bestanden **230/230** (4 neu in `test_belege_filtern.py`, Testadapter).
+  Live (Blablador `alias-fast`): 4 von 4 Feedbacks zu `beneficiary_change` ohne Abbruch, 11–25 s (vorher 2 von 5 abgebrochen).
+  Kleine Stichprobe.
+- Auswirkungen auf B: Änderung der Belegprüfung braucht Paulines Zustimmung. Vertrag unverändert.
+
 ## 03.12.2026 abends – Lucas (A): Live-Test mit Blablador-Key
 
 - Branch `person-a/live-test` (von `main` = `8752421`), noch nicht committet.
