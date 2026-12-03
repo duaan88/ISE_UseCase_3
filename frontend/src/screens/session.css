@@ -2,7 +2,8 @@
    rechtes Panel 452 px/Radius 28, Steuerung unten Radius 32, Beenden-Knopf 52 px #e5484d. */
 
 .gespraech {
-  min-height: 100vh; padding: 20px 24px 24px;
+  /* Volle Fensterhöhe; Bühne und Verlauf teilen sich den Platz, der Verlauf scrollt intern. */
+  height: var(--vh); min-height: 640px; padding: 20px 24px 24px;
   display: flex; flex-direction: column; gap: 16px;
 }
 
@@ -38,12 +39,17 @@
 /* Mitte: Bühne + Verlauf */
 .gespraech__mitte { flex: 1; display: flex; gap: 20px; min-height: 0; }
 .buehne {
-  position: relative; flex: 1; min-height: 520px; max-height: 640px; overflow: hidden;
+  position: relative; flex: 1; min-height: 0; overflow: hidden;
   border: 1px solid var(--glas-kante); border-radius: 32px; box-shadow: 0 12px 40px rgba(27, 42, 74, 0.08);
 }
-.buehne__glow { position: absolute; left: 50%; top: 53px; transform: translateX(-50%); }
+/* Figur und Lichtkreis wachsen mit der Bühnenhöhe: Figma-Maße (Bühne 598 px hoch) in Prozent.
+   Figur 440 px = 73,6 %, Unterkante 110 px = 18,4 %; Lichtkreis 412 px = 68,9 %, Unterkante 22,2 %. */
+.buehne__glow {
+  position: absolute; left: 50%; bottom: 22.2%; height: 68.9%; width: auto; aspect-ratio: 1; transform: translateX(-50%);
+}
 .buehne__person {
-  position: absolute; left: 50%; top: 48px; width: 440px; height: 440px; transform: translateX(-50%); object-fit: cover;
+  position: absolute; left: 50%; bottom: 18.4%; height: 73.6%; width: auto; aspect-ratio: 1; max-width: 80%;
+  transform: translateX(-50%); object-fit: cover;
 }
 .badge-spricht {
   position: absolute; right: 23px; top: 23px; display: flex; align-items: center; gap: 10px;
@@ -67,7 +73,7 @@
 
 .verlauf {
   width: 452px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; padding: 20px;
-  max-height: 640px; background: var(--glas); border: 1px solid var(--glas-kante); border-radius: 28px;
+  min-height: 0; background: var(--glas); border: 1px solid var(--glas-kante); border-radius: 28px;
   backdrop-filter: blur(16px); box-shadow: var(--schatten-panel);
 }
 .verlauf__titel { font-size: 17px; font-weight: 700; }

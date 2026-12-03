@@ -1,7 +1,8 @@
 /* Layout der Screens – Maße aus Figma v6 (Inhalt ab x=210, Breite 1128, Karten Radius 24). */
 
 .inhalt {
-  margin-left: 210px; max-width: 1128px; padding: 40px 8px 24px;
+  /* Figma: Inhalt ab x = 210, rechts 102 px Rand; füllt die Breite flüssig aus. */
+  margin: 0 102px 0 210px; padding: 40px 8px 24px;
   display: flex; flex-direction: column; gap: 24px;
 }
 @media (max-width: 1100px) { .inhalt { margin-left: 136px; margin-right: 24px; } }

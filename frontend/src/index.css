@@ -28,6 +28,12 @@
 
   --schrift: Inter, 'Segoe UI', system-ui, sans-serif;
 
+  /* Skalierung (src/uiScale.ts). Innerhalb von #root sind alle Längen um --ui-scale vergrößert,
+     daher die Fenstergröße in „Design-Pixeln“: --vh/--vw statt 100vh/100vw verwenden. */
+  --ui-scale: 1;
+  --vh: calc(100vh / var(--ui-scale));
+  --vw: calc(100vw / var(--ui-scale));
+
   font-family: var(--schrift);
   color: var(--text);
   background: var(--hintergrund);
@@ -37,6 +43,7 @@
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }
 body { min-height: 100vh; }
+#root { zoom: var(--ui-scale); min-height: var(--vh); }
 p, h1, h2, h3 { margin: 0; }
 button { font: inherit; color: inherit; }
 img { display: block; }
