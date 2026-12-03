@@ -5,10 +5,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiClient, ApiError } from '../api/client'
-import type { ErrorCode, Options, SessionView, TrainingMode } from '../api/types'
+import type { ErrorCode, Options, RatedExercise, SessionView, TrainingMode } from '../api/types'
+import { withFigmaLabels } from '../figmaLabels'
+import { useLearningProfile } from './useLearningProfile'
 import { keepPendingAfter, newRequestId, requestIdFor, signatureOf, type PendingAction } from './requests'
 
-export type Screen = 'select' | 'briefing' | 'session'
+export type Screen = 'select' | 'briefing' | 'session' | 'overall' | 'profile'
 export type Operation = 'start' | 'turn' | 'end' | 'feedback'
 
 export interface Selection {
@@ -32,6 +34,11 @@ export function useTraining(api: ApiClient) {
   const [screen, setScreen] = useState<Screen>('select')
   const [selection, setSelection] = useState<Selection>({ scenarioId: '', preset: 'medium', mode: 'training' })
   const [view, setViewState] = useState<SessionView | null>(null)
+  // Nur Kriterien und Stufen dieses Besuchs behalten. Die Sitzungs-ID verhindert Doppelzählung.
+  const [ratedExercises, setRatedExercises] = useState<ReadonlyMap<string, RatedExercise>>(new Map())
+  const seenRatings = useRef(new Set<string>())
+  const profile = useLearningProfile()
+  const { record } = profile
   const [busy, setBusy] = useState<Operation | null>(null)
   const [error, setError] = useState<UiError | null>(null)
   const [startedAt, setStartedAt] = useState<number | null>(null)
@@ -45,15 +52,26 @@ export function useTraining(api: ApiClient) {
   const setView = useCallback((next: SessionView | null) => {
     viewRef.current = next
     setViewState(next)
+    if (next?.status === 'completed' && next.feedback_status === 'ready'
+      && next.feedback && next.feedback.snapshot_version === next.snapshot_version && next.feedback.criteria.length
+      && !seenRatings.current.has(next.session_id)) {
+      seenRatings.current.add(next.session_id)
+      const exercise = {
+        training_mode: next.training_mode,
+        criteria: Object.fromEntries(next.feedback.criteria.map(({ criterion_id, level }) => [criterion_id, level])),
+      }
+      setRatedExercises((previous) => new Map(previous).set(next.session_id, exercise))
+      record(exercise)
+    }
     // Gesprächsdauer nur für die Anzeige: Ende merken, sobald der Orchestrator das Gespräch schließt.
     if (next && next.status !== 'active') setEndedAt((prev) => prev ?? Date.now())
-  }, [])
+  }, [record])
 
   // Auswahl und Anzeigenamen einmal laden (GET /options).
   const loadOptions = useCallback(async () => {
     try {
       const loaded = await api.getOptions()
-      setOptions(loaded)
+      setOptions(withFigmaLabels(loaded))
       setError(null)
     } catch (e) {
       setError(toUiError('options', e))
@@ -167,7 +185,7 @@ export function useTraining(api: ApiClient) {
   /** „Erneut versuchen“ für die zuletzt fehlgeschlagene Aktion. */
   const retry = useCallback(async () => {
     if (!error) return
-    if (error.operation === 'turn' && lastTurnText !== null) await sendTurn(lastTurnText)
+    if (error.operation === 'turn' && lastTurnText !== null) return sendTurn(lastTurnText)
     else if (error.operation === 'feedback') await requestFeedback()
     else if (error.operation === 'start') await start()
     else if (error.operation === 'options') await loadOptions()
@@ -205,10 +223,14 @@ export function useTraining(api: ApiClient) {
     setScreen('select')
   }, [])
 
+  const openOverall = () => setScreen('overall')
+  const openProfile = () => setScreen('profile')
+  const closeOverall = () => setScreen(viewRef.current?.feedback_status === 'ready' ? 'session' : 'select')
+
   return {
-    options, screen, selection, view, busy, error, startedAt, endedAt,
+    options, screen, selection, view, busy, error, startedAt, endedAt, ratedExercises, profile,
     chooseScenario, setPreset, setMode, start, sendTurn, finish, abort, requestFeedback,
-    retry, newExercise, repeatExercise, backToSelect, dismissError: () => setError(null),
+    retry, newExercise, repeatExercise, backToSelect, openOverall, openProfile, closeOverall, dismissError: () => setError(null),
   }
 }
 

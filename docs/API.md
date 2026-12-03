@@ -47,6 +47,7 @@ Basis-Pfad: `/api/v03`. Alle Bodies und Antworten sind JSON (UTF-8).
 | Methode und Pfad | Orchestrator-Aufruf | Body | Erfolg |
 |---|---|---|---|
 | `GET /options` | – (Metadaten, siehe unten) | – | `200` Optionen |
+| `POST /overall-feedback` | – (verdichtet vorhandene Bewertungen) | `exercises` | `200` Gesamtfeedback |
 | `POST /sessions` | `start_session(...)` | Startdaten | `201` `SessionView` |
 | `GET /sessions/{session_id}` | `get_session(session_id)` | – | `200` `SessionView` |
 | `POST /sessions/{session_id}/turns` | `submit_turn(session_id, ...)` | `expected_version`, `request_id`, `text` | `200` `SessionView` |
@@ -87,6 +88,25 @@ Fall-IDs oder Bezeichnungen fest einbaut. Quellen: `scenarios_v03` und `evaluati
 }
 ```
 
+### `POST /overall-feedback`
+
+Die Web-App merkt sich pro Besuch die Kriterienbewertungen abgeschlossener Übungen mit
+abrufbereitem Feedback. Die Liste bleibt bei „Neue Übung“ erhalten und verfällt beim Neuladen
+der Seite. Der Endpunkt hat keinen Modellaufruf und speichert nichts. Beispiel-Body:
+
+```json
+{"exercises": [{"training_mode": "training", "criteria": {"empathy": "Gezeigt"}}]}
+```
+
+Der Body enthält nur den Modus (`training` oder `testing`) und die Bewertungsstufen je
+Kriterium. Die Antwort liefert `total`, `by_mode`, Zählwerte nach Stufe und Kriterium in
+`criteria`, wiederkehrende Stärken in `strengths` und das bevorzugte Übungskriterium
+in `focus` (Kriteriums-ID oder `null`). „Keine Gelegenheit“ zählt bei der Übungsanzahl,
+wird aber beim Zählen der Kriterien ausgelassen. Eine Stärke muss mindestens zweimal
+gezeigt worden sein und öfter als „Teilweise gezeigt“ und „Übungsbedarf“ zusammen.
+Der Übungsfokus priorisiert die meisten Bewertungen mit „Übungsbedarf“, dann die
+meisten mit „Teilweise gezeigt“.
+
 ### `POST /sessions`
 
 Body entspricht den Schlüsselwortargumenten von `start_session`:
@@ -110,6 +130,10 @@ Im anonymen Textablauf sind `usage_mode`, `coach_enabled`, `profile_id` und
 
 ### Folgeaufrufe
 
+Eine neue Sitzung beginnt mit leerem Verlauf. Die Servicekraft begrüßt die Persona und
+stellt sich vor. Erst der erste Aufruf von `turns` bestätigt den Servicebeitrag und
+fügt die erste Kundenantwort hinzu. Ein Abschluss davor erzeugt keinen Feedback-Snapshot.
+
 - `turns`: `text` mit 1 bis 2 000 Zeichen. Die Antwort enthält Servicebeitrag **und**
   Kundenantwort; ein abgelehnter Beitrag ändert den Verlauf nicht.
 - `end`: `action` ist `"finish"` (Beenden) oder `"abort"` (Abbrechen).
@@ -126,6 +150,11 @@ Genau die Felder aus `contract_v03.SessionView`: `contract_version`, `session_id
 `contract_v03.Feedback` inklusive `critical_findings` und `coaching` (Coach-Agent: `criterion_id`, `tip`,
 `example`; `null`, wenn kein Coaching vorliegt); jeder Beleg hat `message_id`, das
 Originalzitat `quote` und `assisted`.
+
+Bei den vier Demo-Personas beendet der Orchestrator die Übung auf Eskalationsstufe 5
+mit der letzten Kundenäußerung aus der jeweiligen Fallakte. Die Sitzung liefert den
+Endgrund `escalation` und ermöglicht freiwilliges Feedback. Beim manuellen Abbruch
+(`user_aborted`) entfällt das Feedback.
 
 ## Versionen und `request_id`
 

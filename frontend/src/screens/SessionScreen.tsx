@@ -6,7 +6,7 @@
 // werden auf Wunsch vorgelesen; Zustände „hört zu“, „denkt nach“, „spricht“. Text bleibt immer möglich.
 // Nicht umgesetzt (Gruppe C): Leitfaden-Leiste, Personenakte, Stimmungs-Badge, Pause, Moduswechsel.
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import atemKreis from '../assets/figma/atem-kreis.svg'
 import glow from '../assets/figma/buehne-glow.svg'
 import farbfleck1 from '../assets/figma/farbfleck-sim-1.svg'
@@ -35,6 +35,7 @@ import './session.css'
 
 /** Sekunden bis zum einzigen automatischen Neuversuch nach einem Modellfehler (W6). */
 const AUTO_RETRY_SECONDS = 10
+const GREETING_HINT = 'Begrüße die Kundin oder den Kunden und stelle dich vor.'
 
 export function SessionScreen({ t }: { t: Training }) {
   const view = t.view
@@ -110,6 +111,11 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
     if (await t.sendTurn(text)) setDraft('')
   }
 
+  async function retryTurn() {
+    // Der Entwurf bleibt bei einem weiteren Fehler erhalten.
+    if (await t.retry()) setDraft('')
+  }
+
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
     // Enter sendet, Umschalt+Enter macht einen Zeilenumbruch.
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() }
@@ -131,7 +137,7 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
           {(['training', 'testing'] as const).map((mode) => (
             <span key={mode} className={`modusanzeige__teil${view.training_mode === mode ? ' modusanzeige__teil--aktiv' : ''}`}>
               <img src={mode === 'training' ? iconCaptionsBlue : iconHeadphones} alt="" width={18} height={18} />
-              {options?.training_modes[mode] ?? mode}
+              {options?.training_modes[mode] ?? (mode === 'training' ? 'Training' : 'Simulation')}
             </span>
           ))}
         </div>
@@ -151,36 +157,34 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
 
       {simulation ? (
         <SimulationStage persona={persona} lastCustomer={lastCustomer?.text ?? null} thinking={thinking}
-          speaking={voice.speaking} listening={listening} />
+          speaking={voice.speaking} listening={listening} active={active} />
       ) : (
-      <div className="gespraech__mitte">
-        <section className="buehne" style={{ background: persona?.color ?? '#e1e5ef' }} aria-label="Kunde">
-          <img className="buehne__glow" src={glow} alt="" width={412} height={412} />
-          {persona && <img className="buehne__person" src={persona.image} alt={persona.name} />}
-          <VoiceBadge thinking={thinking} speaking={voice.speaking} listening={listening} name={persona?.anrede ?? 'Kunde'} />
-          <div className="untertitel-karte">
-            <p className="untertitel-karte__label">Untertitel</p>
-            <p className="untertitel-karte__text">{lastCustomer ? `„${lastCustomer.text}“` : '…'}</p>
-          </div>
-        </section>
+        <div className="gespraech__mitte">
+          <section className="buehne" style={{ background: persona?.color ?? '#e1e5ef' }} aria-label="Kunde">
+            <img className="buehne__glow" src={glow} alt="" width={412} height={412} />
+            {persona && <img className="buehne__person" src={persona.image} alt={persona.name} />}
+            <VoiceBadge thinking={thinking} speaking={voice.speaking} listening={listening} name={persona?.anrede ?? 'Kunde'} />
+            <div className="untertitel-karte">
+              <p className="untertitel-karte__label">Untertitel</p>
+              <p className="untertitel-karte__text">{lastCustomer ? `„${lastCustomer.text}“` : active && !thinking ? GREETING_HINT : '…'}</p>
+            </div>
+          </section>
 
-        <aside className="verlauf" aria-label="Gesprächsverlauf">
-          <h2 className="verlauf__titel">Gesprächsverlauf</h2>
-          {options && (
-            <details className="verlauf__schwierigkeit">
-              <summary>Szenarioschwierigkeit · {options.difficulty_presets[view.difficulty.preset] ?? view.difficulty.preset}</summary>
-              <ul>
-                {Object.entries(options.dimensions).map(([key, label]) => (
-                  <li key={key}>{label} · {String(view.difficulty[key as keyof typeof view.difficulty])} von 3</li>
-                ))}
-              </ul>
-            </details>
-          )}
-          {view.training_mode === 'training'
-            ? <History messages={view.messages} pending={thinking ? draft.trim() : null} />
-            : null}
-        </aside>
-      </div>
+          <aside className="verlauf" aria-label="Gesprächsverlauf">
+            <h2 className="verlauf__titel">Gesprächsverlauf</h2>
+            {options && (
+              <details className="verlauf__schwierigkeit">
+                <summary>Szenarioschwierigkeit · {options.difficulty_presets[view.difficulty.preset] ?? view.difficulty.preset}</summary>
+                <ul>
+                  {Object.entries(options.dimensions).map(([key, label]) => (
+                    <li key={key}>{label} · {String(view.difficulty[key as keyof typeof view.difficulty])} von 3</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            <History messages={view.messages} pending={thinking ? draft.trim() : null} />
+          </aside>
+        </div>
       )}
 
       {active ? (
@@ -189,7 +193,7 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
             onClick={() => { if (voice.mic === 'idle') micBase.current = draft.trim(); voice.toggleMic() }} />
           <div className="steuerung__feld">
             <label htmlFor="antwort" className="sr-only">Deine Antwort</label>
-            <textarea id="antwort" rows={2} value={draft} placeholder="Deine Antwort an die Kundin bzw. den Kunden …"
+            <textarea id="antwort" rows={2} value={draft} placeholder={view.messages.length ? 'Deine Antwort an die Kundin bzw. den Kunden …' : 'Guten Tag, mein Name ist …'}
               disabled={thinking} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey}
               aria-invalid={validation ? true : undefined} aria-describedby={validation ? 'antwort-fehler' : undefined} />
             {validation && <p id="antwort-fehler" className="steuerung__fehler" role="alert">{validation.message}</p>}
@@ -229,9 +233,9 @@ function Conversation({ t, view }: { t: Training; view: SessionView }) {
       {modelError && (
         <ModelErrorDialog key={`${view.version}-${modelError.code}`} retryable={modelError.retryable}
           autoRetry={autoRetriedAt !== view.version}
-          onAutoRetry={() => { setAutoRetriedAt(view.version); void t.retry() }}
+          onAutoRetry={() => { setAutoRetriedAt(view.version); void retryTurn() }}
           message={modelError.message} elapsed={formatDuration(elapsed)} busy={thinking}
-          onRetry={() => void t.retry()} onEnd={() => { t.dismissError(); setEndOpen(true) }} />
+          onRetry={() => void retryTurn()} onEnd={() => { t.dismissError(); setEndOpen(true) }} />
       )}
 
       {toast && (
@@ -333,15 +337,13 @@ function EndDialog({ open, busy, error, elapsed, persona, onFeedback, onNoFeedba
 function HungUpDialog({ open, persona, feedbackPossible, onFeedback, onClose }: {
   open: boolean; persona: Persona | null; feedbackPossible: boolean; onFeedback: () => void; onClose: () => void
 }) {
-  const rolle = persona?.rolle ?? 'Kundin bzw. der Kunde'
   return (
     <Dialog open={open} title={`${persona?.anrede ?? 'Die Kundin bzw. der Kunde'} hat aufgelegt`} icon={iconPhoneOffRed28}
       onClose={onClose} actions={<>
         {feedbackPossible && <Button icon={iconSparklesWhite} onClick={onFeedback}>Zur Auswertung</Button>}
         <Button variant="text" onClick={onClose}>{feedbackPossible ? 'Ohne Feedback schließen' : 'Schließen'}</Button>
       </>}>
-      {`${rolle === 'Kundin' ? 'Die Kundin' : rolle === 'Kunde' ? 'Der Kunde' : 'Die Kundin bzw. der Kunde'} war so aufgebracht, `}
-      dass das Gespräch abgebrochen wurde. Das passiert im Training – genau dafür ist es da.
+      Das Gespräch wurde beendet. Du kannst dir anschauen, wie du reagiert hast.
       {feedbackPossible && ' Dein Feedback zeigt, woran es lag.'}
     </Dialog>
   )
@@ -362,9 +364,10 @@ function SimulationBackdrop() {
  * Simulation (Figma 14): kein Avatar, kein Verlauf, keine Hilfen. Im Textmodus steht unter dem
  * Atem-Kreis die letzte Kundenäußerung (W3); der Kreis pulsiert, solange die Antwort entsteht.
  */
-function SimulationStage({ persona, lastCustomer, thinking, speaking, listening }: {
-  persona: Persona | null; lastCustomer: string | null; thinking: boolean; speaking: boolean; listening: boolean
+function SimulationStage({ persona, lastCustomer, thinking, speaking, listening, active }: {
+  persona: Persona | null; lastCustomer: string | null; thinking: boolean; speaking: boolean; listening: boolean; active: boolean
 }) {
+  const customerText = lastCustomer ? `„${lastCustomer}“` : active ? GREETING_HINT : '…'
   const wer = persona?.anrede ?? 'Kunde'
   const zustand = listening ? 'hört zu …' : speaking ? `${wer} spricht …` : `${wer} · nur die letzte Äußerung, keine Hilfen`
   return (
@@ -379,7 +382,7 @@ function SimulationStage({ persona, lastCustomer, thinking, speaking, listening 
           </>
         ) : (
           <>
-            <p className="sim-buehne__titel">{lastCustomer ? `„${lastCustomer}“` : '…'}</p>
+            <p className="sim-buehne__titel">{customerText}</p>
             <p className="sim-buehne__sub">{zustand}</p>
           </>
         )}
@@ -394,11 +397,13 @@ function ModelErrorDialog({ retryable, autoRetry, message, elapsed, busy, onRetr
   onRetry: () => void; onAutoRetry: () => void; onEnd: () => void
 }) {
   const [left, setLeft] = useState(retryable && autoRetry ? AUTO_RETRY_SECONDS : 0)
+  // Aktualisierungen der Gesprächsuhr dürfen den laufenden Countdown nicht neu starten.
+  const retryAutomatically = useEffectEvent(onAutoRetry)
   useEffect(() => {
     if (left <= 0) return
-    const id = setTimeout(() => { if (left === 1) onAutoRetry(); setLeft(left - 1) }, 1000)
+    const id = setTimeout(() => { if (left === 1) retryAutomatically(); setLeft(left - 1) }, 1000)
     return () => clearTimeout(id)
-  }, [left, onAutoRetry])
+  }, [left])
   return (
     <Dialog open title="Verbindung unterbrochen" image={mitarbeiter} actions={<>
       {retryable && <Button icon={iconRefreshWhite} disabled={busy} onClick={onRetry}>{busy ? 'Wird erneut versucht …' : 'Erneut versuchen'}</Button>}
@@ -415,12 +420,13 @@ function ModelErrorDialog({ retryable, autoRetry, message, elapsed, busy, onRetr
 /** Abschlusskarte je end_reason, mit freiwilligem Feedback, Ladezustand und Fehlerfall. */
 function ClosingCard({ t, view, elapsed }: { t: Training; view: SessionView; elapsed: number }) {
   const reason = view.end_reason ? END_REASON_TEXT[view.end_reason] : { title: 'Gespräch beendet', text: '' }
+  const persona = view.end_reason === 'escalation' ? personaFor(view.scenario_id) : null
   const feedbackPossible = view.snapshot_version !== null
   const feedbackError = t.error?.operation === 'feedback' ? t.error : null
   return (
     <section className="abschluss" aria-live="polite">
       <div className="abschluss__text">
-        <h2>{reason.title}</h2>
+        <h2>{persona ? `${persona.anrede} hat aufgelegt` : reason.title}</h2>
         <p>{reason.text} Dauer {formatDuration(elapsed)}.</p>
         {(view.feedback_status === 'failed' || feedbackError) && (
           <p className="abschluss__fehler" role="alert">

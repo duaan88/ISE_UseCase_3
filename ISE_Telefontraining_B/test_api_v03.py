@@ -119,17 +119,78 @@ class OptionsTests(ApiTestCase):
         # Optionen bauen keinen Kern und brauchen keinen Key.
         self.assertEqual(self.harness.built, [])
 
+    def test_jede_demo_persona_startet_im_eigenen_fall(self):
+        for scenario_id, surname in (
+            ("bereavement_payout", "Meier"),
+            ("bu_rejection", "Richter"),
+            ("beneficiary_change", "Braun"),
+            ("suspected_fraud", "Engel"),
+        ):
+            with self.subTest(scenario=scenario_id):
+                view = self.start(scenario_id=scenario_id, request_id=scenario_id)
+                self.assertEqual(view["scenario_id"], scenario_id)
+                self.assertEqual(view["messages"], [])
+                greeting = "Guten Tag, hier ist Anna vom Kundenservice. Wie kann ich Ihnen helfen?"
+                response = self.turn(view, text=greeting)
+                self.assertEqual(response.status_code, 200)
+                employee, opening = response.json()["messages"]
+                self.assertEqual((employee["role"], employee["text"]), ("trainee", greeting))
+                self.assertEqual(opening["role"], "customer")
+                self.assertIn(surname, opening["text"])
+
+
+class OverallFeedbackTests(ApiTestCase):
+    def test_summarizes_both_modes_and_ignores_missing_opportunities(self):
+        response = self.client.post(f"{BASE}/overall-feedback", json={"exercises": [
+            {"training_mode": "training", "criteria": {"empathy": "Gezeigt", "clarification": "Übungsbedarf"}},
+            {"training_mode": "testing", "criteria": {"empathy": "Gezeigt", "next_step": "Teilweise gezeigt"}},
+            {"training_mode": "testing", "criteria": {"empathy": "Keine Gelegenheit", "next_step": "Keine Gelegenheit"}},
+        ]})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json(), {
+            "total": 3, "by_mode": {"training": 1, "testing": 2},
+            "criteria": {
+                "empathy": {"Gezeigt": 2, "Teilweise gezeigt": 0, "Übungsbedarf": 0},
+                "clarification": {"Gezeigt": 0, "Teilweise gezeigt": 0, "Übungsbedarf": 1},
+                "next_step": {"Gezeigt": 0, "Teilweise gezeigt": 1, "Übungsbedarf": 0},
+            },
+            "strengths": ["empathy"], "focus": "clarification",
+        })
+
+    def test_no_observations_produce_no_focus(self):
+        for exercises, total in (([], 0), ([
+            {"training_mode": "training", "criteria": {"next_step": "Keine Gelegenheit"}},
+        ], 1)):
+            with self.subTest(total=total):
+                response = self.client.post(f"{BASE}/overall-feedback", json={"exercises": exercises})
+                self.assertEqual(response.status_code, 200, response.text)
+                data = response.json()
+                self.assertEqual(data["total"], total)
+                self.assertEqual(data["criteria"], {})
+                self.assertEqual(data["strengths"], [])
+                self.assertIsNone(data["focus"])
+
+    def test_rejects_unknown_ratings_and_transcripts(self):
+        for exercise in (
+            {"training_mode": "training", "criteria": {"empathy": "Unbekannt"}},
+            {"training_mode": "training", "criteria": {"unbekannt": "Gezeigt"}},
+            {"training_mode": "training", "criteria": {"empathy": "Gezeigt"}, "messages": ["Test"]},
+        ):
+            with self.subTest(exercise=exercise):
+                response = self.client.post(f"{BASE}/overall-feedback", json={"exercises": [exercise]})
+                self.assert_error(response, 422, "VALIDATION_ERROR")
+
 
 class FlowTests(ApiTestCase):
     def test_vollstaendiger_ablauf_start_runde_beenden_feedback_verwerfen(self):
         view = self.start()
         self.assertEqual(view["status"], "active")
-        self.assertEqual(len(view["messages"]), 1)
+        self.assertEqual(view["messages"], [])
 
         response = self.turn(view)
         self.assertEqual(response.status_code, 200, response.text)
         view = response.json()
-        self.assertEqual([m["role"] for m in view["messages"]], ["customer", "trainee", "customer"])
+        self.assertEqual([m["role"] for m in view["messages"]], ["trainee", "customer"])
 
         view = self.end(view).json()
         self.assertEqual((view["status"], view["end_reason"]), ("completed", "user_finished"))
@@ -177,18 +238,18 @@ class RetryTests(ApiTestCase):
         first = self.turn(view).json()
         again = self.turn(view).json()
         self.assertEqual(first, again)
-        self.assertEqual(len(again["messages"]), 3)
+        self.assertEqual(len(again["messages"]), 2)
 
     def test_modellfehler_bei_runde_ist_wiederholbar_und_aendert_nichts(self):
         view = self.start()
         self.harness.customer_failures = 1
         data = self.assert_error(self.turn(view), 503, "MODEL_UNAVAILABLE", retryable=True)
         self.assertEqual(data["current"]["version"], view["version"])
-        self.assertEqual(len(data["current"]["messages"]), 1)
+        self.assertEqual(data["current"]["messages"], [])
         # Identischer Beitrag mit derselben ID und Version gelingt jetzt.
         response = self.turn(view)
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertEqual(len(response.json()["messages"]), 3)
+        self.assertEqual(len(response.json()["messages"]), 2)
 
     def test_feedbackfehler_und_neuer_versuch_mit_neuer_id(self):
         view = self.end(self.turn(self.start()).json()).json()

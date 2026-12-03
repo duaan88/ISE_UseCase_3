@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 
+from contract_v03 import SessionError, TrainingMode
 from pruefregeln import zusage_beleg
 from scenarios_v03 import SCENARIOS, critical_rule
 
@@ -99,6 +100,30 @@ _CALLBACK_PRACTICE = "Biete eine konkrete Rückrufzeit an und sage zu, den Bearb
 
 class InvalidEvaluation(ValueError):
     """Die Ausgabe des Modells verletzt die vereinbarte Struktur."""
+
+
+def summarize_feedback(exercises: list[tuple[TrainingMode, dict[str, str]]]) -> dict:
+    """Verdichtet bereits bewertete Übungen ohne Modellaufruf oder Speicherung."""
+    by_mode = {"training": 0, "testing": 0}
+    counts = {criterion: dict.fromkeys(LEVELS[:-1], 0) for criterion in CRITERION_LABELS}
+    for mode, observations in exercises:
+        by_mode[mode] += 1
+        for criterion, level in observations.items():
+            if criterion not in counts or level not in LEVELS:
+                raise SessionError("VALIDATION_ERROR", "Unbekanntes Kriterium oder unbekannte Bewertungsstufe.")
+            if level != "Keine Gelegenheit":
+                counts[criterion][level] += 1
+
+    criteria = {criterion: levels for criterion, levels in counts.items() if any(levels.values())}
+    # Ein wiederholt gezeigtes Kriterium ist eine Stärke, wenn positive Beobachtungen überwiegen.
+    strengths = [criterion for criterion, levels in criteria.items() if levels["Gezeigt"] >= 2
+                 and levels["Gezeigt"] > levels["Teilweise gezeigt"] + levels["Übungsbedarf"]]
+    focus = max(
+        (criterion for criterion, levels in criteria.items() if levels["Übungsbedarf"] or levels["Teilweise gezeigt"]),
+        key=lambda criterion: (criteria[criterion]["Übungsbedarf"], criteria[criterion]["Teilweise gezeigt"]),
+        default=None,
+    )
+    return {"total": len(exercises), "by_mode": by_mode, "criteria": criteria, "strengths": strengths, "focus": focus}
 
 
 def load_knowledge(path=KNOWLEDGE_FILE, *, scenario_id=None):

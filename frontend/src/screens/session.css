@@ -80,7 +80,6 @@
 .verlauf__schwierigkeit { font-size: 13px; color: var(--text-2); }
 .verlauf__schwierigkeit summary { cursor: pointer; font-weight: 500; }
 .verlauf__schwierigkeit ul { margin: 6px 0 0; padding-left: 18px; }
-.verlauf__hinweis { font-size: 13px; line-height: 19px; color: var(--text-2); padding: 10px 12px; border-radius: 12px; background: rgba(0, 55, 129, 0.07); }
 .verlauf__liste { flex: 1; overflow-y: auto; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .nachricht {
   display: flex; flex-direction: column; gap: 4px; max-width: 88%; padding: 10px 14px; border-radius: 14px;
@@ -150,7 +149,7 @@
 .sim-hintergrund { position: absolute; inset: 0; pointer-events: none; }
 .sim-hintergrund img { position: absolute; }
 .sim-buehne { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
-.sim-buehne__kreis { margin: -20px 0 -10px; }
+.sim-buehne__kreis { width: min(520px, 100%); height: auto; margin: -20px 0 -10px; }
 .sim-buehne__kreis--aktiv { animation: atmen 1.6s ease-in-out infinite; }
 @keyframes atmen { 50% { transform: scale(1.04); opacity: 0.85; } }
 .sim-buehne__status { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; max-width: 820px; }
@@ -180,3 +179,33 @@
   box-shadow: var(--schatten-element); font-size: 13px; font-weight: 600; color: var(--text-2); cursor: pointer;
 }
 .vorlesen--an { color: var(--blau); background: #fff; }
+
+/* Die Gesprächsleiste bleibt auf schmalen Geräten lesbar; das Textfeld bekommt eine eigene Zeile. */
+@media (max-width: 650px) {
+  .gespraech { padding: 12px; gap: 12px; }
+  .leiste {
+    height: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px; padding: 12px;
+  }
+  .leiste__links { gap: 8px; }
+  .leiste__links > img { flex-shrink: 0; }
+  .leiste__sub { overflow-wrap: anywhere; }
+  .leiste__rechts { grid-column: 2; grid-row: 1; }
+  .modusanzeige { grid-column: 1 / -1; justify-self: center; }
+  .modusanzeige__teil { padding: 7px 12px; }
+  .timer { padding: 7px; }
+  .buehne { min-height: 390px; }
+  .sim-buehne__kreis { margin: 0; }
+  .buehne__person { width: min(440px, 100%); height: auto; }
+  .untertitel-karte { inset: auto 12px 12px; padding: 12px; }
+  .untertitel-karte__text { font-size: 17px; line-height: 24px; }
+  .steuerung { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 12px; }
+  .steuerung__feld { grid-column: 1 / -1; grid-row: 1; }
+  .steuerung .btn { margin: 0; }
+  .abschluss { flex-direction: column; align-items: stretch; padding: 16px; }
+  .abschluss__aktionen { justify-content: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-buehne__kreis--aktiv { animation: none; }
+}

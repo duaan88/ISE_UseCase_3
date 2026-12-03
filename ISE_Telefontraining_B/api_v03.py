@@ -22,10 +22,10 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel, ConfigDict, StrictBool, StrictInt, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
 
-from contract_v03 import CONTRACT_VERSION, SessionError, SessionView
-from evaluation_v03 import CRITERION_LABELS, CRITICAL_RULES
+from contract_v03 import CONTRACT_VERSION, SessionError, SessionView, TrainingMode
+from evaluation_v03 import CRITERION_LABELS, CRITICAL_RULES, summarize_feedback
 from scenarios_v03 import (
     DIFFICULTY_LABELS, DIMENSION_LABELS, SCENARIOS, TRAINING_MODE_LABELS, critical_rule, scenario_options,
 )
@@ -80,6 +80,15 @@ class EndBody(_Body):
 class FeedbackBody(_Body):
     expected_version: StrictInt
     request_id: StrictStr
+
+
+class RatedExercise(_Body):
+    training_mode: TrainingMode
+    criteria: dict[StrictStr, StrictStr] = Field(min_length=1, max_length=len(CRITERION_LABELS))
+
+
+class OverallFeedbackBody(_Body):
+    exercises: list[RatedExercise]
 
 
 # --- Kernaufbau -------------------------------------------------------------------------------
@@ -240,6 +249,10 @@ def create_app(core_builder: Callable[[str], object] = build_core_from_environme
     @app.get(f"{prefix}/options")
     def get_options() -> dict:
         return options()
+
+    @app.post(f"{prefix}/overall-feedback")
+    def overall_feedback(body: OverallFeedbackBody) -> dict:
+        return summarize_feedback([(exercise.training_mode, exercise.criteria) for exercise in body.exercises])
 
     # Synchrone Endpunkte laufen in FastAPIs Threadpool: ein langer Feedbackaufruf blockiert
     # andere Sitzungen und GET-Abfragen nicht.

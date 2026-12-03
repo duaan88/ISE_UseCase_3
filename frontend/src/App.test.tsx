@@ -2,15 +2,23 @@
 // Prüft: Fallwahl → Briefing → Start → Runde → Beenden mit Feedback → Auswertung,
 // sowie Abbruch ohne Feedback und den Fehlerdialog mit „Erneut versuchen“ (gleiche request_id).
 
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { PAUSE_MS, resetPrivacyForTests } from './voice/useVoice'
+import { LEARNING_PROFILE_KEY } from './state/useLearningProfile'
+
+const PERSONAS = [
+  ['bereavement_payout', 'Auszahlung nach Todesfall', 'Claudia Meier'],
+  ['bu_rejection', 'Abgelehnte BU-Leistung', 'Thomas Richter'],
+  ['beneficiary_change', 'Begünstigten ändern', 'Heinrich Braun'],
+  ['suspected_fraud', 'Unklarer Todesfall im Ausland', 'Markus Engel'],
+] as const
 
 const OPTIONS = {
   contract_version: '0.3',
-  scenarios: [{ scenario_id: 'bereavement_payout', title: 'Auszahlungsverzögerung nach Todesfall', critical_rule: null }],
+  scenarios: PERSONAS.map(([scenario_id, title]) => ({ scenario_id, title, critical_rule: null })),
   difficulty_presets: { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' },
   training_modes: { training: 'Training', testing: 'Testing' },
   dimensions: { emotional_intensity: 'Emotionale Intensität' },
@@ -25,7 +33,7 @@ function sessionView(over: Record<string, unknown> = {}) {
     difficulty: { preset: 'medium', emotional_intensity: 2, technical_complexity: 2, ambiguity: 2, conversational_dynamics: 2, information_load: 2 },
     coach_enabled: false, profile_id: null, consent_to_store: false, status: 'active', end_reason: null,
     snapshot_version: null, feedback_status: 'not_requested', feedback: null,
-    messages: [{ id: 'm1', role: 'customer', turn: 0, text: 'Meier hier.', assisted: false }],
+    messages: [],
     ...over,
   }
 }
@@ -43,6 +51,7 @@ let calls: { url: string; body: Record<string, unknown> | null }[]
 
 beforeEach(() => {
   calls = []
+  localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
     calls.push({ url, body: init.body ? JSON.parse(String(init.body)) : null })
     if (url.endsWith('/options')) return new Response(JSON.stringify(OPTIONS), { status: 200 })
@@ -55,9 +64,9 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 async function startConversation() {
   const user = userEvent.setup()
   render(<App />)
-  await user.click(await screen.findByRole('button', { name: /Auszahlungsverzögerung/ }))
+  await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
   await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
-  await screen.findByText('„Meier hier.“')
+  await screen.findByText('Begrüße die Kundin oder den Kunden und stelle dich vor.')
   return user
 }
 
@@ -70,6 +79,12 @@ describe('App', () => {
     ] })
     handler = (url) => {
       if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/sessions/s1')) return [204, undefined]
+      if (url.endsWith('/overall-feedback')) return [200, {
+        total: 1, by_mode: { training: 1, testing: 0 },
+        criteria: { empathy: { Gezeigt: 1, 'Teilweise gezeigt': 0, Übungsbedarf: 0 } },
+        strengths: [], focus: null,
+      }]
       if (url.endsWith('/turns')) return [200, turnView]
       if (url.endsWith('/end')) return [200, { ...turnView, version: 3, status: 'completed', end_reason: 'user_finished', snapshot_version: 3 }]
       if (url.endsWith('/feedback')) return [200, { ...turnView, version: 4, status: 'completed', end_reason: 'user_finished',
@@ -90,6 +105,17 @@ describe('App', () => {
     const ops = calls.map((c) => c.url.split('/').pop())
     expect(ops).toEqual(['options', 'sessions', 'turns', 'end', 'feedback'])
     expect(calls[3].body).toMatchObject({ action: 'finish', expected_version: 2 })
+    expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Mein Fortschritt' }))
+    expect(await screen.findByRole('heading', { name: '1 bewertete Übung' })).toBeTruthy()
+    expect(screen.getByRole('rowheader', { name: 'Empathie' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Zurück zur Auswertung' }))
+    await user.click(screen.getByRole('button', { name: 'Neue Übung' }))
+    await user.click(await screen.findByRole('button', { name: 'Gesamtfeedback' }))
+    expect(await screen.findByRole('heading', { name: '1 bewertete Übung' })).toBeTruthy()
+    expect(calls.filter(({ url }) => url.endsWith('/overall-feedback')).map(({ body }) => body))
+      .toEqual(Array(2).fill({ exercises: [{ training_mode: 'training', criteria: { empathy: 'Gezeigt' } }] }))
   })
 
   it('bricht ohne Feedback ab und zeigt „Übung abgebrochen“', async () => {
@@ -104,37 +130,84 @@ describe('App', () => {
     expect(await screen.findByText('Übung abgebrochen')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Feedback ansehen' })).toBeNull()
     expect(calls.at(-1)?.body).toMatchObject({ action: 'abort' })
+    await user.click(screen.getByRole('button', { name: 'Neue Übung' }))
+    await user.click(await screen.findByRole('button', { name: 'Gesamtfeedback' }))
+    expect(screen.getByText('Noch keine bewertete Übung in diesem Besuch.')).toBeTruthy()
+    expect(calls.some(({ url }) => url.endsWith('/overall-feedback'))).toBe(false)
   })
 
-  it('zeigt bei Eskalation „hat aufgelegt“ (Figma 17c) und lässt das Feedback freiwillig', async () => {
+  it('speichert nach Zustimmung nur Kriterien, lädt das Profil neu und löscht es auf Wunsch', async () => {
+    const endView = sessionView({ version: 3, status: 'completed', snapshot_version: 3, end_reason: 'user_finished' })
     handler = (url) => {
       if (url.endsWith('/sessions')) return [201, sessionView()]
-      if (url.endsWith('/turns')) return [200, sessionView({ version: 2, status: 'completed', end_reason: 'escalation', snapshot_version: 2 })]
+      if (url.endsWith('/turns')) return [200, sessionView({ version: 2 })]
+      if (url.endsWith('/end')) return [200, endView]
+      if (url.endsWith('/feedback')) return [200, { ...endView, version: 4, feedback_status: 'ready', feedback: FEEDBACK }]
+      if (url.endsWith('/overall-feedback')) return [200, {
+        total: 1, by_mode: { training: 1, testing: 0 }, criteria: {}, strengths: [], focus: 'empathy',
+      }]
       return [500, undefined]
     }
-    const user = await startConversation()
-    await user.type(screen.getByLabelText('Deine Antwort'), 'Das ist nicht mein Problem.')
+    const user = userEvent.setup()
+    const first = render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Lernprofil' }))
+    expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Zustimmen und Lernprofil aktivieren' }))
+    expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBe('[]')
+    await user.click(screen.getByRole('button', { name: 'Zurück zu den Szenarien' }))
+    await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
+    await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
+    await screen.findByText('Begrüße die Kundin oder den Kunden und stelle dich vor.')
+    await user.type(screen.getByLabelText('Deine Antwort'), 'Mein Beileid')
     await user.click(screen.getByRole('button', { name: 'Senden' }))
-    expect(await screen.findByText('Frau Meier hat aufgelegt')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Ohne Feedback schließen' }))
-    expect(screen.getByText('Gespräch eskaliert')).toBeTruthy()
-    expect(calls.some((c) => c.url.endsWith('/feedback'))).toBe(false)
+    await user.click(await screen.findByRole('button', { name: 'Beenden' }))
+    await user.click(screen.getByRole('button', { name: 'Beenden & Feedback erhalten' }))
+    await screen.findByText('Gut gemacht!')
+    const rated = [{ training_mode: 'training', criteria: { empathy: 'Gezeigt' } }]
+    expect(JSON.parse(localStorage.getItem(LEARNING_PROFILE_KEY) ?? 'null')).toEqual(rated)
+    first.unmount()
+
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Lernprofil' }))
+    expect(await screen.findByRole('heading', { name: '1 bewertete Übung' })).toBeTruthy()
+    expect(calls.at(-1)?.body).toEqual({ exercises: rated })
+    await user.click(screen.getByRole('button', { name: 'Lernprofil löschen' }))
+    expect(screen.getByRole('dialog', { name: 'Lernprofil löschen?' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Abbrechen' }))
+    expect(localStorage.getItem(LEARNING_PROFILE_KEY)).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Lernprofil löschen' }))
+    await user.click(screen.getByRole('button', { name: 'Profil und Daten löschen' }))
+    expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBeNull()
+    expect(screen.queryByRole('heading', { name: '1 bewertete Übung' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Zustimmen und Lernprofil aktivieren' })).toBeTruthy()
   })
 
-  it('blendet im Testing-Modus Verlauf und Avatar aus (Figma 14)', async () => {
+  it('zeigt die Figma-Bezeichnungen und startet eine Simulation mit den API-IDs', async () => {
     handler = (url) => {
-      if (url.endsWith('/sessions')) return [201, sessionView({ training_mode: 'testing' })]
+      if (url.endsWith('/sessions')) return [201, sessionView({ training_mode: 'testing',
+        difficulty: { ...sessionView().difficulty, preset: 'hard' } })]
       return [500, undefined]
     }
     const user = userEvent.setup()
     render(<App />)
-    await user.click(await screen.findByRole('button', { name: /Auszahlungsverzögerung/ }))
-    await user.click(screen.getByRole('radio', { name: /Testing/ }))
+    await screen.findByText('Fortgeschritten')
+    expect(screen.getByText('Lebensversicherung · Trauer')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }).getAttribute('aria-describedby')).toBe('fallpersona-bereavement_payout fallinfo-bereavement_payout')
+    await user.click(screen.getByRole('button', { name: /Schwierigkeit/ }))
+    await user.click(screen.getByRole('button', { name: 'Experte' }))
+    await user.click(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }))
+    expect(screen.getByRole('heading', { name: 'Szenario: Auszahlung nach Todesfall' })).toBeTruthy()
+    expect(screen.getByText('Experte')).toBeTruthy()
+    await user.click(screen.getByRole('radio', { name: /Simulation/ }))
+    expect(screen.queryByText('So läuft jedes Gespräch ab')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
-    expect(await screen.findByText('„Meier hier.“')).toBeTruthy()
-    expect(screen.queryByText('Gesprächsverlauf')).toBeNull()
+    await screen.findByText('Begrüße die Kundin oder den Kunden und stelle dich vor.')
+    expect(screen.getByLabelText('Deine Antwort')).toBeTruthy()
+    expect(screen.queryByRole('complementary', { name: 'Gesprächsverlauf' })).toBeNull()
     expect(screen.queryByAltText('Claudia Meier')).toBeNull()
-    expect(calls[1].body).toMatchObject({ training_mode: 'testing' })
+    expect(calls.at(-1)?.body).toMatchObject({
+      scenario_id: 'bereavement_payout', training_mode: 'testing', difficulty_preset: 'hard',
+    })
   })
 
   it('Mikrofon im Dauerbetrieb: zeigt Text live, sendet nach der Sprechpause und hört danach weiter zu', async () => {
@@ -191,7 +264,39 @@ describe('App', () => {
     expect((screen.getByLabelText('Deine Antwort') as HTMLTextAreaElement).disabled).toBe(false)
   })
 
-  it('wiederholt eine fehlgeschlagene Runde mit derselben request_id', async () => {
+  it.each(PERSONAS)('startet %s mit der ausgewählten Persona', async (scenarioId, title, persona) => {
+    handler = (url) => url.endsWith('/sessions')
+      ? [201, sessionView({ scenario_id: scenarioId })] : [500, undefined]
+    const user = userEvent.setup()
+    render(<App />)
+    const card = await screen.findByRole('button', { name: title, description: new RegExp(persona) })
+    await user.click(card)
+    expect(screen.getByText(persona)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
+    expect(await screen.findByText(`Anruf: ${persona}`)).toBeTruthy()
+    expect(calls.at(-1)?.body?.scenario_id).toBe(scenarioId)
+  })
+
+  it('zeigt das Auflegen der Persona und bietet Feedback freiwillig an', async () => {
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/turns')) return [200, sessionView({
+        version: 2, status: 'completed', end_reason: 'escalation', snapshot_version: 2,
+      })]
+      return [500, undefined]
+    }
+    const user = await startConversation()
+    await user.type(screen.getByLabelText('Deine Antwort'), 'Die Bearbeitung läuft noch.')
+    await user.click(screen.getByRole('button', { name: 'Senden' }))
+    const hangup = await screen.findByRole('dialog', { name: 'Frau Meier hat aufgelegt' })
+    expect(within(hangup).getByRole('button', { name: 'Zur Auswertung' })).toBeTruthy()
+    await user.click(within(hangup).getByRole('button', { name: 'Ohne Feedback schließen' }))
+    expect(screen.queryByRole('dialog', { name: 'Frau Meier hat aufgelegt' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Feedback ansehen' })).toBeTruthy()
+    expect(calls.some(({ url }) => url.endsWith('/feedback'))).toBe(false)
+  })
+
+  it('wiederholt eine fehlgeschlagene Runde mit derselben request_id und leert das Feld nach Erfolg', async () => {
     let attempts = 0
     handler = (url) => {
       if (url.endsWith('/sessions')) return [201, sessionView()]
@@ -206,7 +311,9 @@ describe('App', () => {
     await user.type(screen.getByLabelText('Deine Antwort'), 'Hallo')
     await user.click(screen.getByRole('button', { name: 'Senden' }))
     expect(await screen.findByText('Verbindung unterbrochen')).toBeTruthy()
+    expect((screen.getByLabelText('Deine Antwort') as HTMLTextAreaElement).value).toBe('Hallo')
     await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }))
+    await waitFor(() => expect((screen.getByLabelText('Deine Antwort') as HTMLTextAreaElement).value).toBe(''))
     await waitFor(() => expect(attempts).toBe(2))
     const turns = calls.filter((c) => c.url.endsWith('/turns'))
     expect(turns[1].body?.request_id).toBe(turns[0].body?.request_id)
