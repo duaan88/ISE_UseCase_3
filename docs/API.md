@@ -256,10 +256,11 @@ erzeugt der Client eine neue ID. Der Start erwartet nur `request_id`.
 | Bestätigter Feedbackfehler (`current.feedback_status = failed`) | `current` übernehmen. Für einen neuen Bewertungsversuch eine **neue `request_id`** und `current.version` als `expected_version` senden. Der Abschluss-Snapshot bleibt derselbe. Eine Wiederholung mit der ursprünglichen ID und Version liefert nur die aktuelle Sicht auf den bereits verarbeiteten Request. |
 | `VERSION_CONFLICT` oder `SESSION_NOT_FOUND` | Die bisherige ID verwerfen. Bei Konflikt `current` übernehmen und den Nutzer neu entscheiden lassen, bei fehlender Sitzung zum Start zurückkehren. |
 
-Die Web-App wiederholt einen bestätigten, wiederholbaren `MODEL_OUTPUT_INVALID` beim
-Feedback einmal automatisch, wenn die Fehlersicht zur selben Sitzung und zum
-selben Abschluss-Snapshot gehört. Der Wiederholungsversuch folgt der Regel für
-bestätigte Feedbackfehler oben. Schlägt auch er fehl, gilt der manuelle Neuversuch.
+Der Bewertungs-Agent fordert bei einer ungültigen Modellausgabe einmal eine vollständige
+Korrektur mit konkretem Prüfhinweis an. Beide Modellaufrufe gehören zum selben HTTP-Request
+und verwenden denselben Abschluss-Snapshot. Die Anwendung prüft alle Belege erneut. Bleibt
+die Ausgabe ungültig, liefert der Server `MODEL_OUTPUT_INVALID` und der Client bietet den
+manuellen Neuversuch gemäß Tabelle an.
 
 Nach Erfolg wird die ID für diese Nutzeraktion abgeschlossen. Wird eine bereits benutzte ID
 im selben Geltungsbereich mit anderem Inhalt oder anderer Version gesendet, folgt
@@ -313,9 +314,9 @@ Start: `python -m uvicorn api_v03:app --reload` in `ISE_Telefontraining_B/` (ein
 
 - `turns`: Kundenantwort bei Blablador bis 8 s Hauptmodell + 30 s Ausweichmodell (≤ 38 s),
   bei Groq bis 30 s. Sofort „denkt nach“ zeigen.
-- `feedback`: Bewertung bei Blablador bis 40 s + 90 s (Ausweich), bei Groq bis 90 s; danach
-  ein weiterer Aufruf für den Coach-Agenten mit denselben Limits. Ladezustand zeigen; der
-  HTTP-Client darf nicht früher abbrechen.
+- `feedback`: Bewertung, gegebenenfalls eine Korrekturanfrage und danach der Coach.
+  Pro Anfrage bei Blablador bis 40 s + 90 s (Ausweich), bei Groq bis 90 s.
+  Das Web-Frontend und der Vite-Proxy warten bis zu 400 s und zeigen einen Ladezustand.
 - Messwerte 02.12. (Blablador, Live-Demo): Runde 1,5 s mit `alias-fast`, 13–18 s mit Ausweichmodell.
 - Messwerte 03.12.: Runde 3–7 s (`alias-fast`), Feedback 21–37 s; `…/speech` (ElevenLabs Eleven v3) 3–5 s.
 

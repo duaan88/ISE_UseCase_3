@@ -1,10 +1,27 @@
-# MUST-Abnahme · Anonymer Textdialog v0.3
+# Abnahme des Allianz-Gesprächstrainers
 
-Stand: 02.12.2026. Fallkarten und Bewertungsprofile für Claudia Meier und Heinrich Braun stammen aus PR #5 und sind im Integrationsbranch enthalten.
+## Web-App-Abnahme
 
-## Live-Abnahme auf dem aktuellen main
+Den Commit auf `main`, Betriebssystem, Browser, Anbieter und Modell je Durchlauf festhalten.
+Unter Windows die Web-App per Doppelklick auf `start_webapp.bat` starten. Voraussetzungen und
+manueller Start stehen im [README](../README.md). Für Modellaufrufe nur synthetische Übungsdaten
+verwenden. Der Modellzugang kann über das Schlüsselsymbol im Gespräch geprüft und gewechselt werden.
 
-Vor dem Start auf GitHub den neuesten Commit auf `main` prüfen, genau diesen Stand herunterladen und den Commit im Protokoll festhalten. Den Anbieter, den Modellnamen, Browser und Betriebssystem je Lauf vermerken. Die folgende Abnahme gilt für die Streamlit-Anwendung. HTTP-Schicht, separates Web-Frontend und dauerhaftes Lernprofil sind auf dem geprüften Stand noch nicht verfügbar. Den Figma-Prototyp separat mit dem Ablauf in Streamlit vergleichen.
+| Prüfung | Erwartetes Ergebnis |
+| --- | --- |
+| Standardfall in Training und Simulation | Die Servicekraft begrüßt zuerst. Training zeigt Leitfaden und Verlauf. Simulation zeigt die letzte Kundenäußerung. Texteingabe funktioniert in beiden Modi. In Chrome oder Edge zusätzlich Spracheingabe, Vorlesen und den Wechsel zu Text prüfen. |
+| Variante aus einer Empfehlung | Eine passende Empfehlung im Gesamtfeedback oder Lernprofil öffnen, im Briefing „Neue Variante“ wählen und den Start bestätigen. Die erste Kundenantwort nennt die Persona. Auf „Experte“ zunächst nach dem Anliegen fragen, etwa „Geht es um die Auszahlung aus Ihrer Versicherung?“, und erst dann gezielt nach der Ursache fragen. Der Leitfaden verweist bei der Variante auf die Angaben im Gespräch. |
+| Abschluss und Feedback | Eine Übung ohne Feedback beenden. In einer zweiten Übung Feedback anfordern und die Originalzitate mit den Servicebeiträgen vergleichen. Bei einer ungültigen Modellantwort korrigiert der Bewertungs-Agent einmal automatisch. Scheitert auch die Korrektur, bleibt das Gespräch erhalten und „Feedback erneut anfordern“ ist verfügbar. |
+| Gesamtfeedback und Lernprofil | Bewertete Übungen zählen einmal; Training und Simulation bleiben im Verlauf unterscheidbar. Ein freiwillig aktiviertes Lernprofil bleibt nach Neuladen erhalten. Löschen und neu laden; das Profil ist wieder leer. |
+
+Lucas hat den [Windows-Start und Modellwechsel](https://github.com/duaan88/ISE_UseCase_3/pull/33#pullrequestreview-6177247695)
+sowie [Fallvarianten, Gesamtfeedback und Lernprofil mit Blablador](https://github.com/duaan88/ISE_UseCase_3/pull/34#pullrequestreview-6177580292)
+vor dem finalen Verbesserungsstand geprüft. Der [Figma-Prototyp](https://www.figma.com/design/QR9f8HbvnXu7ws9GowrXd1/Allianz-Gespr%C3%A4chstrainer-%E2%80%93-Mockup-v1?node-id=278-2054) ist eine separate Abgabe.
+
+## Historische Abnahme der Streamlit-Ausweichdemo
+
+Die folgenden Schritte und Ergebnisse dokumentieren unter anderem die Streamlit-Ausweichdemo
+vom 02.12.2026. Für die aktuelle Web-App gilt die Prüfreihenfolge oben.
 
 ### Start unter Windows
 

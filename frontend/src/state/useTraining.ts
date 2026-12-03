@@ -190,24 +190,7 @@ export function useTraining(api: ApiClient) {
   }, [act, api])
 
   const requestFeedback = useCallback(async () => {
-    const next = await act('feedback', null, async (s, id) => {
-      try {
-        return await api.requestFeedback(s.session_id, s.version, id)
-      } catch (e) {
-        if (!(e instanceof ApiError) || e.code !== 'MODEL_OUTPUT_INVALID' || !e.retryable
-          || e.current?.feedback_status !== 'failed' || e.current.session_id !== s.session_id
-          || e.current.snapshot_version !== s.snapshot_version || e.current.version <= s.version
-          || viewRef.current?.session_id !== s.session_id) throw e
-
-        // Nur ein bestätigter Fehlversuch erlaubt eine neue Anfrage. Bei einem
-        // Transportfehler des Neuversuchs muss die neue ID wiederverwendbar bleiben.
-        const current = e.current
-        const pending = requestIdFor(null, signatureOf(current.session_id, current.version, 'feedback', null))
-        pendingRef.current = pending
-        setView(current)
-        return api.requestFeedback(current.session_id, current.version, pending.requestId)
-      }
-    })
+    const next = await act('feedback', null, (s, id) => api.requestFeedback(s.session_id, s.version, id))
     if (next || !viewRef.current) return
     // Antwort verloren, Bewertung läuft aber womöglich weiter: Status abfragen statt neu anstoßen.
     let current = viewRef.current

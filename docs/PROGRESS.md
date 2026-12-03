@@ -1,5 +1,27 @@
 # Arbeitsstand
 
+## 03.12.2026 – Web-App für die Abgabe nachgeprüft
+
+- Branch `fix/abgabe-webapp`. README und Abnahme führen über den Windows-Start
+  der Web-App und verlinken Figma und Architektur. Die Streamlit-Abnahme bleibt
+  als historischer Nachweis erhalten.
+- Der Bewertungs-Agent korrigiert eine ungültige Modellausgabe einmal auf
+  demselben Abschluss-Snapshot. Die Belegprüfung bleibt strikt. Bei einem
+  weiteren Fehler erscheint der manuelle Neuversuch.
+- Fallvarianten stellen sich nach der Servicebegrüßung mit ihrem Namen vor.
+  „Experte“ gibt das Anliegen erst auf die passende Frage frei. Der Leitfaden
+  verweist bei fehlender Personenakte auf die Angaben im Gespräch. Die
+  Auswertung zeigt in diesem Fall „Stimmungsverlauf“. Kein neuer API-Vertrag.
+- Geplant, ausgeführt und bestanden: 275 Python-Tests und 67 Frontend-Tests
+  mit Testadaptern, Produktionsbuild sowie zwei Chromium-Durchläufe.
+  Training bei 1440 px und Simulation bei 390 px jeweils über vier Runden mit
+  lokaler HTTP-API, absichtlich ungültiger erster Bewertung, erfolgreicher
+  automatischer Korrektur und einem bestätigten Originalzitat.
+- Für Lucas: den Windows-Start und den ausgewählten Demo-Dialog mit echtem
+  Modell auf dem Abgabe-Commit durchspielen. Diese Kombination wurde im
+  letzten Nachtest mit Testadaptern geprüft.
+
+
 ## 03.12.2026 – Fallempfehlungen auf das neue Figma-Briefing übertragen
 
 - Review-Branch `person-b/fallempfehlungen` auf `main` (`2c3fb8e`, PR #32).
@@ -15,9 +37,8 @@
   mit Testadaptern sowie der Produktionsbuild. Chromium mit lokaler
   HTTP-API und Beispielkunde bei 1440 und 390 Pixel geprüft, von der
   Empfehlung über die Variantenwahl bis zur ersten Kundenantwort.
-- Für Lucas bleiben vorhandene Personenakten und die neue Darstellung der
-  bekannten Fälle erhalten. Nächster Schritt ist Lucas’ Live-Prüfung mit
-  Blablador nach der Checkliste im Review-PR.
+- Lucas hat die sechs Prüfschritte mit Blablador auf dem integrierten Stand
+  abgenommen. Befunde und Ergebnisse stehen im [Review zu PR #34](https://github.com/duaan88/ISE_UseCase_3/pull/34#pullrequestreview-6177580292).
 
 ## 03.12.2026 – Freiwillige Variantenwahl im Web-Briefing
 
@@ -99,7 +120,8 @@
   Der Modellwechsel im Browser lief über die lokale HTTP-API mit Testtransport.
 - Für Lucas bleibt das Python-Aufrufformat v0.3 gleich. Die API hat zwei neue
   Modellzugangsaufrufe und nutzt eine flüchtige Besuchs-ID für die Modellauswahl.
-  Nächster Schritt ist Lucas’ Live-Prüfung mit Blablador und Groq nach der Checkliste im Review-PR.
+  Lucas hat Windows-Start und Anbieterwechsel mit Blablador und Groq im
+  [Review zu PR #33](https://github.com/duaan88/ISE_UseCase_3/pull/33#pullrequestreview-6177247695) geprüft.
 
 ## 03.12.2026 abends – Lucas (A): Web-App nach überarbeitetem Figma v6
 

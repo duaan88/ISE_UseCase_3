@@ -158,8 +158,15 @@ class Orchestrator:
             farewell = scenario.unresolved_farewell if turn_limit else None
             # Ohne zulässiges Angebot steht am Limit bereits fest, wie die Runde endet.
             scripted_end = hangup or (farewell if not eligible_step else None)
+            # Varianten stellen sich nach der Servicebegrüßung mit ihrem redaktionellen Einstieg vor.
+            # Auf Experte bleibt das Anliegen verdeckt, bis eine passende Frage es freigibt.
+            variant_intro = scenario.variant_name if turn == 1 and not (escalation or context.personal_attack) else None
+            scripted_reply = scripted_end
+            if variant_intro and not scripted_reply:
+                index = state.difficulty.ambiguity - 1
+                scripted_reply = scenario.openings[0 if index == 2 and context.issue_known else index]
             try:
-                reply = CustomerReply(scripted_end, False) if scripted_end else self._customer.reply(
+                reply = CustomerReply(scripted_reply, False) if scripted_reply else self._customer.reply(
                     scenario, state.difficulty, context, state.messages, text.strip(),
                     eligible_step=eligible_step and not escalation,
                     escalation=escalation, turn_limit=turn_limit,
@@ -187,9 +194,13 @@ class Orchestrator:
                     # Fachfrage aus dem Bot-Steckbrief genau einmal mit dem Hinweis stellen,
                     # damit jede Übung sie enthält (Autor: Lucas (A)).
                     customer_text += " " + scenario.expert_question
+                if variant_intro:
+                    customer_text = f"{variant_intro} hier. {customer_text}"
             elif new_facts and not (escalation or turn_limit or reply.accepts_step):
                 # Die gezielte Frage bekommt auch im lokalen Beispielmodell die Antwort aus der Fallakte.
                 customer_text = " ".join(new_facts)
+                if variant_intro:
+                    customer_text = f"{variant_intro} hier. {customer_text}"
             state.messages += (
                 Message(f"{state.id}-m{2 * turn:03d}", "trainee", turn, text.strip()),
                 Message(f"{state.id}-m{2 * turn + 1:03d}", "customer", turn, customer_text),

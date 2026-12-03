@@ -354,6 +354,28 @@ class ScenarioVariantTests(ApiTestCase):
                     self.assertEqual(feedback.status_code, 200, feedback.text)
                     self.assertEqual(feedback.json()["feedback"]["rubric_version"], original["version"])
 
+    def test_variant_greeting_uses_persona_before_the_model_and_preserves_expert_disclosure(self):
+        selection = self.client.get(f"{BASE}/scenario-variants/bu_rejection", params={"focus": "next_step"})
+        scenario_id = selection.json()["scenario_id"]
+        scenario = SCENARIOS[scenario_id]
+        for preset in ("easy", "medium", "hard"):
+            with self.subTest(preset=preset):
+                view = self.start(scenario_id=scenario_id, difficulty_preset=preset, request_id=f"start-{preset}")
+                with patch.object(HarnessModel, "antwort") as model:
+                    response = self.turn(view, "Guten Tag, ich bin Anna. Wie kann ich Ihnen helfen?")
+                    model.assert_not_called()
+                self.assertEqual(response.status_code, 200, response.text)
+                customer = response.json()["messages"][-1]["text"]
+                self.assertIn(scenario.variant_name, customer)
+                self.assertNotIn(scenario.card.hinweis, customer)
+                if preset == "hard":
+                    self.assertNotIn("Ablehnung", customer)
+        view = self.start(scenario_id=scenario_id, difficulty_preset="hard", request_id="start-direct")
+        response = self.turn(view, self.dialogue["bu_rejection"][0])
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIn(scenario.variant_name, response.json()["messages"][-1]["text"])
+        self.assertIn(scenario.card.hinweis, response.json()["messages"][-1]["text"])
+
     def test_variant_warns_and_ends_at_its_own_pace_when_conversation_stalls(self):
         previous = "bereavement_payout"
         for index in range(2):

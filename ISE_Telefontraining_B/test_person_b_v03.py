@@ -18,6 +18,34 @@ except ImportError:
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_bu_feedback_retries_invalid_critical_evidence_on_same_snapshot(self):
+        snapshot = load_fixture("regular")
+        snapshot["scenario_id"] = "bu_rejection_variant_next_step_a"
+        rubric, _ = load_knowledge(scenario_id=snapshot["scenario_id"])
+        output = fixture_model_output("regular")
+        service = next(msg for msg in snapshot["messages"] if msg["role"] == "trainee")
+        service["text"] = "Die Versicherung wird Ihre BU-Rente auszahlen."
+        customer = next(msg for msg in snapshot["messages"] if msg["role"] == "customer")
+        finding = {"rule_id": "bu_zusage_oder_kritik", "reason": "Verbindliche Leistungszusage."}
+        rejected = {**output, "critical_findings": [{**finding, "evidence_ids": [customer["id"]]}]}
+        corrected = {**output, "critical_findings": [{**finding, "evidence_ids": [service["id"]]}]}
+        model = Mock()
+        model.antwort.side_effect = [json.dumps(rejected), json.dumps(corrected)]
+
+        result = evaluate(dict(snapshot=snapshot, rubric=rubric), model)
+
+        first, retry = model.antwort.call_args_list
+        self.assertEqual(first.args[2], retry.args[2])
+        self.assertIn("bestätigten Servicebeitrag", retry.args[1])
+        self.assertEqual(result["critical_findings"][0]["evidence"][0]["quote"], service["text"])
+
+        # Fehlerhafte kritische Befunde werden auch nach der Korrekturanfrage nicht freigegeben.
+        model.reset_mock()
+        model.antwort.side_effect = [json.dumps(rejected), json.dumps(rejected)]
+        with self.assertRaises(InvalidEvaluation):
+            evaluate(dict(snapshot=snapshot, rubric=rubric), model)
+        self.assertEqual(model.antwort.call_count, 2)
+
     def test_payout_template_and_variant_remove_payout_deadlines_from_recommendations(self):
         snapshot = load_fixture("regular")
         callback = "Ich kläre die Zuordnung intern. Darf ich Sie morgen bis 14 Uhr zurückrufen?"

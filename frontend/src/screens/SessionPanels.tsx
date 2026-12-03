@@ -13,7 +13,7 @@ import iconList from '../assets/figma/icon-list.svg'
 import iconPencil from '../assets/figma/icon-pencil.svg'
 import iconUser from '../assets/figma/icon-user.svg'
 import type { CaseFile } from '../api/types'
-import { LEITFADEN } from '../scenarios'
+import { guideSteps } from '../scenarios'
 import { moodTone } from './mood'
 
 /** Klappbare Glas-Seitenleiste (340 px offen, 64 px eingeklappt). */
@@ -47,7 +47,8 @@ function SideRail({ side, open, onToggle, label, collapsed, children }: {
  * Gesprächsleitfaden im Training (Figma 13). Der Kern erkennt die Schritte nicht; die Servicekraft
  * hakt sie selbst ab (Klick auf einen Schritt = bis hierhin erledigt, erneuter Klick nimmt ihn zurück).
  */
-export function GuidePanel() {
+export function GuidePanel({ hasCaseFile }: { hasCaseFile: boolean }) {
+  const steps = guideSteps(hasCaseFile)
   const [open, setOpen] = useState(true)
   const [done, setDone] = useState(0)
   const toggleStep = (i: number) => setDone(i < done ? i : i + 1)
@@ -57,14 +58,14 @@ export function GuidePanel() {
     <SideRail side="links" open={open} onToggle={() => setOpen(!open)} label="Gesprächsleitfaden"
       collapsed={
         <ol className="punkte">
-          {LEITFADEN.map(([titel], i) => (
+          {steps.map(([titel], i) => (
             <li key={titel} className={`punkt punkt--${state(i)}`} title={titel}>{marker(i)}</li>
           ))}
         </ol>
       }>
       <h2 className="seitenleiste__titel">Gesprächsleitfaden</h2>
       <ol className="schritte">
-        {LEITFADEN.map(([titel, text], i) => (
+        {steps.map(([titel, text], i) => (
           <li key={titel}>
             <button type="button" className={`schritt-zeile schritt-zeile--${state(i)}`} onClick={() => toggleStep(i)}
               aria-pressed={i < done} title={i < done ? 'Als offen markieren' : 'Bis hier als erledigt markieren'}>

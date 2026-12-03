@@ -22,7 +22,7 @@ import radioOn from '../assets/figma/radio-on.svg'
 import { ApiError, type ApiClient } from '../api/client'
 import type { TrainingMode } from '../api/types'
 import { personaFor } from '../personas'
-import { groupOf, LEITFADEN } from '../scenarios'
+import { groupOf, guideSteps } from '../scenarios'
 import { Button, Chip, Dialog, Panel } from '../components/ui'
 import { PRACTICE_TIPS } from '../practice'
 import type { Training } from '../state/useTraining'
@@ -55,6 +55,7 @@ export function BriefingScreen({ api, t }: { api: ApiClient; t: Training }) {
   // Thema und Produkt der Karte, nicht der zufällig gewählten Persona (Figma 08 nennt keinen Namen).
   const cardPersona = personaFor(card?.scenario_id ?? t.selection.scenarioId)
   const variant = t.selection.variant
+  const hasCaseFile = !variant && Boolean(scenario?.case_file)
   const focus = variant?.criterion_id ?? t.selection.focus
   const title = card?.title ?? t.selection.scenarioId
   const difficulty = options.difficulty_presets[t.selection.preset] ?? t.selection.preset
@@ -147,7 +148,7 @@ export function BriefingScreen({ api, t }: { api: ApiClient; t: Training }) {
             <span className="leitfaden-knopf__icon"><img src={iconInfo} alt="" width={18} height={18} /></span>
             <span className="leitfaden-knopf__text">
               <strong>Gesprächsleitfaden</strong>
-              <small>So läuft jedes Gespräch ab: {LEITFADEN.length} Schritte</small>
+              <small>So läuft jedes Gespräch ab: {guideSteps(hasCaseFile).length} Schritte</small>
             </span>
           </button>
         </Panel>
@@ -197,7 +198,7 @@ export function BriefingScreen({ api, t }: { api: ApiClient; t: Training }) {
         </Panel>
       </div>
 
-      <GuideDialog open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <GuideDialog hasCaseFile={hasCaseFile} open={guideOpen} onClose={() => setGuideOpen(false)} />
       <Dialog className="briefing__ladefenster" open={preparing} title="Neue Variante wird vorbereitet"
         leading={<div className="ladekarte__ring">
           <img className="ladekarte__drehen" src={ladeRing} alt="" width={104} height={104} />
@@ -216,12 +217,12 @@ export function BriefingScreen({ api, t }: { api: ApiClient; t: Training }) {
 }
 
 /** Figma 08h: Gesprächsleitfaden als Overlay mit den sechs Schritten. */
-export function GuideDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function GuideDialog({ open, onClose, hasCaseFile }: { open: boolean; onClose: () => void; hasCaseFile: boolean }) {
   return (
     <Dialog open={open} title="Gesprächsleitfaden" onClose={onClose} className="dialog--leitfaden"
       actions={<Button variant="text" onClick={onClose}>Schließen</Button>}>
       <ol className="leitfaden-liste">
-        {LEITFADEN.map(([titel, text], i) => (
+        {guideSteps(hasCaseFile).map(([titel, text], i) => (
           <li key={titel}>
             <span className="leitfaden-liste__nr">{i + 1}</span>
             <span><strong>{titel}</strong><small>{text}</small></span>
