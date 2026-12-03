@@ -1,5 +1,40 @@
 # Arbeitsstand
 
+## 03.12.2026 – Live-Abnahme des Lernprofils und Reihenfolge der Übungstipps
+
+- Lucas hat `person-b/gesamtfeedback-verlauf` auf `aad0dd7` live mit Blablador
+  abgenommen. Einzelbewertungen, Verlauf, Zustimmung, Neuladen und Löschen stimmen.
+- Für die Empfehlung zählt die letzte bewertbare Beobachtung pro
+  Kriterium und Modus. Ältere Bewertungen bleiben im Verlauf und dienen als
+  Entscheidung bei Gleichstand. Lucas' Beispiel empfiehlt jetzt „Anliegen klären“,
+  während „Nächster Schritt“ in Training und Simulation als verbessert erscheint.
+- Der Branch enthält `main` einschließlich PR #24 und #25. Bei einem bestätigten,
+  wiederholbaren `MODEL_OUTPUT_INVALID` versucht die Web-App die Bewertung einmal
+  automatisch erneut. Schlägt auch der Neuversuch fehl, ist ein manueller Versuch möglich.
+- Für Richter gibt der Coach fallgeprüfte Formulierungsbeispiele. Er nennt die
+  fehlende Angabe zur Rückenbehandlung erst, nachdem Richter sie im Dialog genannt hat.
+- Geplant, ausgeführt und bestanden auf dem abgeglichenen Stand: 234 Python-Tests,
+  37 Frontend-Tests mit Testadaptern und Produktionsbuild. Lucas' Bewertungskombination
+  ist als Regressionstest abgedeckt und wurde auf dem vorigen Stand im Browser geprüft.
+- Nächster Schritt für die Demo ist ein Richter-Durchlauf mit Blablador auf `main`.
+  Die neue Korrektur ist mit Testadaptern verifiziert. Für Lucas' Gesprächslogik und
+  das Speicherformat des Lernprofils sind keine Folgeänderungen erforderlich.
+
+## 03.12.2026 – Gesamtfeedback mit Lernverlauf
+
+- Branch `person-b/gesamtfeedback-verlauf` nach Abgleich mit `main` (`a1b597c`, PR #23)
+  für die separate Abnahme auf GitHub.
+- `evaluation_v03.py` verdichtet die vorhandenen Einzelbewertungen zu früheren
+  und neueren Vergleichen je Modus und priorisiert aktuelle Übungsfelder.
+  `OverallFeedbackScreen.tsx` zeigt die Entwicklung, Stichprobengrößen und
+  Übungsschritte im vorhandenen Lernprofil nach Figma v6. Einwilligung,
+  Löschbarkeit und gespeicherte Profildaten bleiben wie bisher.
+- Geplant, ausgeführt und bestanden: 227 Python-Tests und 29 Frontend-Tests mit
+  Testadaptern, Produktionsbuild und Browserprüfung mit vorbereiteten
+  Profildaten und echter HTTP-Aggregation (1440 und 390 Pixel).
+- Kein neuer Modellaufruf und keine Änderung am Gesprächsablauf von Lucas.
+  Nächster Schritt: Abnahme des veröffentlichten Branchs.
+
 ## 03.12.2026 – Auswertung bei kritischen Befunden (PR #25)
 
 - `person-a/auswertung-kritisch` nach PR #24 mit `main` abgeglichen. In der

@@ -4,8 +4,8 @@ Entwurf: docs/superpowers/specs/2026-12-02-coach-agent-design.md
 
 Ablauf im Feedback-Teilprozess: Bewertungs-Agent → Python wählt das Fokuskriterium → Coach-Agent
 → Python prüft die Antwort hart. Der Coach ist eine Ergänzung: Scheitert er, bleibt das Feedback
-gültig, nur ohne `coaching`. Er sieht nur Bewertung, Rubrik und Servicebeiträge, nie die interne
-Fallreferenz.
+gültig, nur ohne `coaching`. Das Coach-Modell sieht nur Bewertung, Rubrik und Servicebeiträge.
+Bei Richter liefert Python ein fallgeprüftes Beispiel anhand des bestätigten Verlaufs.
 """
 
 import json
@@ -16,7 +16,7 @@ from contract_v03 import Coaching, Feedback
 from evaluation_v03 import CLAUDIA_CALLBACK_GUIDANCE, CRITICAL_RULES, evaluate, recommends_payout_deadline
 from llm_client import Modell
 from pruefregeln import zusage_beleg
-from scenarios_v03 import critical_rule
+from scenarios_v03 import SCENARIOS, critical_rule
 
 TIP_MAX = 300
 EXAMPLE_MAX = 250
@@ -43,11 +43,36 @@ def select_focus(report: Feedback) -> str | None:
     return None
 
 
+def _richter_coaching(focus: str, snapshot: dict) -> Coaching | None:
+    # Richter erhält fallgeprüfte Beispiele. Die interne Fallakte ist kein
+    # Gesprächsbeleg: Erst die offengelegte Kundenäußerung gibt den Grund frei.
+    clue = SCENARIOS["bu_rejection"].card.hinweis
+    reason_known = any(msg["role"] == "customer" and clue in msg["text"] for msg in snapshot["messages"])
+    if focus == "empathy":
+        tip = "Gib dem Kunden Raum, seine Sicht zu schildern, und greife seinen Ärger respektvoll auf."
+        example = "Ich möchte verstehen, was Sie an der Entscheidung besonders ärgert. Lassen Sie uns das gemeinsam anschauen."
+    elif focus == "clarification":
+        tip = "Kläre, welcher Grund im Schreiben steht, und gib ihn in einfachen Worten wieder."
+        example = ("Im Schreiben steht, dass eine frühere Rückenbehandlung im Antrag nicht angegeben wurde. "
+                   "Welcher Punkt daran ist für Sie noch offen?" if reason_known else
+                   "Was steht in Ihrem Schreiben als Grund für die Ablehnung? Dann können wir das gemeinsam einordnen.")
+    elif focus == "next_step":
+        tip = "Nenne den Widerspruch und den unabhängigen Ombudsmann als Möglichkeiten. Lass den Ausgang offen."
+        example = ("Sie können Widerspruch einlegen oder sich an den unabhängigen Ombudsmann wenden. "
+                   "Welchen Weg möchten Sie zuerst besprechen?" if reason_known else
+                   "Lassen Sie uns zuerst den Grund im Schreiben klären. Dann kann ich Ihnen die möglichen nächsten Schritte erklären.")
+    else:
+        return None
+    return {"criterion_id": focus, "tip": tip, "example": example}
+
+
 def coach(report: Feedback, snapshot: dict, rubric: dict, model: Modell) -> Coaching | None:
     """Fragt den Coach-Agenten und liefert nur eine geprüfte Antwort, sonst None."""
     focus = select_focus(report)
     if focus is None:
         return None
+    if snapshot["scenario_id"] == "bu_rejection":
+        return _richter_coaching(focus, snapshot)
     row = next(r for r in report["criteria"] if r["criterion_id"] == focus)
     instruction = INSTRUCTION
     scenario_id = snapshot["scenario_id"]
