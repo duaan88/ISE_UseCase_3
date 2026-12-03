@@ -18,10 +18,10 @@ import { Button, Chip, Panel } from '../components/ui'
 import type { Training } from '../state/useTraining'
 import './screens.css'
 
-/** Ablauf wie im Orchestrator (Rundenlimit 6, Abschluss, freiwilliges Feedback). */
+/** Ablauf wie im Orchestrator (Rundenlimit, Abschluss, freiwilliges Feedback). */
 const SCHRITTE: [string, string][] = [
   ['Begrüßen', 'Begrüße die Kundin oder den Kunden und stelle dich vor.'],
-  ['Antworten', 'Du schreibst deine Antworten – höchstens 6 Runden.'],
+  ['Antworten', 'Du kannst deine Antworten schreiben oder das Mikrofon nutzen.'],
   ['Beenden', 'Gespräch beenden oder abbrechen; es kann auch von selbst enden.'],
   ['Feedback', 'Freiwillig: Auswertung mit Belegen aus deinen Antworten.'],
 ]

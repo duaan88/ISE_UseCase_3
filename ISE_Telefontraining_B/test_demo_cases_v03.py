@@ -298,10 +298,14 @@ class RichterEngelTests(unittest.TestCase):
         self.assertLess(routine.anger, start.anger)
         self.assertGreater(accusation.anger, start.anger)
 
-    def test_vier_faelle_zur_auswahl_und_regeln(self):
+    def test_demo_faelle_zur_auswahl_und_regeln(self):
         from scenarios_v03 import DEMO_SCENARIO_IDS, critical_rule
         self.assertEqual(DEMO_SCENARIO_IDS,
-                         ("bereavement_payout", "bu_rejection", "beneficiary_change", "suspected_fraud"))
+                         ("bereavement_payout", "bu_rejection", "beneficiary_change", "suspected_fraud",
+                          "beneficiary_unmarried_partner", "beneficiary_children",
+                          "benefit_business_partner", "benefit_bereavement_review",
+                          "benefit_identification", "benefit_inheritance",
+                          "bu_rejection_assessment", "bu_rejection_intermediary"))
         self.assertEqual(critical_rule("bu_rejection"), "bu_zusage_oder_kritik")
         self.assertEqual(critical_rule("suspected_fraud"), "zusage_oder_verdacht")
 

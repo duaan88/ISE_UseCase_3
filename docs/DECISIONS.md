@@ -1,5 +1,28 @@
 # Entscheidungen
 
+## 03.12.2026 – Neue Persona-Varianten für Bezugsrecht und Todesfallprüfung
+
+Laura Fischer und Julia Weber variieren den Begünstigtenwechsel. Andreas Schmitt
+und Sandra Keller variieren die Prüfung vor einer Auszahlung. Die Steckbriefe aus
+dem Chat vom 03.12.2026 bilden die fachliche Quelle für die synthetischen Fälle.
+Jede Variante nutzt eine eigene Fall-ID mit Einstiegen je Preset, gestuft
+freigegebenen Fakten, einer Fachfrage, Bedingungen für Einigung und Auflegen sowie
+einer versionierten Rubrik. Die Kriterien-IDs bleiben für das Gesamtfeedback gleich.
+Die Fallauswahl nutzt für die neuen Karten individuelle Farben, Namen und Initialen.
+
+## 03.12.2026 – Längere Gespräche und Ungeduld bei Stillstand
+
+Die vier Demo-Fälle haben bis zu zwölf Runden. Richter, Engel, Meier und Braun
+zeigen nach vier, fünf, sechs bzw. sieben aufeinanderfolgenden Servicebeiträgen
+ohne Fortschritt erstmals Ungeduld, zwei Beiträge später wird sie deutlicher.
+Die Begrüßungsrunde, neu offengelegte Fakten, wirksame Deeskalation und passende
+nächste Schritte zählen nicht als Stillstand. Ungeduld durch Stocken erhöht den
+Ärger höchstens auf Stufe 4. Bleibt ein Fall nach der zweiten Warnung noch zwei
+weitere Runden ohne Fortschritt, legt die Persona mit einem eigenen Abschied auf.
+Auch am Rundenlimit verabschiedet sich jede Persona individuell, sofern sie keinen
+zulässigen letzten Schritt annimmt. Die fallgebundenen Abschiede auf Ärgerstufe 5
+gelten weiterhin. Die Schnittstelle v0.3 bleibt gleich.
+
 Grundsatzentscheidungen mit Begründung. Neueste oben. Einträge der anderen Person erhalten.
 
 ## 03.12.2026 – Web-Frontend: reduzierte Startseite nach Figma 05

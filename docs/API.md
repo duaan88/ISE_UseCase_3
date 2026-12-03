@@ -153,10 +153,13 @@ Genau die Felder aus `contract_v03.SessionView`: `contract_version`, `session_id
 `example`; `null`, wenn kein Coaching vorliegt); jeder Beleg hat `message_id`, das
 Originalzitat `quote` und `assisted`.
 
-Bei den vier Demo-Personas beendet der Orchestrator die Übung auf Eskalationsstufe 5
-mit der letzten Kundenäußerung aus der jeweiligen Fallakte. Die Sitzung liefert den
-Endgrund `escalation` und ermöglicht freiwilliges Feedback. Beim manuellen Abbruch
-(`user_aborted`) entfällt das Feedback.
+Die zwölf Demo-Personas sind einzeln über `GET /options` auswählbar. Jede Variante
+hat eine eigene `scenario_id`. Gezielte Nachfragen geben Fallfakten im Dialog frei.
+Der Orchestrator beendet die Übung auf Ärgerstufe 5 oder bei anhaltendem Stillstand
+nach den Warnungen der Persona. Das Gespräch endet mit ihrem individuell
+formulierten Abschied und `end_reason: "escalation"`. Bei Erreichen der zwölf
+Runden ohne Einigung liefert die Sitzung `turn_limit`. In beiden Fällen bleibt
+Feedback freiwillig. Beim manuellen Abbruch (`user_aborted`) entfällt das Feedback.
 
 ## Versionen und `request_id`
 

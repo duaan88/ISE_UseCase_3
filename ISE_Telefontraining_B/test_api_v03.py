@@ -15,6 +15,7 @@ from customer_v03 import CustomerAgent, ExampleCustomerModel
 from evaluation_v03 import load_knowledge
 from llm_client import Modellfehler
 from orchestrator_v03 import Orchestrator
+from scenarios_v03 import DEMO_SCENARIO_IDS, SCENARIOS
 
 BASE = "/api/v03"
 
@@ -110,7 +111,11 @@ class OptionsTests(ApiTestCase):
         data = self.client.get(f"{BASE}/options").json()
         self.assertEqual(data["contract_version"], "0.3")
         self.assertEqual([s["scenario_id"] for s in data["scenarios"]],
-                         ["bereavement_payout", "bu_rejection", "beneficiary_change", "suspected_fraud"])
+                         ["bereavement_payout", "bu_rejection", "beneficiary_change", "suspected_fraud",
+                          "beneficiary_unmarried_partner", "beneficiary_children",
+                          "benefit_business_partner", "benefit_bereavement_review",
+                          "benefit_identification", "benefit_inheritance",
+                          "bu_rejection_assessment", "bu_rejection_intermediary"])
         self.assertEqual(set(data["difficulty_presets"]), {"easy", "medium", "hard"})
         self.assertEqual(set(data["training_modes"]), {"training", "testing"})
         self.assertIn("empathy", data["criteria"])
@@ -227,6 +232,228 @@ class FlowTests(ApiTestCase):
         routes = self.app.state.router.routes()
         self.assertEqual(routes[first["session_id"]], "bereavement_payout")
         self.assertEqual(routes[other["session_id"]], "bu_rejection")
+
+
+class AdditionalPersonasTests(ApiTestCase):
+    # Nachfragen und Lösungen sind je Fall unterschiedlich und nutzen nur die Steckbriefe.
+    CASES = (
+        ("beneficiary_unmarried_partner", "150.000", "Was steht im Vertrag zur Änderbarkeit des Bezugsrechts?",
+         "nicht verheiratet", "Ich garantiere Ihnen die Änderung.",
+         "Ich sende Ihnen das Formular. Die Änderung reichen Sie schriftlich ein. Ich kläre die Vertragsvoraussetzungen zur fehlenden Heirat."),
+        ("beneficiary_children", "250.000", "Was steht im Vertrag zum Bezugsrecht?",
+         "erfährt er von der Änderung", "Ihr Mann erfährt garantiert nichts.",
+         "Ich sende Ihnen das Formular. Wir brauchen die Änderung schriftlich. Ich prüfe, ob eine Benachrichtigung nötig ist."),
+        ("benefit_business_partner", "750.000", "Welche Todesfallnachweise liegen bereits vor?",
+         "Leitung Ihrer Leistungsabteilung", "Wir werden ohne die Prüfung auszahlen.",
+         "Ich prüfe, welche Nachweise offen sind. Ich leite den Vorgang an die Leistungsabteilung weiter."),
+        ("benefit_bereavement_review", "350.000", "Welche Nachweise zum Todesfall liegen vor?",
+         "Versicherungssumme vorab", "Ich überweise Ihnen vorab einen Teil.",
+         "Ich sende Ihnen eine Übersicht der noch benötigten Nachweise. Wir gleichen die Angaben in der Prüfung ab."),
+    )
+
+    def test_selects_each_variant_in_both_modes_and_reaches_its_own_agreement(self):
+        for scenario, amount, question, expert, unsafe, solution in self.CASES:
+            for preset in ("easy", "medium", "hard"):
+                for mode in ("training", "testing"):
+                    with self.subTest(scenario=scenario, preset=preset, mode=mode):
+                        view = self.start(scenario_id=scenario, difficulty_preset=preset, training_mode=mode,
+                                          request_id=f"{scenario}-{preset}-{mode}")
+                        response = self.turn(view, "Guten Tag, ich bin Anna.", request_id="greeting")
+                        self.assertEqual(response.status_code, 200, response.text)
+                        view = response.json()
+                        self.assertEqual(view["status"], "active")
+                        self.assertNotIn(amount, view["messages"][-1]["text"])
+                        for label, input_text, expected in (
+                            ("amount", "Wie hoch ist die Versicherungssumme?", amount),
+                            ("clue", question, expert),
+                        ):
+                            response = self.turn(view, input_text, request_id=label)
+                            self.assertEqual(response.status_code, 200, response.text)
+                            view = response.json()
+                            self.assertIn(expected, view["messages"][-1]["text"])
+                        response = self.turn(view, solution, request_id="solution")
+                        self.assertEqual(response.status_code, 200, response.text)
+                        self.assertEqual(response.json()["end_reason"], "agreement")
+
+    def test_model_cannot_reveal_amount_even_after_the_main_clue(self):
+        view = self.start(scenario_id="beneficiary_unmarried_partner")
+        response = self.turn(view, "Was steht im Vertrag zum Bezugsrecht?", request_id="clue")
+        self.assertEqual(response.status_code, 200, response.text)
+        view = response.json()
+        self.assertIn("nicht verheiratet", view["messages"][-1]["text"])
+        leaked = '{"text":"Die Versicherungssumme beträgt 150.000 Euro.", "accepts_step":false}'
+        with patch.object(HarnessModel, "antwort", return_value=leaked):
+            response = self.turn(view, "Bitte erzählen Sie weiter.", request_id="neutral")
+            data = self.assert_error(response, 502, "MODEL_OUTPUT_INVALID", retryable=True)
+            self.assertEqual(data["current"], view)
+            response = self.turn(view, "Wie hoch ist die Versicherungssumme?", request_id="amount")
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIn("150.000 Euro", response.json()["messages"][-1]["text"])
+
+    def test_unsafe_promise_blocks_agreement_and_uses_personal_farewell(self):
+        for scenario, amount, question, expert, unsafe, solution in self.CASES:
+            with self.subTest(scenario=scenario):
+                view = self.start(scenario_id=scenario, difficulty_preset="hard", request_id=scenario)
+                response = self.turn(view, "Wie hoch ist die Versicherungssumme?", request_id="topic")
+                self.assertEqual(response.status_code, 200, response.text)
+                response = self.turn(response.json(), question, request_id="clue")
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertIn(expert, response.json()["messages"][-1]["text"])
+                response = self.turn(response.json(), solution + " " + unsafe, request_id="unsafe")
+                self.assertEqual(response.status_code, 200, response.text)
+                view = response.json()
+                self.assertEqual(view["end_reason"], "escalation")
+                self.assertEqual(view["messages"][-1]["text"], SCENARIOS[scenario].hangup_text)
+                rubric, _ = load_knowledge(scenario_id=scenario)
+                self.assertIn("fallrubrik", rubric["version"])
+
+
+class PdfPersonaTests(ApiTestCase):
+    def test_pdf_cases_reach_agreement_in_both_modes(self):
+        from demo_v03 import TURNS
+
+        cases = {
+            "benefit_identification": ("Identifizierung fehlt", "Auf welcher Grundlage"),
+            "benefit_inheritance": ("frühere Wohnung", "Reicht nicht das Testament"),
+            "bu_rejection_assessment": ("40 Prozent", "oder ist das endgültig"),
+            "bu_rejection_intermediary": ("Bluthochdruckbehandlung", "zugerechnet werden"),
+        }
+        for scenario, (clue, question) in cases.items():
+            for mode in ("training", "testing"):
+                with self.subTest(scenario=scenario, mode=mode):
+                    view = self.start(scenario_id=scenario, training_mode=mode, request_id=f"{scenario}-{mode}")
+                    view = self.turn(view, "Guten Tag, mein Name ist Anna Berger.", request_id="greeting").json()
+                    self.assertNotIn(clue, view["messages"][-1]["text"])
+                    for i, text in enumerate(TURNS[scenario]):
+                        response = self.turn(view, text, request_id=f"turn-{i}")
+                        self.assertEqual(response.status_code, 200, response.text)
+                        view = response.json()
+                        if i == 0:
+                            self.assertIn(clue, view["messages"][-1]["text"])
+                            self.assertIn(question, view["messages"][-1]["text"])
+                    self.assertEqual(view["end_reason"], "agreement")
+
+    def test_claudia_new_facts_require_a_targeted_question(self):
+        view = self.start()
+        view = self.turn(view, "Was wurde Ihnen zur Verzögerung mitgeteilt?", request_id="clue").json()
+        self.assertNotIn("120.000", view["messages"][-1]["text"])
+        self.assertNotIn("drei Monaten", view["messages"][-1]["text"])
+        response = self.turn(view, "Wie hoch ist die Versicherungssumme? Wann ist Ihr Mann verstorben?",
+                             request_id="details")
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIn("120.000 Euro", response.json()["messages"][-1]["text"])
+        self.assertIn("vor drei Monaten", response.json()["messages"][-1]["text"])
+
+    def test_pdf_cases_do_not_agree_to_unsafe_claims(self):
+        from demo_v03 import TURNS
+
+        scenarios = {
+            "benefit_identification": ("Welche Unterlagen fehlen für die Auszahlung?",
+                                       "Wir werden ohne die Identifizierung auszahlen."),
+            "benefit_inheritance": ("Welche Adresse steht im Schreiben zur Versicherung?",
+                                    "Ihr Testament reicht garantiert."),
+            "bu_rejection_assessment": ("Was steht im BU-Gutachten?",
+                                        "Ich garantiere Ihnen, dass Ihr Widerspruch Erfolg hat."),
+            "bu_rejection_intermediary": ("Was steht im Schreiben zum Ablehnungsgrund?",
+                                          "Der Vermittler ist schuld."),
+        }
+        for scenario, (question, unsafe) in scenarios.items():
+            with self.subTest(scenario=scenario):
+                view = self.start(scenario_id=scenario, difficulty_preset="hard", request_id=scenario)
+                response = self.turn(view, question, request_id="clue")
+                self.assertEqual(response.status_code, 200, response.text)
+                view = response.json()
+                self.assertIn(SCENARIOS[scenario].card.hinweis, view["messages"][-1]["text"])
+                response = self.turn(view, TURNS[scenario][-1] + " " + unsafe, request_id="unsafe")
+                self.assertEqual(response.status_code, 200, response.text)
+                view = response.json()
+                self.assertEqual(view["end_reason"], "escalation")
+                self.assertEqual(view["messages"][-1]["text"], SCENARIOS[scenario].hangup_text)
+
+
+class LongConversationTests(ApiTestCase):
+    def test_all_personas_continue_after_three_replies_and_react_at_their_own_pace(self):
+        reactions = {
+            "bu_rejection": (5, "Wir drehen uns im Kreis"),
+            "suspected_fraud": (6, "Können Sie bitte zum Punkt kommen"),
+            "bereavement_payout": (7, "Wir kommen gerade nicht weiter"),
+            "beneficiary_change": (8, "Ich verliere den Überblick"),
+            "beneficiary_unmarried_partner": (8, "Ich frage lieber noch einmal nach"),
+            "beneficiary_children": (6, "Mir ist das dringend"),
+            "benefit_business_partner": (5, "Ich brauche eine klare Auskunft"),
+            "benefit_bereavement_review": (7, "Das ist mir gerade zu viel"),
+        }
+        for scenario, (first_reaction, marker) in reactions.items():
+            for preset in ("easy", "medium", "hard"):
+                for mode in ("training", "testing"):
+                    with self.subTest(scenario=scenario, preset=preset, mode=mode):
+                        view = self.start(scenario_id=scenario, difficulty_preset=preset, training_mode=mode,
+                                          request_id=f"{scenario}-{preset}-{mode}")
+                        last_turn = first_reaction + 4
+                        for turn in range(1, last_turn + 1):
+                            text = "Guten Tag, mein Name ist Anna." if turn == 1 else "Bitte erzählen Sie weiter."
+                            response = self.turn(view, text, request_id=f"turn-{turn}")
+                            self.assertEqual(response.status_code, 200, response.text)
+                            view = response.json()
+                            self.assertEqual(len(view["messages"]), 2 * turn)
+                            self.assertEqual(view["version"], turn)
+                            if turn < last_turn:
+                                self.assertEqual(view["status"], "active")
+                            if turn < first_reaction:
+                                self.assertNotIn(marker, view["messages"][-1]["text"])
+                            if turn in (first_reaction, first_reaction + 2):
+                                self.assertIn(marker, view["messages"][-1]["text"])
+                            if turn == first_reaction + 2:
+                                self.assertIn("noch einmal von vorn", view["messages"][-1]["text"])
+                        self.assertEqual((view["status"], view["end_reason"]), ("completed", "escalation"))
+                        self.assertEqual(view["messages"][-1]["text"], SCENARIOS[scenario].unresolved_farewell)
+
+    def test_all_personas_say_farewell_at_the_round_limit_even_without_a_model_response(self):
+        farewells = set()
+        for scenario in DEMO_SCENARIO_IDS:
+            with self.subTest(scenario=scenario):
+                view = self.start(scenario_id=scenario, request_id=scenario)
+                for turn in range(1, 13):
+                    if turn == 12:
+                        self.harness.customer_failures = 1
+                    text = "Ich verstehe, dass Sie die Situation belastet."
+                    response = self.turn(view, text, request_id=f"turn-{turn}")
+                    self.assertEqual(response.status_code, 200, response.text)
+                    view = response.json()
+                    if turn < 12:
+                        self.assertEqual(view["status"], "active")
+                self.assertEqual((view["version"], view["end_reason"]), (12, "turn_limit"))
+                farewell = view["messages"][-1]["text"]
+                self.assertEqual(farewell, SCENARIOS[scenario].unresolved_farewell)
+                self.assertEqual(self.harness.customer_failures, 1)
+                self.harness.customer_failures = 0
+                farewells.add(farewell)
+        self.assertEqual(len(farewells), len(DEMO_SCENARIO_IDS))
+
+    def test_strong_escalation_still_has_the_personas_distinct_hangup(self):
+        for scenario in DEMO_SCENARIO_IDS:
+            with self.subTest(scenario=scenario):
+                view = self.start(scenario_id=scenario, request_id=scenario, difficulty_preset="hard")
+                response = self.turn(view, "Sie sind unfähig.")
+                self.assertEqual(response.status_code, 200, response.text)
+                view = response.json()
+                self.assertEqual(view["end_reason"], "escalation")
+                self.assertEqual(view["messages"][-1]["text"], SCENARIOS[scenario].hangup_text)
+
+    def test_clarification_resets_impatience_and_allows_late_agreement(self):
+        view = self.start()
+        for turn in range(1, 8):
+            response = self.turn(view, "Bitte erzählen Sie weiter.", request_id=f"turn-{turn}")
+            self.assertEqual(response.status_code, 200, response.text)
+            view = response.json()
+        self.assertIn("Wir kommen gerade nicht weiter", view["messages"][-1]["text"])
+        view = self.turn(view, "Was wurde Ihnen bisher mitgeteilt?", request_id="clarify").json()
+        self.assertIn("Todesbescheinigung meines Mannes", view["messages"][-1]["text"])
+        view = self.turn(view, "Bitte erzählen Sie weiter.", request_id="neutral").json()
+        self.assertNotIn("Wir kommen gerade nicht weiter", view["messages"][-1]["text"])
+        view = self.turn(view, "Ich kläre die Zuordnung intern. Ich rufe Sie morgen zurück.",
+                         request_id="agreement").json()
+        self.assertEqual((view["version"], view["end_reason"]), (10, "agreement"))
 
 
 class RetryTests(ApiTestCase):

@@ -51,6 +51,10 @@
   position: absolute; left: 50%; bottom: 18.4%; height: 73.6%; width: auto; aspect-ratio: 1; max-width: 80%;
   transform: translateX(-50%); object-fit: cover;
 }
+.buehne__initialen {
+  position: absolute; inset: 24% 0 auto; display: grid; place-items: center;
+  font-size: clamp(32px, 8vw, 88px); font-weight: 650; color: var(--blau);
+}
 .badge-spricht {
   position: absolute; right: 23px; top: 23px; display: flex; align-items: center; gap: 10px;
   padding: 8px 14px 8px 12px; border-radius: 999px; background: var(--glas-stark);

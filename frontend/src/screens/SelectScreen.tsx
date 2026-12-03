@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import iconChevron from '../assets/figma/icon-chevron-down.svg'
 import { Button } from '../components/ui'
-import { personaFor } from '../personas'
+import { personaFor, personaInitials } from '../personas'
 import type { Training } from '../state/useTraining'
 import './screens.css'
 
@@ -40,7 +40,9 @@ export function SelectScreen({ t }: { t: Training }) {
                 aria-describedby={persona ? `fallpersona-${s.scenario_id} fallinfo-${s.scenario_id}` : undefined}
                 onClick={() => t.chooseScenario(s.scenario_id)}>
                 <div className="fallkarte__bild" style={{ background: persona?.color ?? '#e1e5ef' }}>
-                  {persona && <img src={persona.image} alt="" />}
+                  {persona?.image ? <img src={persona.image} alt="" /> : persona && (
+                    <span className="fallkarte__initialen" aria-hidden="true">{personaInitials(persona)}</span>
+                  )}
                   {persona && (
                     <div className="fallkarte__bildhinweise">
                       {persona.bereavement && <span className="fallkarte__hinweis">Inhaltshinweis: Trauerfall</span>}

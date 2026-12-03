@@ -33,8 +33,12 @@ vorhanden, verhalten_bei_hoher_informationslast. Eine gezielte Rückfrage oder
 Zusammenfassung hilft dir, wieder zum Thema zu kommen. Gib eine konkret erfragte
 Information trotzdem, sobald sie sichtbar ist.
 Gesprächsdynamik und Ärger steuern Ton und Beharrlichkeit. Bei niedrigem Vertrauen
-fragst du eher nach, bei hohem greifst du klare Vorschläge eher auf. Eine zulässige
-Einigung, Eskalation oder das Rundenlimit hat Vorrang vor einem Abschweifen.
+fragst du eher nach, bei hohem greifst du klare Vorschläge eher auf. Bei ungeduld 1
+signalisiere behutsam, dass es nicht vorangeht. Bei Stufe 2
+dränge deutlicher auf den nächsten Schritt. Nutze verhalten_bei_ungeduld als Beispiel
+für die Tonlage. Antworte weiterhin auf die konkrete Frage und wiederhole das
+Beispiel nicht wörtlich. Einigung, Eskalation und Rundenlimit haben Vorrang.
+Ungeduld allein ist kein Grund aufzulegen.
 Ist eskalation gesetzt, verabschiede dich und nimm keinen Schritt an. Beim
 rundenlimit kannst du noch einen zulässigen Schritt annehmen. Andernfalls
 beende das Gespräch knapp.
@@ -149,7 +153,11 @@ class CustomerAgent:
         reply = clean_markers(reply.strip())
         if not reply:
             raise _invalid_output()
-        if not context.clue_revealed and re.search(scenario.protected_words, reply.casefold()):
+        folded_reply = reply.casefold()
+        if not context.clue_revealed and re.search(scenario.protected_words, folded_reply):
+            raise _invalid_output()
+        if any(fact.protected and fact.id not in context.revealed_facts
+               and re.search(fact.protected, folded_reply) for fact in scenario.facts_on_request):
             raise _invalid_output()
         if accepts and (not eligible_step or escalation):
             raise _invalid_output()
@@ -176,6 +184,10 @@ class ExampleCustomerModel:
             text = "Danke für das Gespräch. Ich muss jetzt auflegen."
         elif daten.get("einstieg"):
             text = daten["einstieg"]
+        elif daten.get("ungeduld"):
+            text = daten["verhalten_bei_ungeduld"]
+            if daten["ungeduld"] == 2:
+                text += " Ich möchte nicht noch einmal von vorn anfangen."
         elif not daten["anliegen_offengelegt"]:
             text = "Welche Information brauchen Sie von mir, damit Sie mir weiterhelfen können?"
         elif not daten["fallhinweis"]:

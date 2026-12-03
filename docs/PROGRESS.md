@@ -1,5 +1,78 @@
 # Arbeitsstand
 
+## 03.12.2026 – Abnahmestand für Lucas auf GitHub
+
+- `person-b/lange-gespraeche` auf Basis von `main` (`a1b597c`) enthält die längeren
+  Gespräche, individuelle Abbrüche sowie zwölf auswählbare Personas einschließlich
+  der zuletzt ergänzten PDF-Fälle. Lucas kann diesen Stand separat auschecken.
+- Für die Abnahme sind ein vollständiger Dialog mit externem Anbieter und die
+  Prüfung der kritischen Feedbackbelege in den neuen Fällen offen.
+
+## 03.12.2026 – PDF-Abgleich für Szenario 1 und 2
+
+- Lokal auf `person-b/lange-gespraeche`, abgeglichen mit `main` (`a1b597c`, PR #23).
+  Quelle: „Personas Szenario 1 und 2 – Trainingsbot“, S. 2–13. Bernd Krause,
+  Daniel Hoffmann, Julia Brandt und Martin Vogt als eigene Varianten ergänzt.
+  Claudia Meier: 120.000 Euro und Todeszeitpunkt auf gezielte Nachfrage ergänzt.
+  Thomas Richters Fallakte und Fachfrage entsprechen der Vorlage.
+- Fallkonfiguration, Einzelfeedback-Rubriken, Web-Auswahl und Terminal-Demos
+  ergänzt. Rechtsfragen bleiben Fallfragen für die zuständige Fachabteilung.
+  Auswirkungen auf Lucas: vier neue Fälle in derselben Engine, kein neues Vertragsfeld.
+- Geplant, ausgeführt und bestanden: 236 Python-Tests und 40 Frontend-Tests,
+  Produktionsbuild sowie Browserprüfung mit lokalem Kundenmodell für alle vier
+  PDF-Varianten. Geprüft sind auch die verdeckten Fakten, Einigung und kritische
+  Zusagen. Live-Abnahme mit externem Anbieter steht aus.
+
+## 03.12.2026 – Vier zusätzliche Bot-Personas
+
+- Lokal auf `person-b/lange-gespraeche` ab `main` (`8752421`). Laura Fischer
+  (unverheirateter Partner), Julia Weber (Kinder und Vertraulichkeit), Andreas Schmitt
+  (geschäftlicher Zeitdruck) und Sandra Keller (Trauer und offene Nachweise) sind in
+  beiden Modi als eigene Varianten auswählbar. Quelle: vier im Chat bereitgestellte
+  fiktive Bot-Steckbriefe vom 03.12.2026.
+- Fallkarten, Belegprüfung, Rubriken und Terminal-Demos ergänzt. Gezielte Nachfragen
+  legen Zusatzfakten offen. Reservierte Angaben können nicht vor ihrer Freigabe über
+  die Modellantwort in den Verlauf gelangen. Jede neue Persona hat eigene Warnungen,
+  Abschiede und Verhaltensregeln. In der Web-App stehen auf den neuen Karten Initialen.
+- Geplant, ausgeführt und bestanden: 233 Python-Tests und 32 Frontend-Tests,
+  Produktionsbuild sowie Browserprüfung der vier neuen Karten und der Freigabe
+  der Versicherungssummen (Desktop und Mobilbreite). Verwendung lokaler Kundensimulation
+  und Testadapter für Anbieter. Externer Modelltest steht aus.
+- Auswirkungen auf Lucas: vier neue Fallkonfigurationen in derselben Engine. Keine
+  Änderung der Vertragsfelder. Die weiteren Falltests nutzen die vorhandene Demo-Regie.
+
+## 03.12.2026 – Persona-spezifische Gesprächsabbrüche
+
+- Lokal auf `person-b/lange-gespraeche`, mit `main` (`8752421`, PR #22) abgeglichen.
+  `scenarios_v03.py` und `orchestrator_v03.py`: Eigener Abschied bei anhaltendem
+  Stillstand nach zwei Warnstufen und bei offenem Anliegen am Rundenlimit. Richter
+  legt ohne Fortschritt zuerst auf, Braun zuletzt. Fälle mit echter Klärung können
+  bis Runde 12 laufen. Die individuellen Abschiede bei starker Eskalation bleiben.
+- Geplant, ausgeführt und bestanden: 230 Python-Tests mit lokalem Kundenmodell
+  und Testadaptern. HTTP-Tests prüfen die Abschiede aller vier Personas bei Stillstand,
+  Eskalation und Rundenlimit sowie die späte Einigung. Im Browser mit lokalem
+  Beispielmodell geprüft: Claudia legt im Training nach Runde 11 auf; in der
+  Simulation ist ihr individueller Abschied in Runde 12 am Limit sichtbar.
+- Auswirkungen auf Lucas: zusätzliche Abbruchregel im Orchestrator. Der externe
+  Modelltest für die Warnstufen steht aus. Keine zusätzlichen API-Felder.
+
+## 03.12.2026 – Längere Gespräche und Ungeduld je Persona
+
+- Lokal auf `person-b/lange-gespraeche` ab `main` (`a4d13f4`). Vor der Änderung
+  blieben alle vier Demo-Personas nach Runde 3 aktiv und endeten in Runde 6 am Limit.
+  Die Demo-Fälle haben jetzt bis zu zwölf Runden, mit derselben Abschlusslogik.
+- `scenarios_v03.py`, `orchestrator_v03.py` und `customer_v03.py` führen Ungeduld
+  bei Stillstand in zwei Stufen. Richter reagiert am frühesten, Braun am
+  spätesten. Die Fachlogik bleibt im Kern; den alten Hinweis auf sechs Runden in
+  der Web-App ersetzt die Beschreibung der Text- und Spracheingabe.
+- Geplant, ausgeführt und bestanden: 228 Python-Tests und 28 Frontend-Tests,
+  Produktionsbuild und Browserprüfung mit lokalem Beispielkunden. HTTP-Tests
+  decken alle vier Personas, drei Presets und beide Modi ab, einschließlich
+  Klärung und Einigung in Runde 10. Die Browserläufe mit Claudia erreichten
+  in Training und Simulation das reguläre Ende in Runde 12.
+- Auswirkungen auf A: neue Regieanweisungen im Kunden-Agenten; Review von Lucas
+  und Dialogtest mit einem externen Modell stehen aus. Schnittstelle v0.3 unverändert.
+
 ## 03.12.2026 abends – Lucas (A): Live-Test mit Blablador-Key
 
 - Branch `person-a/live-test` (von `main` = `8752421`), noch nicht committet.

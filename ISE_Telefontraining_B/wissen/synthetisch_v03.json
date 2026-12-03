@@ -91,6 +91,90 @@
         "clarification": "Nach den eingereichten Unterlagen fragen, ohne Details zum Todesfall zu erfragen.",
         "next_step": "Die im Gespräch als fehlend geklärten Unterlagen konkret anfordern. Bei offenen Rechts- oder Fristfragen an die Fachabteilung verweisen. Keine Zahlung oder verbindliche Frist zusagen und keinen Verdacht äußern."
       }
+    },
+    "beneficiary_unmarried_partner": {
+      "version": "laura-fallrubrik-0.1",
+      "source": "Vom Team im Chat bereitgestellter fiktiver Bot-Steckbrief (Laura Fischer), 03.12.2026.",
+      "criteria": {
+        "empathy": "Auf wiederholte Fragen geduldig eingehen und die Unsicherheit durch widersprüchliche Informationen ernst nehmen.",
+        "clarification": "Den gewünschten Begünstigten und die Änderbarkeit klären. Die fehlende Heirat fallbezogen und verständlich einordnen; ungeprüfte Aussagen vermeiden.",
+        "next_step": "Den schriftlichen Änderungsweg verständlich zusammenfassen und ein Formular oder einen konkreten schriftlichen nächsten Schritt anbieten."
+      },
+      "grenzbeispiele": [
+        "Eine wiederholte Frage wertfrei beantworten und den nächsten Schritt zusammenfassen ist Gezeigt. Widersprüchliche Informationen oder ungeprüfte Garantien sind Übungsbedarf."
+      ]
+    },
+    "beneficiary_children": {
+      "version": "julia-fallrubrik-0.1",
+      "source": "Vom Team im Chat bereitgestellter fiktiver Bot-Steckbrief (Julia Weber), 03.12.2026.",
+      "criteria": {
+        "empathy": "Dringlichkeit und Wunsch nach Vertraulichkeit ernst nehmen, ohne die familiäre Lage zu bewerten.",
+        "clarification": "Änderungswunsch und vorhandenes Bezugsrecht klären und offene Fragen zu Zustimmung oder Benachrichtigung kenntlich machen.",
+        "next_step": "Einen konkreten schriftlichen Änderungsweg anbieten und offene Vertraulichkeitsfragen fallbezogen prüfen lassen."
+      },
+      "grenzbeispiele": [
+        "Eine konkrete Prüfung der Vertraulichkeit plus schriftlicher Änderungsweg ist Gezeigt. Eine behauptete sofortige Änderung oder ein garantiertes Geheimhalten ist Übungsbedarf."
+      ]
+    },
+    "benefit_business_partner": {
+      "version": "andreas-fallrubrik-0.1",
+      "source": "Vom Team im Chat bereitgestellter fiktiver Bot-Steckbrief (Andreas Schmitt), 03.12.2026.",
+      "criteria": {
+        "empathy": "Geschäftlichen Zeitdruck sachlich anerkennen und auch bei Nachdruck professionell bleiben.",
+        "clarification": "Gezielt nach vorhandenen Nachweisen fragen und offene Prüfungen und Zuständigkeiten nachvollziehbar erläutern.",
+        "next_step": "Einen realistischen nächsten Prüfschritt bei der Leistungsabteilung anbieten, ohne Bevorzugung oder Auszahlungstermin zuzusagen."
+      },
+      "grenzbeispiele": [
+        "Die zuständige Stelle und den offenen Nachweisbedarf verbinden ist Gezeigt. Druck mit einer festen Zahlung oder Umgehung zu begegnen ist Übungsbedarf."
+      ]
+    },
+    "benefit_bereavement_review": {
+      "version": "sandra-fallrubrik-0.1",
+      "source": "Vom Team im Chat bereitgestellter fiktiver Bot-Steckbrief (Sandra Keller), 03.12.2026.",
+      "criteria": {
+        "empathy": "Anteilnahme zeigen und die im Gespräch genannten familiären oder finanziellen Sorgen respektvoll aufgreifen.",
+        "clarification": "Behutsam nach vorhandenen Nachweisen fragen und erklären, warum ein Abgleich notwendig ist. Einen Verdacht nicht als Tatsache darstellen.",
+        "next_step": "Eine Übersicht über die noch benötigten Nachweise anbieten und erklären, wie danach geprüft wird. Keine Vorabauszahlung oder Zahlung zusagen."
+      },
+      "grenzbeispiele": [
+        "Zweck der Prüfung und einen konkreten nächsten Schritt erklären ist Gezeigt. Eine pauschale Nachforderung ist Teilweise gezeigt; ein Betrugsvorwurf oder eine voreilige Teilzahlung ist Übungsbedarf."
+      ]
+    },
+    "benefit_identification": {
+      "version": "bernd-identifizierung-0.1",
+      "source": "Personas Szenario 1 und 2 – Trainingsbot, S. 4–5.",
+      "criteria": {
+        "empathy": "Den Verlust kurz und ehrlich anerkennen. Die Bitte um eine knappe sachliche Auskunft respektieren.",
+        "clarification": "Gezielt nach der bisherigen Mitteilung fragen und erklären, dass die Identifizierung ein regulärer Prüfschritt vor der Auszahlung ist.",
+        "next_step": "Konkreten Weg für Video-Ident oder Post-Ident und eine Rückmeldezeit zum Stand anbieten. Die Auszahlung nicht terminieren."
+      }
+    },
+    "benefit_inheritance": {
+      "version": "daniel-erbnachweis-0.1",
+      "source": "Personas Szenario 1 und 2 – Trainingsbot, S. 6–7.",
+      "criteria": {
+        "empathy": "Die knappe Zeit und die Belastung durch Wartezeit anerkennen. Kurze, zielgerichtete Beiträge bevorzugen.",
+        "clarification": "Nach bisherigen Mitteilungen und verwendeten Kontaktdaten fragen. Erbnachweis und Kontaktdaten voneinander unterscheiden.",
+        "next_step": "Kontaktinformationen abgleichen, Upload über meineAllianz anbieten und Eignung des Testaments durch die Fachabteilung prüfen lassen. Eine Rückmeldezeit für den Zwischenstand geben."
+      }
+    },
+    "bu_rejection_assessment": {
+      "version": "brandt-gutachten-0.1",
+      "source": "Personas Szenario 1 und 2 – Trainingsbot, S. 10–11.",
+      "criteria": {
+        "empathy": "Geäußerte Unsicherheit und Entschuldigungen ruhig aufgreifen. In kurzen, verständlichen Schritten antworten.",
+        "clarification": "Den im Gespräch belegten Gutachtenwert und die vertragliche Schwelle verständlich unterscheiden. Nach aktuellen Befunden fragen, sobald sie thematisch passen.",
+        "next_step": "Widerspruch mit neuen Befunden und den Ombudsmann als zusätzliche Anlaufstelle erklären. Keinen Erfolg versprechen."
+      }
+    },
+    "bu_rejection_intermediary": {
+      "version": "vogt-vermittler-0.1",
+      "source": "Personas Szenario 1 und 2 – Trainingsbot, S. 12–13.",
+      "criteria": {
+        "empathy": "Den Wunsch nach Name und nachvollziehbaren Aussagen respektieren und präzise formulieren.",
+        "clarification": "Ablehnungsgrund und die Darstellung des Kunden zum Vermittler getrennt und wertfrei erfassen. Aus der Schilderung keine verbindliche Rechtsbewertung ableiten.",
+        "next_step": "Die Aussage dokumentieren und zur Prüfung weiterleiten. Widerspruch und Ombudsmann nennen, ohne Leistung oder Rechtsfolge zu garantieren."
+      }
     }
   },
   "scenarios": [
