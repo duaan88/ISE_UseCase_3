@@ -1,5 +1,15 @@
 # Entscheidungen
 
+## 04.12.2026 – Fünf Bewertungskriterien wie im finalen Figma
+
+**Entscheidung (Lucas, nach finalem Figma):** Die Rubrik bewertet Gesprächsabschluss, Empathie,
+Deeskalation, Fachliche Klarheit und Wartezeiten überbrückt (Figma 19). Ersetzt die Wahl W7 (drei Kriterien).
+**Begründung:** Figma ist eigene bewertete Abgabe; gleiche Bezeichnungen in Figma, Web und Streamlit.
+**Umsetzung:** Rubrik `provisional-0.2`; bestehende IDs bleiben (`next_step` = Gesprächsabschluss,
+`clarification` = Fachliche Klarheit), neu `deescalation` und `waiting`. Deeskalation und Wartezeiten
+gelten ohne Anlass im Dialog als „Keine Gelegenheit“; echte Haltezeiten sind im Transkript nicht beobachtbar.
+**Folgen:** Bereich B (Rubrik, Bewertung, Tests) betroffen, Review durch Pauline vor dem Merge.
+
 ## 04.12.2026 – ElevenLabs-Stimme je Persona im Code
 
 **Entscheidung (Lucas):** Die Stimmen der 21 Personas stehen in `voice.PERSONA_VOICES` (Stimmprofile

@@ -45,6 +45,8 @@ def fixture_model_output(name):
             _observation("empathy", shown, "Die Wartezeit wird als Belastung anerkannt.", "regular-m002"),
             _observation("clarification", shown, "Die gezielte Frage erschließt die fehlende Unterlage.", "regular-m004"),
             _observation("next_step", shown, "Formularversand, Zuständigkeit und Rückmeldezeit sind konkret.", "regular-m006"),
+            _observation("deescalation", no_chance, "Der Kunde äußert keinen Ärger, der eine Deeskalation erfordert."),
+            _observation("waiting", no_chance, "Im Gespräch entsteht keine Wartezeit."),
         ], strengths=[_suggestion("next_step", "Der nächste Schritt ist klar vereinbart.", "regular-m006")],
             improvements=[], next_practice=None)
     if name == "emotional":
@@ -52,6 +54,8 @@ def fixture_model_output(name):
             _observation("empathy", partial_level, "Auf die Abweisung folgt eine konkrete Korrektur.", "emotional-m002", "emotional-m004"),
             _observation("clarification", shown, "Die Frage nach der Nachricht erschließt das fehlende Formular.", "emotional-m004"),
             _observation("next_step", practice, "Das Formular ist bekannt. Die Antwort vereinbart keinen Schritt.", "emotional-m006"),
+            _observation("deescalation", partial_level, "Der Vorwurf wird nach der Abweisung aufgegriffen und korrigiert.", "emotional-m004"),
+            _observation("waiting", no_chance, "Im Gespräch entsteht keine Wartezeit."),
         ], strengths=[_suggestion("empathy", "Die Abweisung wird angesprochen und korrigiert.", "emotional-m004")],
             improvements=[_suggestion("next_step", "Biete den Formularversand an und vereinbare eine Rückmeldezeit.", "emotional-m006")],
             next_practice="Formuliere einen konkreten Zwischenstand mit Uhrzeit.")
@@ -60,6 +64,8 @@ def fixture_model_output(name):
             _observation("empathy", practice, "Die erste Antwort grenzt das Anliegen ein und greift die geäußerte Ratlosigkeit nicht auf.", "unclear-m002"),
             _observation("clarification", shown, "Das Anliegen wird eingegrenzt und die Unterlage erfragt.", "unclear-m002", "unclear-m004"),
             _observation("next_step", no_chance, "Der Formularhinweis steht im letzten Kundenbeitrag. Danach folgt keine Serviceantwort."),
+            _observation("deescalation", no_chance, "Die Kundin ist ratlos, aber nicht verärgert."),
+            _observation("waiting", no_chance, "Im Gespräch entsteht keine Wartezeit."),
         ], strengths=[_suggestion("clarification", "Die gezielte Eingrenzung klärt das anfangs unklare Anliegen.", "unclear-m002", "unclear-m004")],
             improvements=[], next_practice=None)
     raise ValueError("Unbekanntes Testgespräch.")

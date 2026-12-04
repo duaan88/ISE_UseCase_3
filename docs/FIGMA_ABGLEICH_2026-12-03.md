@@ -58,4 +58,7 @@ Letzter Abgleich mit dem finalen Figma (Seite „v6 – Hackathon“, alle Frame
 | N23 | „Szenario-Daten“: meineAllianz-Angebot je Szenario (Postfach, Meine Verträge, Vorsorge- & Nachlassplaner) | überall „Postfach anbieten“ | ✅ `MEINE_ALLIANZ_ANGEBOT` über `/options` (`meine_allianz_offer`), Knopf „<Bereich> anbieten“, Nutzen als Tooltip |
 | N24 | Start 05: Szenario-Auswahl auf der Startseite, „Training/Simulation starten“ direkt ins Briefing mit einem Modus (07e/08f, 07b/08g) | Start → Szenarienübersicht | offen, eigene Entscheidung |
 | N25 | **Offen fürs Figma-Team:** 08f/08g „Den Modus kannst du jederzeit im Gespräch wechseln“ und 04b „lässt sich im Gespräch jederzeit umschalten“ widersprechen Figma 11 („gilt fürs ganze Gespräch“) und 13 (kein Umschalter) | App: Modus gilt für das ganze Gespräch | Figma angleichen; außerdem N17 (11b „Konto löschen“) weiter offen |
-
+| N26 | 19: fünf Kriterien (Gesprächsabschluss, Empathie, Deeskalation, Fachliche Klarheit, Wartezeiten überbrückt) | drei Kriterien (W7) | ✅ Rubrik `provisional-0.2`, siehe DECISIONS 04.12. |
+| N27 | 19 „Passendes Lernvideo“ | fehlt | ✅ Platzhalter ohne Funktion, Titel je Kriterium aus Figma 09 |
+| N28 | 08f/08g vom Start: nur der gewählte Modus | Modus im Briefing frei wählbar | ✅ Modus vom Start fest, über „Szenarien“ frei |
+| N29 | Auszahlung nach Todesfall mit Claudia Meier (13, 19) | zufällige Persona | ✅ Karte startet immer mit dem Hauptfall (`starts_with_main`) |

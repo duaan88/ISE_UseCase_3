@@ -212,3 +212,11 @@
   background: none; color: var(--blau); font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .belege__ansehen:hover { background: var(--blau-06); }
+
+/* Figma 19 „Passendes Lernvideo“: Platzhalterfläche ohne Funktion. */
+.lernvideo {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  aspect-ratio: 16 / 9; border-radius: 14px; background: linear-gradient(160deg, #dce8f8, #eef3fb);
+  font-size: 13px; color: var(--text-2); text-align: center;
+}
+.lernvideo__play { width: 48px; height: 48px; border-radius: 24px; background: #fff; display: grid; place-items: center; opacity: 0.8; }

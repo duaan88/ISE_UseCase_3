@@ -132,6 +132,8 @@ export interface ScenarioOption {
   focus?: string | null
   /** Geschätzte Dauer in Minuten (Figma 06/08). */
   minutes?: number | null
+  /** Karte startet immer mit ihrem Hauptfall statt einer zufälligen Persona. */
+  starts_with_main?: boolean
   /** Kurzform des Fokus für den Chip „Fokus: …“ im Briefing (Figma 08). */
   focus_short?: string | null
   /** Fiktive Personenakte (Figma 13/13d); reine Anzeige. */

@@ -136,7 +136,19 @@ export function BriefingScreen({ api, t }: { api: ApiClient; t: Training }) {
         </div>
 
         <div className="einrichten" role="group" aria-label="Gespräch einrichten">
-          <h2 className="einrichten__titel">Wie möchtest du diesen Fall üben?</h2>
+          {/* Vom Start (Figma 08f/08g): nur der gewählte Modus; über „Szenarien“ (08/08b): beide zur Wahl. */}
+          <h2 className="einrichten__titel">
+            {t.selection.modeLocked ? 'So übst du diesen Fall' : 'Wie möchtest du diesen Fall üben?'}
+          </h2>
+          {t.selection.modeLocked ? (
+            <div className="modus modus--aktiv modus--fest">
+              <span className="modus__icon"><img src={MODUS_ICON[t.selection.mode][0]} alt="" width={20} height={20} /></span>
+              <span className="modus__text">
+                <strong>{options.training_modes[t.selection.mode]}</strong>
+                <small>{MODUS_TEXT[t.selection.mode]}</small>
+              </span>
+            </div>
+          ) : (
           <div role="radiogroup" aria-label="Modus" className="modi">
             {(Object.keys(options.training_modes) as TrainingMode[]).map((mode) => {
               const active = t.selection.mode === mode
@@ -152,6 +164,7 @@ export function BriefingScreen({ api, t }: { api: ApiClient; t: Training }) {
               )
             })}
           </div>
+          )}
           <Button wide icon={iconPlay} disabled={starting || preparing} onClick={() => void t.start()}>
             {starting ? 'Gespräch wird gestartet …' : 'Gespräch starten'}
           </Button>

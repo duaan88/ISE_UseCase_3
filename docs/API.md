@@ -104,7 +104,8 @@ Seit 04.12. (finales Figma) kommen additiv `focus_short` (Kurzform des Fokus fü
 im Briefing, Figma 08) und `meine_allianz_offer` (`{"label", "benefit"}`: passendes meineAllianz-Angebot
 der Szenario-Karte für Leitfaden-Schritt 5, z. B. „Meine Verträge“; Figma „Szenario-Daten“) hinzu.
 Beide sind reine Anzeigedaten, gelten für alle Varianten einer Karte und können bei älteren
-Backends fehlen.
+Backends fehlen. `starts_with_main` (Boolean) sagt, ob die Karte beim Start immer mit ihrem Hauptfall
+beginnt (z. B. „Auszahlung nach Todesfall“ mit Claudia Meier) statt mit einer zufälligen Persona.
 `practice_cases` ordnet Kriterien-IDs jeweils einen fachlich passenden, auswählbaren
 Fall und eine öffentliche Begründung zu. Die Web-App nutzt diese Zuordnung mit der
 Rangfolge `practice` aus dem Gesamtfeedback oder mit einem selbst gewählten Fokus.
@@ -126,7 +127,7 @@ Rangfolge `practice` aus dem Gesamtfeedback oder mit einem selbst gewählten Fok
   "difficulty_presets": {"easy": "Einsteiger", "medium": "Fortgeschritten", "hard": "Experte"},
   "training_modes": {"training": "Training", "testing": "Simulation"},  // scenarios_v03.TRAINING_MODE_LABELS
   "dimensions": {"emotional_intensity": "Emotionale Intensität", "...": "..."},
-  "criteria": {"empathy": "Empathie", "clarification": "Anliegen klären", "next_step": "Nächster Schritt"},
+  "criteria": {"next_step": "Gesprächsabschluss", "empathy": "Empathie", "deescalation": "Deeskalation", "clarification": "Fachliche Klarheit", "waiting": "Wartezeiten überbrückt"},
   "practice_cases": {
     "empathy": {"scenario_id": "bereavement_payout", "reason": "Übe, auf Trauer und den Druck durch die Wartezeit einzugehen."}
   },

@@ -777,7 +777,7 @@ class _VariantPersona:
 
 @dataclass(frozen=True)
 class _VariantFamily:
-    """Zwei Personas und drei Übungsschwerpunkte, aus denen die Varianten eines Falls entstehen."""
+    """Zwei Personas und fünf Übungsschwerpunkte (ein Schwerpunkt je Rubrikkriterium), aus denen die Varianten eines Falls entstehen."""
 
     personas: tuple[_VariantPersona, _VariantPersona]
     # Pro Fokus: öffentliches Bedürfnis, Einstiegssatz, Frage nach Offenlegung.
@@ -787,7 +787,7 @@ class _VariantFamily:
 
 
 # Neue Profile und Gesprächsanliegen sind synthetisch. Regeln und Rubrik
-# stammen aus der jeweiligen Vorlage. Jede Persona übt alle drei Kriterien.
+# stammen aus der jeweiligen Vorlage. Jede Persona übt alle fünf Kriterien.
 _VARIANT_FAMILIES = {
     "bereavement_payout": _VariantFamily(
         personas=(
@@ -817,6 +817,16 @@ _VARIANT_FAMILIES = {
                 "Die anrufende Person möchte nicht erneut selbst nach dem Stand fragen müssen.",
                 "Ich möchte wissen, wie ich jetzt verlässlich eine Rückmeldung bekomme.",
                 "Wer meldet sich bei mir, und wann erfahre ich den aktuellen Stand?",
+            ),
+            "deescalation": (
+                "Die anrufende Person ist verärgert, weil sie schon mehrmals ohne Ergebnis angerufen hat.",
+                "Ich rufe jetzt schon zum dritten Mal an, und nichts passiert.",
+                "Warum hat mir das bei den letzten Anrufen niemand gesagt?",
+            ),
+            "waiting": (
+                "Die anrufende Person fürchtet, wieder ohne Antwort in der Leitung zu warten.",
+                "Ich hänge nicht noch einmal ewig in der Warteschleife.",
+                "Wie lange dauert es, bis Sie das nachgesehen haben?",
             ),
         },
         known_facts=("Die Unterlagen sind eingereicht.", "Der Auszahlungstermin ist offen."),
@@ -851,6 +861,16 @@ _VARIANT_FAMILIES = {
                 "Mir hilft es, wenn ich genau weiß, was ich selbst tun muss.",
                 "Was trage ich ein, und wohin schicke ich das anschließend?",
             ),
+            "deescalation": (
+                "Die anrufende Person ärgert sich über widersprüchliche Formulare.",
+                "Ich habe schon zwei Formulare bekommen, und keins passt.",
+                "Warum ist das bei Ihnen so kompliziert?",
+            ),
+            "waiting": (
+                "Die anrufende Person möchte wissen, ob sie warten oder später zurückrufen soll.",
+                "Ich habe nicht viel Zeit am Telefon.",
+                "Müssen Sie das erst prüfen, und wie lange dauert das?",
+            ),
         },
         known_facts=("Die anrufende Person hat den Lebensversicherungsvertrag zur Hand.",),
         clue="In meinem Vertrag steht, dass das bisherige Bezugsrecht widerruflich ist.",
@@ -884,6 +904,16 @@ _VARIANT_FAMILIES = {
                 "Ich möchte wissen, wie ich die Entscheidung überprüfen lassen kann.",
                 "Was wäre mein erster Schritt, wenn ich die Entscheidung überprüfen lassen möchte?",
             ),
+            "deescalation": (
+                "Die anrufende Person empfindet die Ablehnung als ungerecht und ist aufgebracht.",
+                "Ich zahle seit Jahren Beiträge, und jetzt soll das nicht gelten.",
+                "Wie kann das sein, dass Sie einfach ablehnen?",
+            ),
+            "waiting": (
+                "Die anrufende Person wartet ungeduldig auf eine Prüfung während des Gesprächs.",
+                "Bitte schauen Sie direkt nach, ich bleibe dran.",
+                "Wie lange brauchen Sie, um das in meiner Akte nachzusehen?",
+            ),
         },
         known_facts=("Das Ablehnungsschreiben liegt vor.",),
         clue=SCENARIOS["bu_rejection"].card.hinweis,
@@ -916,6 +946,16 @@ _VARIANT_FAMILIES = {
                 "Die anrufende Person möchte Klarheit über Unterlagen, Ablauf und Zeitpunkt.",
                 "Ich brauche einen Überblick, was als Nächstes passiert.",
                 "Was muss ich einreichen, und was können Sie mir danach zum Ablauf sagen?",
+            ),
+            "deescalation": (
+                "Die anrufende Person fühlt sich durch die Prüfung verdächtigt und wird laut.",
+                "Ich habe das Gefühl, Sie unterstellen mir etwas.",
+                "Warum wird bei mir so genau geprüft?",
+            ),
+            "waiting": (
+                "Die anrufende Person möchte nicht ohne Rückmeldung in der Leitung hängen.",
+                "Ich warte schon lange genug auf Antworten.",
+                "Können Sie mir sagen, wie lange die Rückfrage bei der Fachabteilung dauert?",
             ),
         },
         known_facts=("Die Sterbeurkunde wurde eingereicht.", "Der Auszahlungstermin ist offen."),

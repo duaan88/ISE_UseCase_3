@@ -29,7 +29,7 @@ from contract_v03 import CONTRACT_VERSION, SessionError, SessionView, TrainingMo
 from core_factory import build_core
 from evaluation_v03 import CRITERION_LABELS, CRITICAL_RULES, PRACTICE_CASES, summarize_feedback
 import voice
-from fallakten_v03 import FOKUS_KURZ, TRAININGSFOKUS, akte_fuer_oberflaeche, gruppe, meine_allianz_angebot
+from fallakten_v03 import FOKUS_KURZ, START_MIT_HAUPTFALL, TRAININGSFOKUS, akte_fuer_oberflaeche, gruppe, meine_allianz_angebot
 from model_access_v03 import VISIT_HEADER, RequestModel, VisitModelAccess, request_access
 from scenarios_v03 import (
     DIFFICULTY_LABELS, DIMENSION_LABELS, SCENARIOS, TRAINING_MODE_LABELS, choose_scenario_variant,
@@ -233,6 +233,7 @@ def options() -> dict:
                       "turn_limit": SCENARIOS[scenario_id].turn_limit,
                       "group": group, "focus": focus, "minutes": minutes,
                       "focus_short": FOKUS_KURZ.get(group),
+                      "starts_with_main": group in START_MIT_HAUPTFALL,
                       "case_file": akte_fuer_oberflaeche(scenario_id),
                       "meine_allianz_offer": meine_allianz_angebot(scenario_id),
                       "supports_variants": supports_scenario_variants(scenario_id)})
@@ -244,6 +245,7 @@ def options() -> dict:
         # Trainingsfokus und Dauer der Karte sowie die fiktive Personenakte (fallakten_v03).
         # focus_short/meine_allianz_offer (Figma 08 Fokus-Chip, „Szenario-Daten“): Kurzfokus und
         # passendes meineAllianz-Angebot der Karte; reine Anzeigedaten ohne Einfluss auf die Bewertung.
+        # starts_with_main: Die Karte startet immer mit dem Hauptfall statt einer zufälligen Persona.
         "scenarios": cards,
         "difficulty_presets": dict(DIFFICULTY_LABELS),
         "training_modes": dict(TRAINING_MODE_LABELS),
