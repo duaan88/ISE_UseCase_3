@@ -2,7 +2,7 @@
 // Prüft: Fallwahl → Briefing → Start → Runde → Beenden mit Feedback → Auswertung,
 // sowie Abbruch ohne Feedback und den Fehlerdialog mit „Erneut versuchen“ (gleiche request_id).
 
-import medaille from './assets/figma/medaille.svg'
+import medailleGold from './assets/figma/medaille-gold.svg'
 import iconInfo from './assets/figma/icon-info.svg'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -175,9 +175,12 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Auflegen & zum Feedback' }))
 
     const heading = await screen.findByRole('heading', { name: 'Gut gemacht!' })
-    // Figma 19: Medaille in der Ergebniskarte, wenn es keinen kritischen Befund gibt.
+    // Figma 19: Medaille in der Ergebniskarte, wenn es keinen kritischen Befund gibt; alle Kriterien
+    // „Gezeigt“ ergeben Gold (Entscheidung 04.12.), sichtbar auch als Name neben „Dein Feedback“.
     expect(heading.closest('.zusammenfassung')?.querySelector('.zusammenfassung__medaille')?.getAttribute('src'))
-      .toBe(medaille)
+      .toBe(medailleGold)
+    expect(screen.getByRole('img', { name: 'Gold-Medaille' })).toBeTruthy()
+    expect(screen.getByText('Gold-Medaille', { selector: '.medaille-name' })).toBeTruthy()
     expect(screen.getAllByText('Mein Beileid').length).toBeGreaterThan(0)
     expect(screen.getByText('Runde 1')).toBeTruthy()
     const ops = calls.map((c) => c.url.split('/').pop())

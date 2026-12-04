@@ -39,3 +39,4 @@ Grundlage Figma: Seite „v6 – Hackathon“ (`278:2054`), überarbeitete Frame
 | N12 | „Im Gespräch ansehen“ je Zitat | fehlt | ✅ umgesetzt |
 | N13 | Texteingabe fehlt im Figma | Textfeld + Senden | **bleibt** (MUST, Text-Fallback) |
 | N14 | Lernvideos, Lernpfad, Login/Einführung, Name „Max“, „Ab hier neu üben“, Leitfaden-Checks im Feedback | fehlt | weiter nicht umsetzen (Gruppe C, keine Daten im Kern) |
+| N19 | Medaille in der Auswertung (19, eine silberne Medaille für alle) | dieselbe Medaille für jede Auswertung | ✅ 04.12. (Branch `fix/medaillen`): Gold (alle Kriterien „Gezeigt“), Silber (≥ 50 % der Punkte), Bronze (darunter); keine bei kritischem Befund oder ohne bewertbares Kriterium. Silber = Figma-Medaille, Gold/Bronze nur umgefärbt. **Offen fürs Figma-Team:** Gold- und Bronze-Variante sowie Chip „Gold-/Silber-/Bronze-Medaille“ neben „Dein Feedback“ in 19 ergänzen |

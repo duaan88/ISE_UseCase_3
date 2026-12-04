@@ -13,6 +13,8 @@ import iconChevronRight14 from '../assets/figma/icon-chevron-right-14.svg'
 import iconRefresh from '../assets/figma/icon-refresh-blau.svg'
 import iconShuffle from '../assets/figma/icon-shuffle.svg'
 import iconXChip from '../assets/figma/icon-x-chip.svg'
+import medailleBronze from '../assets/figma/medaille-bronze.svg'
+import medailleGold from '../assets/figma/medaille-gold.svg'
 import medaille from '../assets/figma/medaille.svg'
 import iconCheckGreen from '../assets/figma/icon-check-green.svg'
 import iconCheckWeiss from '../assets/figma/icon-check-weiss-13.svg'
@@ -35,8 +37,18 @@ import { groupOf } from '../scenarios'
 import { moodTone } from './mood'
 import type { Training } from '../state/useTraining'
 import { END_REASON_TEXT, formatDuration } from '../format'
-import { summaryTitle } from './summaryTitle'
+import { medalTier, summaryTitle, type MedalTier } from './summaryTitle'
 import './feedback.css'
+
+/**
+ * Medaillen je Stufe (Entscheidung 04.12.). Silber ist die Figma-Medaille (19, 531:620) unverändert;
+ * Gold und Bronze sind daraus nur umgefärbt (Verläufe der Münze und Sternrand), Band und Form gleich.
+ */
+const MEDALS: Record<MedalTier, { src: string; label: string }> = {
+  gold: { src: medailleGold, label: 'Gold-Medaille' },
+  silber: { src: medaille, label: 'Silber-Medaille' },
+  bronze: { src: medailleBronze, label: 'Bronze-Medaille' },
+}
 
 /** Darstellung der vier Programmstufen im Figma-Balkenlayout (W7). */
 const LEVEL_STYLE: Record<Level, { bars: number; tone: 'gruen' | 'blau' | 'gelb' | 'grau' }> = {
@@ -101,6 +113,9 @@ export function FeedbackScreen({ t, view, feedback }: { t: Training; view: Sessi
   const [openCriterion, setOpenCriterion] = useState<string | null>(feedback.criteria[0]?.criterion_id ?? null)
   const meta = [duration && `${duration} Min`, persona?.name, presetLabel, endedAt && `heute, ${endedAt}`].filter(Boolean).join(' · ')
   const result = view.end_reason ? END_REASON_TEXT[view.end_reason].title : null
+  // Medaille aus den Stufen des Bewertungs-Agenten; null bei kritischem Befund oder ohne Bewertung.
+  const tier = medalTier(feedback.criteria, criticalCount)
+  const medal = tier ? MEDALS[tier] : null
 
   return (
     <main className="auswertung">
@@ -116,14 +131,16 @@ export function FeedbackScreen({ t, view, feedback }: { t: Training; view: Sessi
       </header>
 
       <section className="zusammenfassung">
-        {/* Figma 19: Medaille; bei kritischen Befunden stattdessen der Hinweis (Leitplanke: separat zeigen). */}
+        {/* Figma 19: Medaille in Gold/Silber/Bronze je Leistung; bei kritischen Befunden stattdessen der
+            Hinweis (Leitplanke: separat zeigen). Ohne bewertbares Kriterium bleibt die Stelle leer. */}
         {criticalCount
           ? <div className="zusammenfassung__symbol zusammenfassung__symbol--hinweis"><img src={iconInfo} alt="" width={34} height={34} /></div>
-          : <img className="zusammenfassung__medaille" src={medaille} alt="" width={112} height={138.5} />}
+          : medal && <img className="zusammenfassung__medaille" src={medal.src} alt={medal.label} width={112} height={138.5} />}
         <div className="zusammenfassung__text">
           <h2>{summaryTitle(feedback.criteria, criticalCount)}</h2>
           <div className="zusammenfassung__zeile">
             <strong>Dein Feedback</strong>
+            {tier && medal && <span className={`medaille-name medaille-name--${tier}`}>{medal.label}</span>}
             {result && <span className={`ergebnis ergebnis--${view.end_reason}`}>{result}</span>}
             {meta && <span className="zusammenfassung__meta">{meta}</span>}
           </div>

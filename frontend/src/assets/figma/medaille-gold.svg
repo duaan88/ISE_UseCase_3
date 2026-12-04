@@ -1,0 +1,38 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="112" height="138.5" viewBox="0 0 112 138.5" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Medaille">
+<path id="Band links" d="M32 0.5H53L66 46.5H45L32 0.5Z" fill="#1E4FA0" stroke="black"/>
+<path id="Band rechts" d="M59 0.5H80L67 46.5H46L59 0.5Z" fill="#003781" stroke="black"/>
+<g id="M&#195;&#188;nze" filter="url(#filter0_d_0_32)">
+<circle cx="56" cy="74.5" r="40" fill="url(#paint0_linear_0_32)"/>
+<circle cx="56" cy="74.5" r="38.5" stroke-width="3" stroke="white" stroke-opacity="0.9"/>
+</g>
+<circle id="Ring" cx="56" cy="74.5" r="29" fill="url(#paint1_linear_0_32)"/>
+<g id="Stern">
+<use xlink:href="#stroke0_0_32" fill="white"/>
+<mask id="stroke1_0_32" fill="white">
+<use xlink:href="#stroke0_0_32"/>
+</mask>
+<path d="M56 58.5L59.9676 68.0391L70.2658 68.8647L62.4196 75.5859L64.8168 85.6353L56 80.25L47.1832 85.6353L49.5804 75.5859L41.7342 68.8647L52.0324 68.0391L56 58.5Z" stroke-width="2" stroke="#B8860B" stroke-opacity="0.6" mask="url(#stroke1_0_32)"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_0_32" x="0" y="26.5" width="112" height="112" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="8"/>
+<feGaussianBlur stdDeviation="8"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.09 0 0 0 0 0.13 0 0 0 0 0.23 0 0 0 0.18 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_32"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_32" result="shape"/>
+</filter>
+<linearGradient id="paint0_linear_0_32" x1="27.4286" y1="45.9286" x2="84.5714" y2="103.071" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFF6D6"/>
+<stop offset="1" stop-color="#E0B341"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_32" x1="35.2857" y1="53.7857" x2="76.7143" y2="95.2143" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E8C25A"/>
+<stop offset="1" stop-color="#FFF0BF"/>
+</linearGradient>
+<path id="stroke0_0_32" d="M56 58.5L59.9676 68.0391L70.2658 68.8647L62.4196 75.5859L64.8168 85.6353L56 80.25L47.1832 85.6353L49.5804 75.5859L41.7342 68.8647L52.0324 68.0391L56 58.5Z"/>
+</defs>
+</svg>
