@@ -22,8 +22,16 @@
   background: rgba(255, 255, 255, 0.78); box-shadow: 0 2px 4px rgba(23, 33, 59, 0.08);
   color: var(--blau); font-weight: 600;
 }
+/* Profil-Knopf unten (Figma: Nutzerkürzel, Kreis 40 px in Allianz-Blau mit weißem Inhalt) */
+.nav__profil {
+  margin-top: auto; width: 40px; height: 40px; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: var(--blau); cursor: pointer;
+}
+.nav__profil img { filter: brightness(0) invert(1); }  /* blaues Symbol → weiß */
+.nav__profil--aktiv { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--blau); }
 
 @media (max-width: 700px) {
+  .nav__profil { margin-top: 0; }
   .nav {
     position: static; width: auto; margin: 12px 12px 0; padding: 8px 12px;
     flex-direction: row; gap: 8px; border-radius: 20px;

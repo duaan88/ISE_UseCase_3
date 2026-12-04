@@ -3,9 +3,9 @@
 
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import hintergrund from '../assets/figma/hintergrund-verlauf.svg'
-import iconTarget from '../assets/figma/icon-target.svg'
 import iconGrid from '../assets/figma/icon-grid.svg'
 import iconHome from '../assets/figma/icon-home.svg'
+import iconUser from '../assets/figma/icon-user.svg'
 import logo from '../assets/figma/logo-allianz.svg'
 import './ui.css'
 
@@ -15,8 +15,9 @@ export function Background() {
 }
 
 /**
- * Schmale Figma-Navigation für die verfügbaren Ansichten: „Start“ (Figma 05, reduziert),
- * „Szenarien“ und „Lernprofil“. „Lernen“ und das Nutzerkürzel gibt es nicht (Gruppe C).
+ * Schmale Figma-Navigation: „Start“ (Figma 05, reduziert) und „Szenarien“ oben, unten der runde
+ * Profil-Knopf „Mein Profil“ (in Figma das Nutzerkürzel, Ziel 11 „Profil & Einstellungen“).
+ * Im anonymen Modus gibt es kein Kürzel, daher ein Personen-Symbol. „Lernen“ fehlt (Gruppe C).
  */
 export function NavRail({ page, onStart, onScenarios, onProfile }: {
   page: 'start' | 'scenarios' | 'profile'
@@ -25,7 +26,6 @@ export function NavRail({ page, onStart, onScenarios, onProfile }: {
   const links = [
     { id: 'start', label: 'Start', icon: iconHome, action: onStart },
     { id: 'scenarios', label: 'Szenarien', icon: iconGrid, action: onScenarios },
-    { id: 'profile', label: 'Lernprofil', icon: iconTarget, action: onProfile },
   ]
   return (
     <nav className="nav" aria-label="Hauptnavigation">
@@ -37,6 +37,12 @@ export function NavRail({ page, onStart, onScenarios, onProfile }: {
           <span>{label}</span>
         </button>
       ))}
+      {/* Name „Mein Profil“ wie in der Einführung (Figma 03): „… unter ‚Mein Profil' anlegen“. */}
+      <button type="button" className={`nav__profil${page === 'profile' ? ' nav__profil--aktiv' : ''}`}
+        onClick={onProfile} aria-label="Mein Profil" title="Mein Profil"
+        aria-current={page === 'profile' ? 'page' : undefined}>
+        <img src={iconUser} alt="" width={18} height={18} />
+      </button>
     </nav>
   )
 }
