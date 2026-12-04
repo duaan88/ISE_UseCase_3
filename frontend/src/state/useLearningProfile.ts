@@ -1,4 +1,4 @@
-// Freiwilliges Lernprofil (SHOULD): speichert nach Einwilligung nur Übungsmodus und Kriterienstufen
+// Freiwilliges Lernprofil (SHOULD; in der Oberfläche wie in Figma „Trainingsprofil“): speichert nach Einwilligung nur Übungsmodus und Kriterienstufen
 // im localStorage dieses Browsers, nie Gesprächstexte. Löschen entfernt den Eintrag vollständig.
 import { useCallback, useEffect, useState } from 'react'
 import type { Level, RatedExercise } from '../api/types'
@@ -37,7 +37,7 @@ export function useLearningProfile() {
         setError(null)
       } catch {
         setExercises(null)
-        setError('Das Lernprofil konnte nicht gelesen werden.')
+        setError('Das Trainingsprofil konnte nicht gelesen werden.')
       }
     }
     const sync = (event: StorageEvent) => {
@@ -56,7 +56,7 @@ export function useLearningProfile() {
       setExercises(current)
       setError(null)
     } catch {
-      setError('Das Lernprofil konnte in diesem Browser nicht aktiviert werden.')
+      setError('Das Trainingsprofil konnte in diesem Browser nicht angelegt werden.')
     }
   }
 
@@ -66,7 +66,7 @@ export function useLearningProfile() {
       setExercises(null)
       setError(null)
     } catch {
-      setError('Das Lernprofil konnte nicht gelöscht werden.')
+      setError('Das Trainingsprofil konnte nicht gelöscht werden.')
     }
   }
 
@@ -80,7 +80,7 @@ export function useLearningProfile() {
       setExercises(next)
       setError(null)
     } catch {
-      setError('Die Bewertung konnte nicht im Lernprofil gespeichert werden.')
+      setError('Die Bewertung konnte nicht im Trainingsprofil gespeichert werden.')
     }
   }, [])
 

@@ -225,3 +225,77 @@
 /* Die zusätzliche Aktion bleibt auf der Höhe des Figma-Schwierigkeitsfilters. */
 .filterleiste--aktionen { align-items: center; }
 .filterleiste--aktionen > .btn { padding: 9px 14px; border-radius: 999px; font-size: 13px; }
+
+/* Einführung (Figma 02/03, „Einführungsfenster“ 385:3042): Fenster 946 × 502, Radius 32, weiß.
+   Raster über der Dialog-Basis: links die Illustration über alle Zeilen, rechts Titel und Inhalt
+   senkrecht mittig, darunter der Fuß (44 px). */
+.dialog.einfuehrung {
+  width: min(946px, calc(var(--vw) - 32px)); padding: 16px 44px 16px 16px; border: 0;
+  background: #fff; text-align: left; box-shadow: 0 24px 30px rgba(23, 33, 59, 0.22);
+}
+.dialog.einfuehrung[open] {
+  display: grid; grid-template-columns: 330px minmax(0, 520px);
+  grid-template-rows: 1fr auto auto 1fr 44px; column-gap: 36px; row-gap: 0; align-items: start;
+  min-height: 502px;
+}
+.einfuehrung__bild {
+  grid-column: 1; grid-row: 1 / -1; position: relative; width: 330px; height: 470px;
+  overflow: hidden; border-radius: 20px; background: #dce8f8;
+}
+.einfuehrung__kreis { position: absolute; left: 15px; top: 60px; }
+/* Person 340 × 340 ab (−5, 130); Bild darin wie in Figma um 6,52 % nach unten versetzt. */
+.einfuehrung__person { position: absolute; left: -5px; top: 130px; width: 340px; height: 340px; overflow: hidden; }
+.einfuehrung__person img { position: absolute; left: 0.09%; top: 6.52%; width: 100%; height: 100%; max-width: none; }
+.einfuehrung .dialog__titel { grid-column: 2; grid-row: 2; font-size: 26px; font-weight: 700; color: var(--text); }
+.einfuehrung .dialog__text {
+  grid-column: 2; grid-row: 3; margin-top: 18px; display: flex; flex-direction: column; gap: 18px;
+  font-size: 15px; line-height: normal; color: var(--text);
+}
+.einfuehrung .dialog__aktionen { grid-column: 2; grid-row: 5; margin-top: 0; }
+.einfuehrung .dialog__aktionen .btn { width: auto; }  /* Basis-Dialog streckt Knöpfe, Figma nicht */
+.einfuehrung__punkte { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.einfuehrung__punkte li { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.einfuehrung__haken {
+  width: 22px; height: 22px; flex-shrink: 0; display: grid; place-items: center;
+  border-radius: 999px; background: var(--blau-08);
+}
+.einfuehrung__hinweis { margin: 0; font-size: 13px; color: var(--text-2); }
+.einfuehrung__frage { margin: 0; font-size: 16px; font-weight: 600; }
+/* Auswahlkarten (Figma „Option – …“): Radius 16, Padding 16/18/16/20, Pfeil im Kreis 36 px. */
+.einfuehrung__option {
+  width: 100%; display: flex; align-items: center; gap: 14px; padding: 16px 18px 16px 20px;
+  border-radius: 16px; border: 1.5px solid rgba(0, 55, 129, 0.35); background: rgba(0, 55, 129, 0.07);
+  color: var(--blau); text-align: left; font: inherit; cursor: pointer;
+}
+.einfuehrung__option--ja { border-color: var(--blau); background: var(--blau); color: #fff; }
+.einfuehrung__option:hover { filter: brightness(0.97); }
+.einfuehrung__option-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.einfuehrung__option-text strong { font-size: 16px; font-weight: 700; }
+.einfuehrung__option-text span { font-size: 13px; line-height: 18px; color: var(--text); opacity: 0.8; }
+.einfuehrung__option--ja .einfuehrung__option-text span { color: #fff; opacity: 0.85; }
+.einfuehrung__pfeil {
+  width: 36px; height: 36px; flex-shrink: 0; display: grid; place-items: center;
+  border-radius: 999px; background: var(--blau);
+}
+.einfuehrung__option--ja .einfuehrung__pfeil { background: rgba(255, 255, 255, 0.18); }
+.einfuehrung__schutz { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
+/* Fuß: links und rechts je 160 px, Fortschritt mittig (aktiver Punkt 24 × 8). */
+.einfuehrung__fuss { display: flex; align-items: center; height: 44px; }
+.einfuehrung__fuss-seite { width: 160px; display: flex; align-items: center; }
+.einfuehrung__fuss-seite--rechts { justify-content: flex-end; }
+.einfuehrung__fortschritt { flex: 1; display: flex; justify-content: center; gap: 6px; }
+.einfuehrung__fortschritt span { width: 8px; height: 8px; border-radius: 4px; background: rgba(0, 55, 129, 0.18); }
+.einfuehrung__fortschritt span.aktiv { width: 24px; background: var(--blau); }
+.einfuehrung__zurueck {
+  display: flex; align-items: center; gap: 6px; padding: 8px 0; border: 0; background: none;
+  color: var(--blau); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+/* Schmale Fenster: ohne Illustration, einspaltig. */
+@media (max-width: 1000px) {
+  .dialog.einfuehrung { padding: 24px; }
+  .dialog.einfuehrung[open] { grid-template-columns: minmax(0, 1fr); min-height: 0; row-gap: 0; }
+  .einfuehrung__bild { display: none; }
+  .einfuehrung .dialog__titel, .einfuehrung .dialog__text, .einfuehrung .dialog__aktionen { grid-column: 1; }
+  .einfuehrung .dialog__aktionen { margin-top: 24px; }
+  .einfuehrung__fuss-seite { width: auto; flex: 0 0 auto; }
+}
