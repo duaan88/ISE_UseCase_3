@@ -1,5 +1,15 @@
 # Entscheidungen
 
+## 04.12.2026 – Stimmungsfarbe im Hintergrund nur im Training
+
+**Entscheidung (Lucas):** Im Training bekommt die Gesprächsfläche (Leitfaden, Avatar, Akte) die
+Pastellfarbe der aktuellen Stimmung (`customer_mood`), sanft übergeblendet; vor der ersten Stimmung
+gilt die Farbe der Persona. Die Simulation behält einen einheitlichen Hintergrund.
+**Begründung:** Figma 11 „Stimmungsfarbe im Hintergrund – Pastellfarbe zeigt die Stimmung der
+Kundin“; im Training eine Hilfe für die Servicekraft, in der Simulation bewusst ohne Hilfen.
+**Folgen:** Nur Frontend (`mood.ts`, `SessionScreen.tsx`); Vertrag unverändert, die Ärgerstufe
+bleibt verborgen. Kein Ein/Aus-Schalter, da es keine Gesprächseinstellungen gibt.
+
 ## 04.12.2026 – Vorlesen auch im Training standardmäßig an
 
 Bisher las die Web-App Kundenantworten nur in der Simulation automatisch vor; im

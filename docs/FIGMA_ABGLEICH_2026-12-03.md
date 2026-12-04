@@ -39,3 +39,4 @@ Grundlage Figma: Seite „v6 – Hackathon“ (`278:2054`), überarbeitete Frame
 | N12 | „Im Gespräch ansehen“ je Zitat | fehlt | ✅ umgesetzt |
 | N13 | Texteingabe fehlt im Figma | Textfeld + Senden | **bleibt** (MUST, Text-Fallback) |
 | N14 | Lernvideos, Lernpfad, Login/Einführung, Name „Max“, „Ab hier neu üben“, Leitfaden-Checks im Feedback | fehlt | weiter nicht umsetzen (Gruppe C, keine Daten im Kern) |
+| N18 | Figma 11 „Stimmungsfarbe im Hintergrund – Pastellfarbe zeigt die Stimmung der Kundin“ | Fläche im Training fest in der Farbe der Persona | ✅ 04.12. (Branch `fix/stimmungsfarbe`): Fläche im Training in der Pastellfarbe der aktuellen Stimmung (Töne der Stimmungs-Chips), vor der ersten Stimmung Farbe der Persona; Simulation bleibt einheitlich. Kein Schalter (Figma 11 zeigt ihn als Einstellung; „Profil & Einstellungen“ hat keine Gesprächseinstellungen) |

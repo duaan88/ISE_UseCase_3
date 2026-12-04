@@ -34,6 +34,7 @@ import type { Training } from '../state/useTraining'
 import { useVoice, type MicState } from '../voice/useVoice'
 import { speechUrl, type ApiClient } from '../api/client'
 import { FeedbackLoading, FeedbackScreen } from './FeedbackScreen'
+import { moodBackground } from './mood'
 import { GuidePanel, MoodChip, RightPanel } from './SessionPanels'
 import { ModelAccessDialog } from './ModelAccessDialog'
 import './session.css'
@@ -207,9 +208,13 @@ function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: Ses
         </div>
       </header>
 
-      {/* Training: Stimmungsfarbe der Persona hinter Leitfaden, Avatar und Akte (Figma 13 „Bühne“). */}
+      {/* Training: Pastellfarbe der aktuellen Stimmung hinter Leitfaden, Avatar und Akte (Figma 13
+          „Bühne“, Figma 11 „Stimmungsfarbe im Hintergrund“) als Hilfe für die Servicekraft. Solange
+          noch keine Stimmung vorliegt, gilt die Farbe der Persona. Die Simulation bleibt einheitlich. */}
       <div className={`gespraech__mitte${simulation ? '' : ' gespraech__mitte--training'}`}
-        style={simulation ? undefined : { background: persona?.color ?? '#e1e5ef' }}>
+        style={simulation ? undefined : {
+          backgroundColor: view.customer_mood ? moodBackground(view.customer_mood) : persona?.color ?? '#e1e5ef',
+        }}>
         {simulation ? (
           <SimulationStage persona={persona} lastCustomer={lastCustomer?.text ?? null} thinking={thinking}
             speaking={voice.speaking} listening={listening} active={active}

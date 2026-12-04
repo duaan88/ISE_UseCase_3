@@ -1,5 +1,15 @@
 # Arbeitsstand
 
+## 04.12.2026 – Lucas (A): Stimmungsfarbe im Hintergrund (Training)
+
+- Branch `fix/stimmungsfarbe` (von `main` `6edaf74`, unabhängig von PR #41). `screens/mood.ts`:
+  `moodBackground` (Töne der Stimmungs-Chips); `SessionScreen.tsx`: Fläche im Training nach
+  `customer_mood`, sonst Farbe der Persona; `session.css`: Überblendung 0,8 s. Simulation unverändert.
+- Geplant, ausgeführt, bestanden: 70 Frontend-Tests (vitest, 2 neu: Training färbt, Simulation nicht),
+  `tsc` ohne Fehler, `npm run lint` ohne neue Warnungen. Im Browser mit lokalem Beispielkunden geprüft:
+  Fläche wechselt nach der ersten Runde von der Persona-Farbe auf „Besorgt“ (#fbe2cc).
+- Für Pauline: nur Frontend, Streamlit und Vertrag unverändert.
+
 ## 04.12.2026 – Lucas (A): Vorlesen im Training standardmäßig an
 
 - Branch `fix/vorlesen-training` (von `main` `8677740`). Ursache „Kunde im Training nicht hörbar“:
