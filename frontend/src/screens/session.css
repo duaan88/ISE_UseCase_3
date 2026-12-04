@@ -48,6 +48,7 @@
    Personenakte bzw. Verlauf (rechts). Seitenleisten 340 px offen, 64 px eingeklappt, Radius 22. */
 .gespraech__mitte { flex: 1; display: flex; gap: 20px; min-height: 0; }
 .gespraech__mitte--training {
+  transition: background-color 0.8s ease;  /* Stimmungswechsel sanft überblenden */
   padding: 16px; border: 1px solid var(--glas-kante); border-radius: 32px; box-shadow: 0 12px 40px rgba(27, 42, 74, 0.08);
 }
 .buehne { position: relative; flex: 1; min-height: 0; min-width: 0; overflow: hidden; }

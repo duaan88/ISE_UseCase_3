@@ -841,6 +841,30 @@ describe('Figma-Abgleich 03.12.', () => {
     vi.restoreAllMocks()
   })
 
+  // Figma 11 „Stimmungsfarbe im Hintergrund“: Im Training färbt die Stimmung die Gesprächsfläche
+  // (vor der ersten Stimmung gilt die Farbe der Persona); die Simulation bleibt einheitlich.
+  it.each([
+    ['Training', 'rgb(249, 211, 211)', 'rgb(253, 226, 226)'],
+    ['Simulation', '', ''],
+  ] as const)('färbt im %s die Fläche nach der Stimmung', async (mode, before, after) => {
+    const mode_id = mode === 'Training' ? 'training' : 'testing'
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView({ training_mode: mode_id })]
+      if (url.endsWith('/turns')) return [200, sessionView({ training_mode: mode_id, version: 2,
+        customer_mood: 'Wütend', mood_history: [{ turn: 1, mood: 'Wütend' }], messages: [
+          { id: 'm2', role: 'trainee', turn: 1, text: 'Guten Tag', assisted: false },
+          { id: 'm3', role: 'customer', turn: 1, text: 'Das ist eine Frechheit!', assisted: false },
+        ] })]
+      return [500, undefined]
+    }
+    const user = await startConversation(mode)
+    const flaeche = document.querySelector('.gespraech__mitte') as HTMLElement
+    expect(flaeche.style.backgroundColor).toBe(before)  // Persona Claudia Meier: #f9d3d3
+    await user.type(screen.getByLabelText('Deine Antwort'), 'Guten Tag')
+    await user.click(screen.getByRole('button', { name: 'Senden' }))
+    await waitFor(() => expect(flaeche.style.backgroundColor).toBe(after))  // „Wütend“: #fde2e2
+  })
+
   it('zeigt nach Einigung „hat sich verabschiedet“ mit „Zum Feedback“ (Figma 17d)', async () => {
     handler = (url) => {
       if (url.endsWith('/sessions')) return [201, sessionView()]
