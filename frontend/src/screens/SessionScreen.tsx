@@ -31,6 +31,7 @@ import { Button, Dialog } from '../components/ui'
 import { anredeDativ, kundeText, personaFor, personaImage, personaInitials, type Persona } from '../personas'
 import { groupOf } from '../scenarios'
 import type { Training } from '../state/useTraining'
+import { recognitionCtor } from '../voice/speech'
 import { useVoice, type MicState } from '../voice/useVoice'
 import { speechUrl, type ApiClient } from '../api/client'
 import { FeedbackLoading, FeedbackScreen } from './FeedbackScreen'
@@ -100,6 +101,21 @@ function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: Ses
     setPausedAt(null)
   }
 
+  // Figma 12/12b „Verbindung wird aufgebaut …“: kurzer Übergang vor dem ersten Beitrag jeder neuen
+  // Sitzung. Reine Anzeige; die Gesprächszeit beginnt erst danach (Zeit wird wie eine Pause abgezogen).
+  const [connectedSession, setConnectedSession] = useState<string | null>(null)
+  const connecting = active && view.messages.length === 0 && connectedSession !== view.session_id
+  const connected = useEffectEvent((waited: number) => {
+    t.excludePause(waited)
+    setConnectedSession(view.session_id)
+  })
+  useEffect(() => {
+    if (!connecting) return
+    const begin = Date.now()
+    const timer = window.setTimeout(() => connected(Date.now() - begin), CONNECT_MS)
+    return () => window.clearTimeout(timer)
+  }, [connecting])
+
   // --- Fehler nach Darstellung einordnen ---
   // Eingabefehler erscheinen am Antwortfeld, Modellfehler (z. B. MODEL_UNAVAILABLE) als Dialog
   // mit „Erneut versuchen“, Versions- und Zustandskonflikte nur als Hinweis (Ansicht ist schon aktuell).
@@ -133,7 +149,7 @@ function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: Ses
     messages: view.messages, rolle: persona?.rolle ?? null, speakByDefault: true,
     cloudUrl: options?.cloud_voice ? cloudUrl : null,
     // Nicht zuhören, solange die Antwort entsteht, ein Dialog offen ist oder das Gespräch vorbei ist.
-    hold: !active || t.busy !== null || modelError !== null || endOpen || leaveOpen || pausedAt !== null || modelAccessOpen,
+    hold: !active || connecting || t.busy !== null || modelError !== null || endOpen || leaveOpen || pausedAt !== null || modelAccessOpen,
     onTranscript, onUtterance: (text) => void onUtterance(text),
   })
   const listening = voice.mic === 'listening'
@@ -241,7 +257,8 @@ function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: Ses
           </>
         )}
         {/* Figma 13/14: Personenakte rechts (Simulation eingeklappt); im Training zusätzlich der Verlauf. */}
-        <RightPanel key={view.session_id} file={scenario?.case_file ?? null} initiallyOpen={!simulation}
+        <RightPanel key={view.session_id} file={scenario?.case_file ?? null}
+          offer={scenario?.meine_allianz_offer ?? null} initiallyOpen={!simulation}
           history={simulation ? null : (
             <div className="verlauf">
               {options && (
@@ -264,8 +281,9 @@ function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: Ses
         <form className="steuerung" onSubmit={(e) => void send(e)}>
           {micUsed && voice.mic === 'idle' && (
             <p className="mikro-stumm" role="status">
-              <strong>Dein Mikrofon ist stumm – {persona?.anrede ?? 'die Kundin bzw. der Kunde'} hört dich nicht.</strong>
-              <span>Zum Sprechen erneut auf das Mikrofon klicken</span>
+              {/* Figma 13c/14b */}
+              <strong>Dein Mikrofon ist stumm. {persona?.anrede ?? 'Die Kundin bzw. der Kunde'} hört dich nicht.</strong>
+              <span>Zum Sprechen Mikrofon antippen</span>
             </p>
           )}
           <button type="button" className="rundknopf rundknopf--pause" onClick={() => setPausedAt(Date.now())}
@@ -303,6 +321,7 @@ function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: Ses
         Training speichert sie nicht. Bitte nur fiktive Angaben sprechen.
       </Dialog>
 
+      <ConnectDialog open={connecting} simulation={simulation} onCancel={() => void t.cancelConnect()} />
       <EndDialog open={endOpen && active} busy={t.busy === 'end'} error={endError?.message ?? null}
         elapsed={formatDuration(elapsed)} persona={persona}
         onFeedback={async () => { await t.finish(true); setEndOpen(false) }}
@@ -430,6 +449,32 @@ function EndDialog({ open, busy, error, elapsed, persona, onFeedback, onNoFeedba
     </>}>
       Du hast {elapsed} Minuten mit {wer} gesprochen. Danach bekommst du dein persönliches Feedback.
       {error && <p className="dialog__fehler" role="alert">{error}</p>}
+    </Dialog>
+  )
+}
+
+/** Dauer des Übergangs „Verbindung wird aufgebaut …“ (Figma 12/12b) in Millisekunden. */
+const CONNECT_MS = 1500
+
+/**
+ * Figma 12/12b „Verbindung wird aufgebaut …“ mit Stand der Spracheingabe. Statt des Gerätenamens
+ * („MacBook Pro-Mikrofon erkannt“) nennt die App nur, ob der Browser Spracheingabe kann, denn der
+ * Gerätename wäre erst nach einer Mikrofonfreigabe bekannt. „Abbrechen“ führt zurück ins Briefing.
+ */
+function ConnectDialog({ open, simulation, onCancel }: { open: boolean; simulation: boolean; onCancel: () => void }) {
+  const micReady = recognitionCtor() !== null
+  return (
+    <Dialog open={open} title="Verbindung wird aufgebaut …" image={mitarbeiter} className="dialog--verbindung"
+      onClose={onCancel} actions={<Button variant="text" onClick={onCancel}>Abbrechen</Button>}>
+      <p>
+        Gleich klingelt das Telefon.{' '}
+        {simulation ? 'In der Simulation hörst du nur die Stimme.'
+          : micReady ? 'Dein Mikrofon ist bereit.' : 'Du tippst deine Antworten.'}
+      </p>
+      <p className="verbindung__mikro">
+        {micReady && <img src={iconMic} alt="" width={12} height={12} />}
+        {micReady ? 'Spracheingabe bereit' : 'Spracheingabe in diesem Browser nicht verfügbar'}
+      </p>
     </Dialog>
   )
 }

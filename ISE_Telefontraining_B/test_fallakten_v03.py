@@ -79,6 +79,18 @@ class OptionsTest(unittest.TestCase):
         self.assertIn("Trauer", scenarios["benefit_inheritance"]["focus"])
         self.assertEqual(scenarios["bereavement_payout"]["case_file"]["vertrag"]["nummer"], "LV 1004-5583")
 
+    def test_options_liefern_kurzfokus_und_meine_allianz_angebot_der_karte(self):
+        # Figma 08 „Fokus: Empathie, Deeskalation“; „Szenario-Daten“: Angebot je Karte, Varianten erben es.
+        client = TestClient(api_v03.create_app(sweep_interval=None))
+        scenarios = {s["scenario_id"]: s for s in client.get("/api/v03/options").json()["scenarios"]}
+        self.assertEqual(scenarios["benefit_inheritance"]["focus_short"], "Empathie, Deeskalation")
+        self.assertEqual(scenarios["bu_rejection"]["meine_allianz_offer"]["label"], "Meine Verträge")
+        self.assertEqual(scenarios["beneficiary_children"]["meine_allianz_offer"]["label"],
+                         "Vorsorge- & Nachlassplaner")
+        for card in scenarios.values():
+            self.assertTrue(card["focus_short"])
+            self.assertTrue(card["meine_allianz_offer"]["benefit"])
+
 
 if __name__ == "__main__":
     unittest.main()

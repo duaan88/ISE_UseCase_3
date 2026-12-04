@@ -1,5 +1,22 @@
 # Arbeitsstand
 
+## 04.12.2026 – Lucas (A): letzter Abgleich mit dem finalen Figma (Ebenen 1–6)
+
+- Branch `fix/figma-final` (von `main` `7b1c867`), **nicht committet**. Ergebnis im Nachtrag von
+  `docs/FIGMA_ABGLEICH_2026-12-03.md` (N20–N25).
+- Umgesetzt: Briefing nach Figma 08/08b/08d (`BriefingScreen.tsx`, `screens.css`), Fenster „Verbindung wird
+  aufgebaut …“ (Figma 12/12b, `SessionScreen.tsx`, `useTraining.cancelConnect`), Mikrofon-stumm-Text (13c),
+  meineAllianz-Angebot je Szenario (`SessionPanels.tsx`). Backend: `fallakten_v03.FOKUS_KURZ`,
+  `MEINE_ALLIANZ_ANGEBOT`, `/options` additiv `focus_short` und `meine_allianz_offer` (`docs/API.md`).
+- Geplant, ausgeführt, bestanden: **283 Python-Tests** (1 neu in `test_fallakten_v03`), **79 Frontend-Tests**
+  (vitest, 2 neu: Verbindungsfenster mit „Abbrechen“, Fokus-Chip und meineAllianz-Angebot; Bezeichnungen
+  in 6 Tests angepasst), `tsc -b` ohne Fehler, `npm run lint` ohne neue Warnungen (3 wie vorher).
+  Im Browser bei 1440 × 900 mit lokalem Beispielkunden geprüft: Briefing wie Figma 08, Verbindungsfenster,
+  Uhr startet danach bei 00:00, Akte mit Angebot.
+- Backend neu starten (`start_webapp.bat`), sonst fehlt der Kurzfokus (dann steht der lange Fokus im Chip).
+- Offen: N24 Direktstart über die Startseite (Entscheidung), N25 und N17 fürs Figma-Team.
+- Für Pauline: Vertrag unverändert, `/options` nur additiv; Streamlit nicht betroffen.
+
 ## 04.12.2026 – Lucas (A): ElevenLabs-Stimmen je Persona
 
 - Branch `fix/stimmen` (von `main` `3c440f6`). `voice.py`: `PERSONA_VOICES` (21 Personas), `persona_for`

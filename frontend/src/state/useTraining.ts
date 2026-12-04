@@ -310,6 +310,13 @@ export function useTraining(api: ApiClient) {
     setScreen('start')
   }, [discard])
 
+  /** „Abbrechen“ im Verbindungsaufbau (Figma 12): Sitzung verwerfen, zurück ins Briefing mit gleicher Auswahl. */
+  const cancelConnect = useCallback(async () => {
+    await discard()
+    setError(null)
+    setScreen('briefing')
+  }, [discard])
+
   const backToSelect = useCallback(() => {
     setError(null)
     setScreen('select')
@@ -325,7 +332,7 @@ export function useTraining(api: ApiClient) {
   return {
     options, screen, selection, view, sessionVariant, busy, error, startedAt, endedAt, ratedExercises, profile,
     chooseScenario, otherCase, newVariant, closeToStart, chooseMode, goHome, setPreset, setMode, setVariant, start, sendTurn, finish, abort, requestFeedback,
-    retry, newExercise, repeatExercise, backToSelect, openOverall, openProfile, closeOverall, excludePause,
+    retry, newExercise, repeatExercise, cancelConnect, backToSelect, openOverall, openProfile, closeOverall, excludePause,
     dismissError: () => setError(null),
   }
 }

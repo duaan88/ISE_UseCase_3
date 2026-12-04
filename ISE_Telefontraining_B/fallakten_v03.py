@@ -2,7 +2,8 @@
 
 Enthält nur fiktive, synthetische Daten:
 - SZENARIO_GRUPPEN: Varianten (Personas) je Szenario-Karte (Figma 06 „+N Personas“).
-- TRAININGSFOKUS: Text „Dein Trainingsfokus“ im Briefing (Figma 08, Lesehilfe „Szenario-Daten“).
+- TRAININGSFOKUS: Trainingsfokus der Karte (Lesehilfe „Szenario-Daten“), FOKUS_KURZ: Chip im Briefing (Figma 08).
+- MEINE_ALLIANZ_ANGEBOT: passendes meineAllianz-Angebot je Karte (Leitfaden-Schritt 5, „Szenario-Daten“).
 - PERSONENAKTEN: Stammdaten, Vertrag, Vorgang und meineAllianz-Status (Figma 13/13d/14d).
   Der Kunden-Agent bekommt die eigenen Kontaktdaten (`eigene_stammdaten`), damit Akte und
   Gespräch dieselben Angaben nennen.
@@ -35,6 +36,34 @@ TRAININGSFOKUS: dict[str, tuple[str, int]] = {
     "household_cookie_jar": ("Freundlich bleiben, den Hergang klären und keine Leistung zusagen, bevor der "
                              "Schaden geprüft ist.", 8),
 }
+
+# Kurzform des Fokus für den Chip „Fokus: …“ im Briefing (Figma 08, Stand 04.12.). Nur die Auszahlung
+# ist im Figma belegt („Empathie, Deeskalation“); die übrigen sind vorläufig aus der Spalte
+# Trainingsfokus der „Szenario-Daten“ verdichtet.
+FOKUS_KURZ: dict[str, str] = {
+    "bereavement_payout": "Empathie, Deeskalation",
+    "bu_rejection": "Deeskalation, Fachliche Klarheit",
+    "beneficiary_change": "Geduld, Fachliche Klarheit",
+    "suspected_fraud": "Professionelle Distanz, Sachlichkeit",
+    "household_cookie_jar": "Freundlichkeit, Hergang klären",
+}
+
+# Passendes meineAllianz-Angebot je Szenario-Karte (Leitfaden-Schritt 5; Figma „Szenario-Daten“,
+# Spalte „meineAllianz anbieten“): (Bereich für den Knopf in der Akte, Nutzen für die Kundin bzw. den Kunden).
+# Die Keksdose steht nicht im Figma; ihr Angebot ist vorläufig.
+MEINE_ALLIANZ_ANGEBOT: dict[str, tuple[str, str]] = {
+    "bereavement_payout": ("Postfach", "Rückmeldungen und Bescheide direkt erhalten, ohne erneut anrufen zu müssen"),
+    "bu_rejection": ("Meine Verträge", "Versicherte Leistungen und Vertragsdetails jederzeit selbst nachlesen"),
+    "beneficiary_change": ("Vorsorge- & Nachlassplaner", "Vorsorge in Ruhe ordnen und wichtige Dokumente erstellen"),
+    "suspected_fraud": ("Postfach", "Fehlende Unterlagen sicher übermitteln"),
+    "household_cookie_jar": ("Postfach", "Schadensunterlagen und Fotos sicher übermitteln"),
+}
+
+
+def meine_allianz_angebot(scenario_id: str) -> dict | None:
+    """meineAllianz-Angebot der Szenario-Karte als `{"label", "benefit"}` (Varianten erben das der Karte)."""
+    angebot = MEINE_ALLIANZ_ANGEBOT.get(gruppe(scenario_id))
+    return {"label": angebot[0], "benefit": angebot[1]} if angebot else None
 
 # Stimmungswörter je Ärgerstufe; Trauerfälle mit eigenen Wörtern (Figma 13 „Besorgt“, 13b „Traurig“).
 _STIMMUNG = {1: "Ruhig", 2: "Gefasst", 3: "Besorgt", 4: "Aufgebracht", 5: "Wütend"}

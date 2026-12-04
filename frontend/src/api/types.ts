@@ -132,8 +132,18 @@ export interface ScenarioOption {
   focus?: string | null
   /** Geschätzte Dauer in Minuten (Figma 06/08). */
   minutes?: number | null
+  /** Kurzform des Fokus für den Chip „Fokus: …“ im Briefing (Figma 08). */
+  focus_short?: string | null
   /** Fiktive Personenakte (Figma 13/13d); reine Anzeige. */
   case_file?: CaseFile | null
+  /** Passendes meineAllianz-Angebot der Karte (Leitfaden-Schritt 5, Figma „Szenario-Daten“). */
+  meine_allianz_offer?: MeineAllianzOffer | null
+}
+
+/** meineAllianz-Angebot: Bereich für den Knopf in der Akte und Nutzen für die Kundin bzw. den Kunden. */
+export interface MeineAllianzOffer {
+  label: string
+  benefit: string
 }
 
 /** Personenakte aus fallakten_v03 (Backend). `null` bei E-Mail/Anschrift = nicht hinterlegt. */
