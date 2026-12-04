@@ -60,6 +60,11 @@
 .ergebnis--agreement { background: #e3f4ea; color: #1e7a45; }
 .ergebnis--escalation { background: #fde2e2; color: #9b1c1c; }
 .ergebnis-check { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Name der Medaille (Entscheidung 04.12.), Chip in der Farbe der Münze. */
+.medaille-name { padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.medaille-name--gold { background: #fff0bf; color: #7a5600; }
+.medaille-name--silber { background: #edf2f7; color: #4a5568; }
+.medaille-name--bronze { background: #f3d9c4; color: #7a3f1d; }
 .check-chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 15px; cursor: pointer;
   background: #fff; border: 1px solid rgba(22, 33, 58, 0.12); font-size: 13px; font-weight: 600; color: var(--text);

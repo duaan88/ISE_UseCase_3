@@ -1,5 +1,18 @@
 # Entscheidungen
 
+## 04.12.2026 – Medaille Gold, Silber oder Bronze je Gesprächsleistung
+
+**Entscheidung (Lucas):** Die Auswertung zeigt je nach Leistung eine Gold-, Silber- oder
+Bronze-Medaille, gleich für Training und Simulation. Grundlage sind nur die Stufen des
+Bewertungs-Agenten ohne „Keine Gelegenheit“ (Gezeigt 2, Teilweise gezeigt 1, Übungsbedarf 0):
+Gold = alle „Gezeigt“, Silber = mindestens 50 % der Punkte, Bronze = darunter. Bei kritischem Befund
+bleibt der Hinweis statt einer Medaille; ohne bewertbares Kriterium gibt es keine.
+**Begründung:** Sichtbare, motivierende Rückmeldung; Gold deckt sich mit „Gut gemacht!“. Kritische
+Befunde schließen Lob weiter aus (Leitplanke). Schwierigkeit zählt nicht (Fall und Leistung getrennt).
+**Folgen:** Nur Frontend (`summaryTitle.ts` → `medalTier`, `FeedbackScreen.tsx`); Vertrag und
+Bewertung unverändert. Figma kennt nur die silberne Medaille: Gold/Bronze müssen in Figma ergänzt
+werden (Figma-Abgleich N19). Medaillen werden nicht gesammelt („Meine Zertifikate“ bleibt weg).
+
 ## 04.12.2026 – Stimmungsfarbe im Hintergrund nur im Training
 
 **Entscheidung (Lucas):** Im Training bekommt die Gesprächsfläche (Leitfaden, Avatar, Akte) die

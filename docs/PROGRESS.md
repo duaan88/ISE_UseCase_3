@@ -1,5 +1,17 @@
 # Arbeitsstand
 
+## 04.12.2026 – Lucas (A): Medaille Gold, Silber, Bronze in der Auswertung
+
+- Branch `fix/medaillen` (von `main` `6edaf74`, unabhängig von PR #41 und #42).
+  `screens/summaryTitle.ts`: `medalTier`; `FeedbackScreen.tsx`: Medaille je Stufe mit Alternativtext und
+  Chip „Gold-/Silber-/Bronze-Medaille“; `feedback.css`; neu `assets/figma/medaille-gold.svg` und
+  `medaille-bronze.svg` (aus `medaille.svg` nur umgefärbt).
+- Geplant, ausgeführt, bestanden: 72 Frontend-Tests (vitest, 4 neu für `medalTier`, Ablauftest auf Gold
+  angepasst), `tsc` ohne Fehler, `npm run lint` ohne neue Warnungen. Im Browser alle drei Medaillen
+  nebeneinander geprüft; Auswertung selbst nur per Test (lokales Backend ohne Modell liefert kein Feedback).
+- **Offen fürs Figma-Team:** Gold/Bronze und Medaillen-Chip in Figma 19 ergänzen (N19).
+- Für Pauline: Streamlit zeigt keine Medaille; bei Bedarf `medalTier`-Regel übernehmen (Bereich B).
+
 ## 04.12.2026 – Lucas (A): Stimmungsfarbe im Hintergrund (Training)
 
 - Branch `fix/stimmungsfarbe` (von `main` `6edaf74`, unabhängig von PR #41). `screens/mood.ts`:
