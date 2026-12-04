@@ -1,5 +1,23 @@
 # Arbeitsstand
 
+## 04.12.2026 – Lucas (A): ElevenLabs-Stimmen je Persona
+
+- Branch `fix/stimmen` (von `main` `3c440f6`). `voice.py`: `PERSONA_VOICES` (21 Personas), `persona_for`
+  (Variante → `variant_name`, Grundfall → Personenakte), `voice_for` mit Reihenfolge Fallvariable > Persona >
+  Standard, Rückfall auf die Standardstimme bei Tarif-Ablehnung (402 bzw. 400/403 mit `paid_plan_required`/
+  `free_users_not_allowed`), gemerkt bis zum Neustart. `docs/API.md` nachgezogen.
+- Stimmtest am 04.12. mit dem **Starter-Tarif** (neuer `ELEVENLABS_API_KEY`): alle 9 Stimmcodes ✅, also alle
+  21 Personas mit eigener Stimme; Speech to Text freigeschaltet. Vorher (kostenloser Tarif) gingen nur Sarah,
+  Eric, Bill, Adam; die fünf Library-Stimmen lieferten `paid_plan_required` bzw. `free_users_not_allowed`.
+  Der Rückfall auf die Standardstimme bleibt als Absicherung (z. B. Key ohne bezahlten Tarif im Team).
+- Benutzer-Umgebung (Lucas' Laptop): `ELEVENLABS_VOICE_BENEFICIARY_CHANGE`, `_BEREAVEMENT_PAYOUT`, `_BU_REJECTION`,
+  `_SUSPECTED_FRAUD` entfernt (drei waren identisch, Claudia wich ab); `ELEVENLABS_API_KEY` von Lucas auf den
+  Starter-Key umgestellt; `VOICE_DEFAULT` unverändert. Backend dafür neu starten (`start_webapp.bat`).
+- Geplant, ausgeführt, bestanden: **282 Python-Tests** (7 neu in `test_voice.PersonaVoiceTests`, nachgebildete
+  HTTP-Antworten). Live gegen ElevenLabs: Claudia mit eigener Stimme, Krümel und Eva Lindner mit Rückfall,
+  zweiter Krümel-Aufruf direkt Standardstimme.
+- Für Pauline: Streamlit nutzt `voice.speak` und bekommt die neuen Stimmen automatisch.
+
 ## 04.12.2026 – Lucas (A): Medaille Gold, Silber, Bronze in der Auswertung
 
 - Branch `fix/medaillen` (von `main` `6edaf74`, unabhängig von PR #41 und #42).

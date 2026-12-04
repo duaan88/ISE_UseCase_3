@@ -303,7 +303,8 @@ Andere Ausnahmen werden nicht weitergereicht: `500` mit `code = "INTERNAL_ERROR"
 | `GROQ_API_KEY` | Backend | Key für Groq |
 | `GROQ_MODEL` | Backend | Optional, Standard `openai/gpt-oss-20b` |
 | `ELEVENLABS_API_KEY` | Backend | Optional, Sprachmodus Stufe 2 (`voice.py`). Ohne Key meldet `/options` `cloud_voice: false` |
-| `ELEVENLABS_VOICE_<FALL>` / `ELEVENLABS_VOICE_DEFAULT` | Backend | Voice-ID je Fall (z. B. `ELEVENLABS_VOICE_BU_REJECTION`), sonst Standard. Im kostenlosen Tarif nur Standardstimmen (premade), Library-Stimmen liefern `paid_plan_required` |
+| `ELEVENLABS_VOICE_DEFAULT` | Backend | Standardstimme. Gilt, wenn eine Persona keine eigene Stimme hat oder ElevenLabs deren Stimme wegen des Tarifs ablehnt |
+| `ELEVENLABS_VOICE_<FALL>` | Backend | Optional, überschreibt die Stimme eines einzelnen Falls (z. B. `ELEVENLABS_VOICE_BU_REJECTION`). Sonst gilt die Stimme der Persona aus `voice.PERSONA_VOICES` (21 Personas, Grundfälle und Varianten). Library-Stimmen brauchen einen bezahlten Tarif (`paid_plan_required`, `free_users_not_allowed`); dann spricht bis zum Neustart die Standardstimme |
 | `API_LOCAL_CUSTOMER` | Backend | `1` = lokales Kundenmodell, nur Feedback über den gewählten Anbieter (wie „Gesprächskern“) |
 | `API_ALLOWED_ORIGINS` | Backend | Kommagetrennte Origins für CORS, z. B. `http://localhost:5173` |
 | Backend-URL | Frontend | Basis-URL der API; Name der Variable je nach Frontend-Framework |
