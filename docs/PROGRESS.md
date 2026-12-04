@@ -1,5 +1,17 @@
 # Arbeitsstand
 
+## 04.12.2026 – Lucas (A): Vorlesen im Training standardmäßig an
+
+- Branch `fix/vorlesen-training` (von `main` `8677740`). Ursache „Kunde im Training nicht hörbar“:
+  ElevenLabs-Key und Backend waren in Ordnung (`cloud_voice=True`), aber Vorlesen startete
+  nur in der Simulation eingeschaltet. `frontend/src/screens/SessionScreen.tsx`:
+  `speakByDefault: true`; Kommentar in `useVoice.ts` angepasst; neuer Test in `App.test.tsx`.
+- Geplant, ausgeführt, bestanden: 68 Frontend-Tests (vitest), `tsc` ohne Fehler; im Browser
+  geprüft: Training zeigt „Vorlesen an“, nach einer Runde `…/speech → 200` (ElevenLabs live).
+- Für Pauline: nur Frontend, kein Vertrag und kein Backend betroffen. Unabhängig von
+  `fix/kommentare` (dort nur Kommentare); nach dessen Merge (#39) `main` eingemergt, Konflikte
+  nur in `PROGRESS.md` und `graphify-out/` (neu erzeugt).
+
 ## 03.12.2026 Nacht – Lucas (A): Kommentare im gesamten Code (Abgabekriterium „kommentiert“)
 
 - Branch `fix/kommentare` (von `main` `8677740`), **nicht committet**. **Nur Kommentare und
