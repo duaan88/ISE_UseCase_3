@@ -1,4 +1,4 @@
-// Farbton je Stimmungswort aus dem Backend (customer_mood/mood_history), Autor: Lucas (A).
+// Farbton je Stimmungswort aus dem Backend (customer_mood/mood_history).
 // Gemeinsam genutzt von Stimmungs-Chip (Figma 13) und Stimmungsverlauf (Figma 19).
 
 /** Farbton je Stimmungswort (Figma „Stimmung“: Besorgt orange; weitere Töne aus der Figma-Palette). */

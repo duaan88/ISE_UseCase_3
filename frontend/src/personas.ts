@@ -26,6 +26,7 @@ export interface Persona {
   moodImages?: Record<string, string>
 }
 
+/** Fiktive Anzeigedaten je Fall-ID (Name, Bild, Farbe); fehlt ein Eintrag, zeigt die Oberfläche eine neutrale Karte. */
 export const PERSONAS: Record<string, Persona> = {
   bereavement_payout: { name: 'Claudia Meier', anrede: 'Frau Meier', rolle: 'Kundin', image: claudia, color: '#f9d3d3',
     topic: 'Lebensversicherung · Trauer', product: 'Lebensversicherung', bereavement: true,
@@ -71,10 +72,12 @@ export function kundeText(persona: Persona | null): { die: string; sie: string; 
     : { die: 'der Kunde', sie: 'er', zur: 'zum Kunden' }
 }
 
+/** Initialen aus Vor- und Nachnamen, als Ersatz für ein fehlendes Bild. */
 export function personaInitials(persona: Persona): string {
   return persona.name.split(' ').map((part) => part[0]).join('')
 }
 
+/** Persona zur Fall-ID oder null, wenn der Fall keine eigene Persona hat. */
 export function personaFor(scenarioId: string): Persona | null {
   return PERSONAS[scenarioId] ?? null
 }

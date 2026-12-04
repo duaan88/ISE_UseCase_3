@@ -1,4 +1,4 @@
-"""Anzeigedaten der Fälle für das überarbeitete Figma-Design (Autor: Lucas (A), 03.12.2026).
+"""Anzeigedaten der Fälle für das überarbeitete Figma-Design.
 
 Enthält nur fiktive, synthetische Daten:
 - SZENARIO_GRUPPEN: Varianten (Personas) je Szenario-Karte (Figma 06 „+N Personas“).

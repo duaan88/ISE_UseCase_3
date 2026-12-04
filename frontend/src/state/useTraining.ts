@@ -1,4 +1,4 @@
-// Ablaufsteuerung der Oberfläche (Autor: Lucas (A)).
+// Ablaufsteuerung der Oberfläche.
 // Hält nur Anzeigezustand: welche Seite, welche Auswahl, letzte SessionView, laufende Aktion und
 // Fehler. Ob eine Aktion erlaubt ist, wie das Gespräch endet und was im Feedback steht, entscheidet
 // allein der Orchestrator; dieser Hook ruft dafür ausschließlich den ApiClient auf.
@@ -32,6 +32,11 @@ export interface UiError {
 /** Abfrageintervall, falls die Antwort auf den Feedbackaufruf verloren ging (Status „running“). */
 const FEEDBACK_POLL_MS = 3000
 
+/**
+ * React-Hook mit dem gesamten Anzeigezustand und allen Nutzeraktionen
+ * (Fall wählen, starten, Runde senden, beenden, Feedback, Neue Übung).
+ * Fehler landen als `UiError` im Zustand und werden nie als Ausnahme geworfen.
+ */
 export function useTraining(api: ApiClient) {
   const [options, setOptions] = useState<Options | null>(null)
   const [screen, setScreen] = useState<Screen>('start')
@@ -53,6 +58,8 @@ export function useTraining(api: ApiClient) {
   const viewRef = useRef<SessionView | null>(null)
   const pendingRef = useRef<PendingAction | null>(null)
 
+  // Neue SessionView übernehmen. Liegt erstmals ein fertiges Feedback vor, zählt die Übung für
+  // Gesamtfeedback und (falls eingewilligt) Lernprofil, aber nur mit Kriterien und Stufen.
   const setView = useCallback((next: SessionView | null) => {
     viewRef.current = next
     setViewState(next)
@@ -100,6 +107,7 @@ export function useTraining(api: ApiClient) {
     call: (session: SessionView, requestId: string) => Promise<SessionView>): Promise<SessionView | null> => {
     const current = viewRef.current
     if (!current) return null
+    // Gleiche Aktion auf gleicher Version → gleiche request_id; so bleibt ein Neuversuch idempotent.
     const pending = requestIdFor(pendingRef.current, signatureOf(current.session_id, current.version, operation, fields))
     pendingRef.current = pending
     setBusy(operation)
@@ -160,6 +168,9 @@ export function useTraining(api: ApiClient) {
     setError(null)
   }, [])
 
+  // --- Aktionen auf der Sitzung (alle über den Orchestrator) ---
+
+  /** Startet eine neue Sitzung mit der aktuellen oder übergebenen Auswahl. */
   const start = useCallback(async (override?: Selection) => {
     const chosen = override ?? selection
     setBusy('start')
@@ -182,6 +193,7 @@ export function useTraining(api: ApiClient) {
     }
   }, [api, resetSession, selection, setView])
 
+  /** Sendet einen Servicebeitrag; liefert `true`, wenn der Orchestrator die Runde bestätigt hat. */
   const sendTurn = useCallback(async (text: string) => {
     setLastTurnText(text)
     const next = await act('turn', text, (s, id) => api.submitTurn(s.session_id, s.version, id, text))
@@ -189,6 +201,7 @@ export function useTraining(api: ApiClient) {
     return next !== null
   }, [act, api])
 
+  /** Fordert das freiwillige Feedback an; bei verlorener Antwort wird der Status abgefragt. */
   const requestFeedback = useCallback(async () => {
     const next = await act('feedback', null, (s, id) => api.requestFeedback(s.session_id, s.version, id))
     if (next || !viewRef.current) return
@@ -227,6 +240,9 @@ export function useTraining(api: ApiClient) {
     else if (error.operation === 'options') await loadOptions()
   }, [error, lastTurnText, loadOptions, requestFeedback, sendTurn, start])
 
+  // --- Sitzung verlassen: Der Verlauf wird im Backend gelöscht (keine Speicherung) ---
+
+  /** Verwirft die Sitzung im Backend und leert den lokalen Gesprächszustand. */
   const discard = useCallback(async () => {
     const current = viewRef.current
     if (current) {
@@ -316,6 +332,7 @@ export function useTraining(api: ApiClient) {
 
 export type Training = ReturnType<typeof useTraining>
 
+/** Übersetzt jede Ausnahme in einen anzeigbaren Fehler; Unbekanntes wird `INTERNAL_ERROR`. */
 function toUiError(operation: UiError['operation'], e: unknown): UiError {
   if (e instanceof ApiError) return { operation, code: e.code, message: e.message, retryable: e.retryable }
   return { operation, code: 'INTERNAL_ERROR', message: 'Unerwarteter Fehler in der Oberfläche.', retryable: false }

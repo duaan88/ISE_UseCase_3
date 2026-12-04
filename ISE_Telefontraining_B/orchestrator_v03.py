@@ -1,4 +1,12 @@
-"""Flüchtige, versionierte Sitzungen für den anonymen Textablauf v0.3."""
+"""Zentraler Orchestrator: steuert jede Übung deterministisch vom Start bis zum Feedback.
+
+Rolle in der Architektur: Der Orchestrator ist reiner Python-Code ohne Sprachmodell. Er hält
+Zustand, Versionen, Abschluss und Fehler. Er ruft pro Runde einmal den Kunden-Agenten
+(`customer_v03.py`) und nur auf Abruf den Bewertungs-Agenten (`evaluation_v03.py`) auf.
+Die Regeln der Fälle kommen aus `scenarios_v03.py`, die Schnittstelle aus `contract_v03.py`.
+Streamlit und die HTTP-Schicht (`api_v03.py`) rufen nur die öffentlichen Methoden auf.
+Datenschutz: Sitzungen liegen nur im Arbeitsspeicher und verfallen nach Inaktivität.
+"""
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -24,7 +32,13 @@ from llm_client import Modellausgabefehler
 
 @dataclass
 class _Session:
-    """Interner, flüchtiger Zustand einer Übung; nach außen nur als `SessionView` sichtbar."""
+    """Interner, flüchtiger Zustand einer Übung; nach außen nur als `SessionView` sichtbar.
+
+    `version` zählt jede bestätigte Änderung. Clients senden sie als `expected_version` mit,
+    damit veraltete Anfragen auffallen (optimistische Sperre: kein Warten, sondern Konfliktfehler).
+    `requests` merkt sich je `request_id` die Aktion, `completed_requests` die bestätigten IDs.
+    So liefert eine wiederholte Anfrage dasselbe Ergebnis statt einer doppelten Runde.
+    """
 
     id: str
     start_request: str
@@ -65,7 +79,11 @@ class _Session:
         }
 
     def finish(self, reason: EndReason) -> None:
-        """Beendet die Übung; nur abgeschlossene Gespräche mit Dialog erhalten einen Snapshot fürs Feedback."""
+        """Beendet die Übung; nur abgeschlossene Gespräche mit Dialog erhalten einen Snapshot fürs Feedback.
+
+        Snapshot = unveränderliche Kopie des Gesprächs zum Abschlusszeitpunkt. Die Bewertung
+        arbeitet nur darauf. Ein Abbruch (`user_aborted`) erzeugt bewusst keinen Snapshot.
+        """
         self.status = "aborted" if reason == "user_aborted" else "completed"
         self.end_reason = reason
         if self.status == "completed" and len(self.messages) > 1:
@@ -77,7 +95,21 @@ class _Session:
 
 
 class Orchestrator:
-    """Prozesslokaler Gesprächskern. B bindet optional Rubrik und Bewertungsfunktion ein."""
+    """Prozesslokaler Gesprächskern für alle Übungen eines Servers bzw. einer Streamlit-Sitzung.
+
+    Args:
+        customer: Kunden-Agent, der pro Runde genau eine Antwort formuliert.
+        evaluator: Bewertungsfunktion (Bereich B); nur zusammen mit `rubric` erlaubt.
+        rubric: Bewertungsrubrik mit nichtleerer `version`.
+        idle_seconds: Inaktivitätsfrist, danach wird die Sitzung gelöscht (Standard 30 Minuten).
+        clock: Zeitquelle; Tests setzen eine künstliche Uhr ein.
+
+    Raises:
+        ValueError: bei unvollständiger Bewertungs-Konfiguration oder nicht positiver Frist.
+
+    Nebenläufigkeit: `_registry` schützt das Sitzungsverzeichnis, jede Sitzung hat eine eigene
+    Sperre. So blockiert ein langsamer Modellaufruf nur die eigene Übung.
+    """
 
     def __init__(self, customer: CustomerAgent, *, evaluator: Evaluator | None = None,
                  rubric: dict | None = None, idle_seconds: float = 1800,
@@ -103,7 +135,13 @@ class Orchestrator:
                       consent_to_store: bool) -> SessionView:
         """Legt eine anonyme Sitzung an; dieselbe `request_id` liefert dieselbe Sitzung (idempotent).
 
-        Es gibt noch keine Kundennachricht: Die Kundin reagiert erst auf die Begrüßung im ersten Zug.
+        Idempotent heißt: Eine wiederholte Anfrage (z. B. nach einem Netzwerkfehler) legt keine
+        zweite Übung an. Es gibt noch keine Kundennachricht: Die Kundin reagiert erst auf die
+        Begrüßung im ersten Zug.
+
+        Raises:
+            SessionError: `VALIDATION_ERROR` bei falscher Vertragsversion, nicht anonymem Modus,
+                unbekanntem Fall bzw. unbekannter Schwierigkeit oder wiederverwendeter `request_id`.
         """
         _check_id(request_id)
         if contract_version != CONTRACT_VERSION:
@@ -116,6 +154,7 @@ class Orchestrator:
         if not isinstance(difficulty_preset, str) or difficulty_preset not in DIFFICULTIES:
             raise SessionError("VALIDATION_ERROR", "Unbekannte Schwierigkeit.")
 
+        # Abgelaufene Übungen bei jedem Start aufräumen: kein Hintergrundprozess nötig.
         self.cleanup_expired()
         fingerprint = (scenario_id, difficulty_preset, training_mode)
         with self._registry:
@@ -150,7 +189,13 @@ class Orchestrator:
         und ob ein Angebot zulässig ist. Feste Texte (Auflegen, Rundenlimit, Varianteneinstieg)
         haben Vorrang, sonst formuliert der Kunden-Agent. Schlägt das Modell fehl, bleibt der
         Zustand unverändert und derselbe Zug kann mit derselben `request_id` wiederholt werden.
+
+        Raises:
+            SessionError: `VALIDATION_ERROR` (leerer oder zu langer Text), `VERSION_CONFLICT`,
+                `INVALID_STATE` (Übung beendet), `SESSION_NOT_FOUND` sowie Modellfehler wie
+                `MODEL_UNAVAILABLE` aus dem Kunden-Agenten; diese tragen die unveränderte Sicht.
         """
+        # --- Eingabe prüfen und Wiederholung erkennen ---
         if not isinstance(text, str) or not text.strip() or len(text) > 2000:
             raise SessionError("VALIDATION_ERROR", "Gib einen Beitrag mit 1 bis 2.000 Zeichen ein.")
         # Wiederholungen erkennen, ohne unbestätigte Beiträge im Zustand zu behalten.
@@ -159,13 +204,18 @@ class Orchestrator:
             if self._begin(state, expected_version, request_id, ("turn", fingerprint)):
                 return state.view()
             self._require_active(state)
+
+            # --- Regeln der Szenario-Engine anwenden (noch ohne Zustandsänderung) ---
             # Ein bestätigter Zug enthält immer einen Servicebeitrag und eine Kundenantwort.
             turn = len(state.messages) // 2 + 1
             scenario = state.scenario
             turn_limit = turn >= scenario.turn_limit
             context, eligible_step = evaluate_turn(scenario, state.difficulty, state.context,
                                                   text.strip(), opening=turn == 1)
-            # Nach beiden Warnstufen bleiben noch zwei Züge für Klärung oder Deeskalation.
+            # --- Gesprächsende bestimmen: Auflegen, Eskalation oder Rundenlimit ---
+            # Ärgerstufe 5 von 5 führt zum Auflegen mit festem Text des Falls.
+            # Ungeduld: Die Szenario-Engine warnt nach `impatience[0]` und zwei weiteren Zügen
+            # ohne Fortschritt. Nach beiden Warnstufen bleiben noch zwei Züge für Klärung oder Deeskalation.
             hangup = scenario.hangup_text if context.anger == 5 else None
             if scenario.impatience and context.stalled_turns >= scenario.impatience[0] + 4:
                 hangup = hangup or scenario.unresolved_farewell
@@ -174,6 +224,8 @@ class Orchestrator:
             farewell = scenario.unresolved_farewell if turn_limit else None
             # Ohne zulässiges Angebot steht am Limit bereits fest, wie die Runde endet.
             scripted_end = hangup or (farewell if not eligible_step else None)
+            # --- Kundenantwort erzeugen: feste Texte vor dem Sprachmodell ---
+            # Feste Texte machen Abschluss und Einstieg vorhersagbar und sparen Modellaufrufe.
             # Varianten stellen sich nach der Servicebegrüßung mit ihrem redaktionellen Einstieg vor.
             # Auf Experte bleibt das Anliegen verdeckt, bis eine passende Frage es freigibt.
             variant_intro = scenario.variant_name if turn == 1 and not (escalation or context.personal_attack) else None
@@ -181,6 +233,8 @@ class Orchestrator:
             if variant_intro and not scripted_reply:
                 index = state.difficulty.ambiguity - 1
                 scripted_reply = scenario.openings[0 if index == 2 and context.issue_known else index]
+            # `ambiguity` (Unklarheit, 1–3) wählt den Einstiegstext. Auf Stufe 3 nennt die Kundin
+            # ihr Anliegen nur, wenn die Begrüßung schon danach gefragt hat (dann Text der Stufe 1).
             try:
                 reply = CustomerReply(scripted_reply, False) if scripted_reply else self._customer.reply(
                     scenario, state.difficulty, context, state.messages, text.strip(),
@@ -188,11 +242,16 @@ class Orchestrator:
                     escalation=escalation, turn_limit=turn_limit,
                 )
             except SessionError as exc:
+                # Modellfehler: Zustand bleibt unverändert, die Oberfläche bekommt die aktuelle
+                # Sicht mit und kann „Erneut versuchen“ anbieten.
                 exc.current = state.view()
                 raise
             finally:
                 state.last_activity = self._clock()
 
+            # --- Fakten der Fallakte einsetzen ---
+            # Fakten gibt Python frei, nicht das Modell. So kann der Kunden-Agent keine
+            # Falldetails erfinden oder zu früh verraten.
             customer_text = reply.text
             if farewell and not escalation and not reply.accepts_step:
                 customer_text = farewell
@@ -208,7 +267,7 @@ class Orchestrator:
                     customer_text += " " + (farewell or "Ich beende das Gespräch jetzt.")
                 elif scenario.expert_question:
                     # Fachfrage aus dem Bot-Steckbrief genau einmal mit dem Hinweis stellen,
-                    # damit jede Übung sie enthält (Autor: Lucas (A)).
+                    # damit jede Übung sie enthält.
                     customer_text += " " + scenario.expert_question
                 if variant_intro:
                     customer_text = f"{variant_intro} hier. {customer_text}"
@@ -217,11 +276,16 @@ class Orchestrator:
                 customer_text = " ".join(new_facts)
                 if variant_intro:
                     customer_text = f"{variant_intro} hier. {customer_text}"
+            # --- Zug bestätigen: erst jetzt ändert sich der Zustand ---
+            # Nachrichten-IDs (`<session>-m002`, `-m003`, …) sind stabil; die Bewertung
+            # belegt ihre Aussagen später mit genau diesen IDs und Originalzitaten.
             state.messages += (
                 Message(f"{state.id}-m{2 * turn:03d}", "trainee", turn, text.strip()),
                 Message(f"{state.id}-m{2 * turn + 1:03d}", "customer", turn, customer_text),
             )
             state.context = context
+            # Ärger-Wert (1–5) als Stimmungswort je Runde; daraus entsteht `customer_mood`
+            # für Stimmungs-Chip, Stimmungsverlauf und die Stimme im Sprachmodus.
             state.moods += ((turn, stimmung(scenario_template_id(scenario.id), context.anger)),)
             state.version += 1
             if escalation:
@@ -235,7 +299,12 @@ class Orchestrator:
 
     def end_conversation(self, session_id: str, *, expected_version: int, request_id: str,
                          action: str) -> SessionView:
-        """Beendet (`finish`) oder bricht ab (`abort`); nur `finish` ermöglicht Feedback."""
+        """Beendet (`finish`) oder bricht ab (`abort`); nur `finish` ermöglicht Feedback.
+
+        Raises:
+            SessionError: `VALIDATION_ERROR` bei unbekannter Aktion, `VERSION_CONFLICT`,
+                `INVALID_STATE` wenn die Übung schon beendet ist.
+        """
         if action not in ("finish", "abort"):
             raise SessionError("VALIDATION_ERROR", "Unbekannte Abschlussaktion.")
         with self._locked(session_id) as state:
@@ -258,6 +327,13 @@ class Orchestrator:
 
         Der Modellaufruf läuft außerhalb der Sitzungssperre, damit die Oberfläche `running`
         lesen oder die Übung verwerfen kann. Fehler setzen `failed` und sind wiederholbar.
+        Die Bewertung sieht nur Snapshot, Rubrik und Fallreferenz, nicht die Schwierigkeitsregeln
+        des Gesprächs: Schwierigkeit des Falls und Gesprächsleistung bleiben getrennt.
+
+        Raises:
+            SessionError: `INVALID_STATE` ohne Snapshot oder ohne eingerichtete Bewertung;
+                `MODEL_UNAVAILABLE` (Modell nicht erreichbar) bzw. `MODEL_OUTPUT_INVALID`
+                (Bericht ungültig), beide mit `retryable=True`.
         """
         with self._locked(session_id) as state:
             if self._begin(state, expected_version, request_id, ("feedback",)):
@@ -278,17 +354,20 @@ class Orchestrator:
                 "scenario_reference": state.scenario.reference(),
             }
 
-        # Während des Modellaufrufs kann die UI 'running' lesen oder verwerfen.
+        # --- Bewertung außerhalb der Sperre ausführen und prüfen ---
         try:
             report = deepcopy(self._evaluator(evaluation_input))
             self._validate_report(report, snapshot)
         except Exception as exc:
+            # Fehler in zwei Vertragscodes übersetzen: Formfehler der Modellausgabe sind
+            # `MODEL_OUTPUT_INVALID`, alles Übrige gilt als nicht erreichbares Modell.
             if isinstance(exc, SessionError) and exc.code in ("MODEL_UNAVAILABLE", "MODEL_OUTPUT_INVALID"):
                 code = exc.code
             elif isinstance(exc, (Modellausgabefehler, ValueError, TypeError, KeyError)):
                 code = "MODEL_OUTPUT_INVALID"
             else:
                 code = "MODEL_UNAVAILABLE"
+            # Sitzung erneut sperren: Sie kann inzwischen verworfen worden sein (`SESSION_NOT_FOUND`).
             with self._locked(session_id) as current:
                 current.feedback_status = "failed"
                 current.version += 1
@@ -392,7 +471,11 @@ class Orchestrator:
         return state.snapshot
 
     def _validate_report(self, report: Feedback, snapshot: CompletedSessionSnapshot) -> None:
-        """Prüft Rubrik- und Snapshot-Version sowie die Pflichtfelder des Berichts (Vertrag v0.3)."""
+        """Prüft Rubrik- und Snapshot-Version sowie die Pflichtfelder des Berichts (Vertrag v0.3).
+
+        Die inhaltliche Belegprüfung (Nachrichten-ID + Originalzitat) erledigt bereits der
+        Bewertungs-Agent; hier wird nur geprüft, dass der Bericht zu diesem Snapshot passt.
+        """
         if not isinstance(report, dict) or (
             report.get("rubric_version") != self._rubric["version"]
             or type(report.get("snapshot_version")) is not int

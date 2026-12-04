@@ -22,11 +22,14 @@ _log = logging.getLogger(__name__)
 
 
 class Modellfehler(Exception):
-    """Eine Modellantwort fehlt oder verletzt das erwartete Ausgabeformat."""
+    """Oberklasse aller Modellfehler: Anbieter nicht erreichbar, HTTP-Fehler oder unbrauchbare Antwort.
+
+    Die Agenten übersetzen ihn in den Vertragscode `MODEL_UNAVAILABLE`.
+    """
 
 
 class Modellausgabefehler(Modellfehler):
-    """Der Modellserver antwortete, aber ohne nutzbare Ausgabe."""
+    """Der Modellserver antwortete, aber ohne nutzbare Ausgabe (wird zu `MODEL_OUTPUT_INVALID`)."""
 
 
 class Modell(Protocol):
@@ -46,9 +49,21 @@ class OpenAIChat:
 
     @classmethod
     def key_from_environment(cls) -> str:
+        """API-Key des Anbieters aus der Umgebung; leerer Text, wenn keiner gesetzt ist."""
         return os.environ.get(cls.key_env, "").strip()
 
     def antwort(self, rolle: str, auftrag: str, daten: dict) -> str:
+        """Sendet Auftrag (Systemprompt) und Daten (als JSON) und liefert den Antworttext.
+
+        Args:
+            rolle: Name des Agenten, nur für Fehlermeldungen und das Tokenlimit.
+            auftrag: Systemprompt des Agenten.
+            daten: Gesprächs- bzw. Falldaten; gehen als JSON-Nachricht an das Modell.
+
+        Raises:
+            Modellfehler: HTTP- oder Netzfehler, Zeitüberschreitung.
+            Modellausgabefehler: unbrauchbare Antwort oder Tokenlimit erreicht.
+        """
         payload = {
             "model": self.modellname,
             "messages": [
@@ -130,7 +145,7 @@ def model_from_environment(*, timeout: float, blablador_primary_timeout: float |
     return provider(key, timeout=timeout)
 
 
-# --- Ausweichmodell (Autor: Lucas (A)) ---
+# --- Ausweichmodell ---
 # Messung am 02.12.: alias-fast antwortet meist in ~1,5 s, bleibt aber bei einzelnen
 # Anfragen hängen. Deshalb erst das schnelle Hauptmodell mit kurzem Zeitlimit, bei einem
 # Modellfehler genau einmal das zuverlässige Ausweichmodell. Entwurf:
@@ -144,6 +159,7 @@ class FallbackModel:
         self.fallback = fallback
 
     def antwort(self, rolle: str, auftrag: str, daten: dict) -> str:
+        """Antwort des Hauptmodells; bei `Modellfehler` genau ein Versuch mit dem Ausweichmodell."""
         try:
             return self.primary.antwort(rolle, auftrag, daten)
         except Modellfehler as exc:

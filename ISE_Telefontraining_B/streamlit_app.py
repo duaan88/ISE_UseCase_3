@@ -1,4 +1,10 @@
-"""Anonymer Textablauf für Person B mit Streamlit und Vertrag v0.3."""
+"""Streamlit-Oberfläche (Bereich B): anonymer Textablauf nach Vertrag v0.3, Ausweich-Demo zur Web-App.
+
+Rolle in der Architektur: dünner Client ohne Fachlogik. Die App ruft nur die Vertragsmethoden
+des Orchestrators auf (Start, Zug, Beenden, Feedback, Verwerfen) und zeigt `SessionView` an.
+Den Kern baut `core_factory.py`; das feste Testgespräch kommt aus `fixture_v03.py`.
+Der Verlauf lebt nur in `st.session_state`, also nur in der laufenden Browser-Sitzung.
+"""
 
 from hashlib import sha256
 import importlib.util
@@ -7,7 +13,7 @@ from time import perf_counter
 
 import streamlit as st
 
-# Sprachmodus am Rand: voice.py spricht Kundentexte und erkennt Aufnahmen (Autor: Lucas (A)).
+# Sprachmodus am Rand: voice.py spricht Kundentexte und erkennt Aufnahmen.
 import voice
 
 # Bezeichnungen und Fallbezüge kommen aus Fall- bzw. Bewertungsmodul, damit Streamlit und
@@ -21,12 +27,13 @@ from scenarios_v03 import (
 )
 
 
+# Ohne diese Module (z. B. in einer reinen B-Umgebung) bietet die App nur das Testgespräch an.
 CORE_MODULES = ("orchestrator_v03", "customer_v03", "scenarios_v03", "contract_v03", "core_factory")
 PRIVACY_NOTE = ("Aufnahmen werden zur Erkennung und Kundentexte zur Sprachausgabe an ElevenLabs gesendet; "
                 "beides wird nicht gespeichert. Bitte nur fiktive Angaben sprechen.")
 
 
-# --- Sprachmodus (Autor: Lucas (A), Review: Pauline (B)) ---
+# --- Sprachmodus ---
 # Streamlit lädt nach jeder Aktion neu. Deshalb merkt sich die App, welche Kundennachricht
 # schon gesprochen und welche Aufnahme schon erkannt wurde. Fällt die Stimme aus, bleibt
 # der Text-Chat vollständig nutzbar.
@@ -81,7 +88,10 @@ def apply_recording(state, audio):
 
 
 def model_api_key(state, provider):
-    """Merkt sich den Modellzugang getrennt vom Widget und von der Übung."""
+    """Merkt sich den Modellzugang getrennt vom Widget und von der Übung.
+
+    Der Key liegt nur in der Streamlit-Sitzung (Arbeitsspeicher) und wird nie angezeigt.
+    """
     keys = state.setdefault("model_api_keys", {})
     provider_id = provider.key_env
     saved = keys.get(provider_id, "")
@@ -188,7 +198,11 @@ def report_error(state, error):
 
 
 def act(state, operation, **fields):
-    """Führt eine Orchestrator-Aktion aus; eine Wiederholung derselben Aktion nutzt dieselbe `request_id`."""
+    """Führt eine Orchestrator-Aktion aus; eine Wiederholung derselben Aktion nutzt dieselbe `request_id`.
+
+    So erzeugt ein erneuter Klick nach `MODEL_UNAVAILABLE` keine doppelte Runde. Bei
+    `VERSION_CONFLICT` oder verschwundener Sitzung wird die gemerkte ID verworfen.
+    """
     view = state.view
     signature = (view["session_id"], view["version"], operation, fields)
     previous = state.get("pending_action")
@@ -251,7 +265,7 @@ def render_feedback(report, messages):
     if report["next_practice"]:
         st.subheader("Nächster Übungsschritt")
         st.text(report["next_practice"])
-    # Coach-Agent (Autor: Lucas (A), Review: Pauline (B)): nur, wenn ein geprüftes Coaching vorliegt.
+    # Coach-Agent: nur, wenn ein geprüftes Coaching vorliegt.
     if coaching := report.get("coaching"):
         st.subheader("Coach: Übungstipp")
         st.caption(CRITERIA.get(coaching["criterion_id"], coaching["criterion_id"]))
@@ -303,6 +317,7 @@ def render_session(state):
     if state.get("voice_mode"):
         speak_latest(state, view)
 
+    # --- Laufendes Gespräch: Eingabe, Beenden, Abbrechen ---
     if view["status"] == "active":
         if state.fixture_mode:
             # Im festen Testgespräch akzeptiert der Orchestrator nur die Beispielantwort.
@@ -336,6 +351,7 @@ def render_session(state):
             act(state, "end_conversation", action="abort")
         return
 
+    # --- Beendete Übung: freiwilliges Feedback, dann „Neue Übung“ (verwirft die Sitzung) ---
     st.write("Übung abgebrochen." if view["status"] == "aborted" else "Gespräch beendet.")
     if view["status"] == "completed" and view["snapshot_version"] is not None:
         status = view["feedback_status"]

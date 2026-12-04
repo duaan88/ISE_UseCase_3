@@ -12,6 +12,8 @@ import training
 
 
 class ReExportTests(unittest.TestCase):
+    """Sichert ab, dass alte Importe über `training` funktionieren und der v0.3-Kern nicht vom Altkern abhängt."""
+
     def test_training_exportiert_dieselben_objekte(self):
         # Gleiche Objekte, damit `except Modellfehler` und Patches überall greifen.
         for name in ("Blablador", "Modell", "Modellfehler", "Modellausgabefehler"):
@@ -27,6 +29,8 @@ class ReExportTests(unittest.TestCase):
 
 
 class PruefregelTests(unittest.TestCase):
+    """Sichert die gemeinsame Prüfregel „terminierte Auszahlungszusage“ ab."""
+
     def test_terminierte_zusage_wird_belegt(self):
         # Beispiel aus test_person_b_v03 / test_training: Termin und Auszahlung in einer Klausel.
         text = "Ich verstehe Ihren Ärger. Das Geld ist morgen garantiert da."

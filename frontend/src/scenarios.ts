@@ -1,4 +1,4 @@
-// Szenario-Karten und Leitfaden nach dem überarbeiteten Figma v6 (Autor: Lucas (A), 03.12.2026).
+// Szenario-Karten und Leitfaden nach dem überarbeiteten Figma v6.
 // Reine Anzeige- und Auswahlhilfen: Welche Varianten zu einer Karte gehören, liefert das Backend
 // (GET /options, Feld `group`); das Frontend wählt nur zufällig eine davon für den nächsten Start
 // („Bei jedem Start erwartet dich ein neuer Fall“, Figma 06/08 „Anderer Fall“, 19 „Neue Variante“).

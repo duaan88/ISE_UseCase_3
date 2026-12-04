@@ -18,6 +18,8 @@ from orchestrator_v03 import Orchestrator
 
 
 class CoreFactoryTests(unittest.TestCase):
+    """Sichert den Zusammenbau ab: Rubrik passend zum Fall, Zeitlimits je Agent, lokales Kundenmodell."""
+
     def setUp(self):
         # Modellwahl nur über die Standardwerte, unabhängig von der lokalen Umgebung.
         env = patch.dict("os.environ", {})

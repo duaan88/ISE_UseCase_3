@@ -42,6 +42,10 @@ import './session.css'
 const AUTO_RETRY_SECONDS = 10
 const GREETING_HINT = 'Begrüße die Kundin oder den Kunden und stelle dich vor.'
 
+/**
+ * Gesprächs-Screen: wählt nach `status` und `feedback_status` der SessionView zwischen
+ * laufendem Gespräch, Ladekarte und Auswertung. Die Zustände setzt allein der Orchestrator.
+ */
 export function SessionScreen({ api, t }: { api: ApiClient; t: Training }) {
   const view = t.view
   // Sitzung nicht mehr vorhanden (abgelaufen oder Server neu gestartet): nur noch „Neue Übung“.
@@ -62,6 +66,7 @@ export function SessionScreen({ api, t }: { api: ApiClient; t: Training }) {
   return <Conversation api={api} t={t} view={view} />
 }
 
+/** Laufendes bzw. gerade beendetes Gespräch mit Bühne, Verlauf, Eingabe und allen Dialogen. */
 function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: SessionView }) {
   const options = t.options
   const persona = personaFor(view.scenario_id)
@@ -94,6 +99,9 @@ function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: Ses
     setPausedAt(null)
   }
 
+  // --- Fehler nach Darstellung einordnen ---
+  // Eingabefehler erscheinen am Antwortfeld, Modellfehler (z. B. MODEL_UNAVAILABLE) als Dialog
+  // mit „Erneut versuchen“, Versions- und Zustandskonflikte nur als Hinweis (Ansicht ist schon aktuell).
   const turnError = t.error?.operation === 'turn' ? t.error : null
   const validation = turnError?.code === 'VALIDATION_ERROR' ? turnError : null
   const modelError = turnError && turnError.code !== 'VALIDATION_ERROR' && active
@@ -126,7 +134,7 @@ function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: Ses
     onTranscript, onUtterance: (text) => void onUtterance(text),
   })
   const listening = voice.mic === 'listening'
-  // Simulation „Nur Audio“ (Figma 14, Befund Pauline 5b): Solange vorgelesen wird und die Stimme
+  // Simulation „Nur Audio“ (Figma 14, Review-Befund 5b): Solange vorgelesen wird und die Stimme
   // funktioniert, bleibt der Kundentext ausgeblendet. Bei einem Audiofehler oder über
   // „Zu Text wechseln“ wird die letzte Kundenäußerung wieder sichtbar (Text-Fallback).
   const [textChosen, setTextChosen] = useState(false)
@@ -244,6 +252,7 @@ function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: Ses
           )} />
       </div>
 
+      {/* Steuerleiste: Pause, Mikrofon, Antwortfeld, Senden, Beenden; nach dem Ende die Abschlusskarte. */}
       {active ? (
         <form className="steuerung" onSubmit={(e) => void send(e)}>
           {micUsed && voice.mic === 'idle' && (
@@ -276,6 +285,7 @@ function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: Ses
         <ClosingCard t={t} view={view} elapsed={elapsed} />
       )}
 
+      {/* Dialoge: Datenschutzhinweis Sprache, Beenden, Pause, Gesprächsende, Verlassen, Modellfehler, Modellzugang. */}
       <Dialog open={voice.privacyOpen} title="Spracheingabe" onClose={voice.cancelPrivacy} actions={<>
         <Button onClick={voice.acceptPrivacy}>Verstanden, Aufnahme starten</Button>
         <Button variant="text" onClick={voice.cancelPrivacy}>Lieber tippen</Button>

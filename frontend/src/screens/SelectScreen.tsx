@@ -12,6 +12,7 @@ import { scenarioGroups } from '../scenarios'
 import type { Training } from '../state/useTraining'
 import './screens.css'
 
+/** Fallauswahl: eine Karte je Szenario; ein Klick führt ins Briefing. */
 export function SelectScreen({ t }: { t: Training }) {
   const options = t.options
   return (

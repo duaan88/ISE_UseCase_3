@@ -14,6 +14,7 @@ const accessLabel: Record<ModelAccessStatus['status'], string> = {
   verified: 'Zugang bestätigt',
 }
 
+/** Dialog zum Wechsel von Anbieter oder API-Key; `onApplied` meldet eine erfolgreiche Prüfung. */
 export function ModelAccessDialog({ api, onClose, onApplied }: {
   api: ApiClient; onClose: () => void; onApplied: () => void
 }) {

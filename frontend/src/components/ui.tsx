@@ -59,10 +59,12 @@ export function Button({ variant = 'primary', icon, wide, className = '', childr
   )
 }
 
+/** Kleines Etikett (z. B. Schwierigkeit, Modus) in neutraler, blauer oder grüner Tonalität. */
 export function Chip({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'blue' | 'green' }) {
   return <span className={`chip chip--${tone}`}>{children}</span>
 }
 
+/** Glas-Panel aus Figma v6 als Container für Inhaltsbereiche. */
 export function Panel({ children, className = '', as: Tag = 'section', ...rest }:
   { children: ReactNode; className?: string; as?: 'section' | 'div' | 'aside'; 'aria-label'?: string }) {
   return <Tag className={`panel ${className}`} {...rest}>{children}</Tag>

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { uiScaleFor } from './uiScale'
 
+// Sichert die Skalierung und ihre Grenzen für verschiedene Fenstergrößen ab.
 describe('uiScaleFor', () => {
   it('nimmt das kleinere Verhältnis von Breite und Höhe', () => {
     expect(uiScaleFor(1440, 900)).toBe(1)

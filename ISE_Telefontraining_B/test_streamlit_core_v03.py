@@ -1,4 +1,4 @@
-"""Streamlit mit As Orchestrator und nachgebildeten Modellantworten."""
+"""Streamlit mit dem echten Orchestrator und nachgebildeten Modellantworten."""
 
 from itertools import product
 import json
@@ -17,6 +17,8 @@ from test_person_b_v03 import AppTest, button
 
 @unittest.skipIf(AppTest is None, "requirements-streamlit.txt installieren")
 class CoreIntegrationTests(unittest.TestCase):
+    """Sichert Streamlit mit dem echten Kern ab: API-Key je Anbieter und beide Live-Abläufe."""
+
     def test_api_key_is_required_and_only_applies_to_the_selected_provider(self):
         app = AppTest.from_file(str(Path(__file__).with_name("streamlit_app.py"))).run()
         self.assertFalse(app.text_input)

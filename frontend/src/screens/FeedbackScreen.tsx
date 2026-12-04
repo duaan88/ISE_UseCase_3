@@ -74,6 +74,7 @@ export function FeedbackLoading({ view }: { view: SessionView }) {
   )
 }
 
+/** Auswertung eines abgeschlossenen Gesprächs; zeigt nur, was der geprüfte Bericht enthält. */
 export function FeedbackScreen({ t, view, feedback }: { t: Training; view: SessionView; feedback: Feedback }) {
   const options = t.options
   const persona = personaFor(view.scenario_id)

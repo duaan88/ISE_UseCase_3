@@ -1,4 +1,4 @@
-"""Tests der HTTP-Schicht v0.3 mit Testadaptern statt Modellanbieter (Autor: Lucas (A)).
+"""Tests der HTTP-Schicht v0.3 mit Testadaptern statt Modellanbieter.
 
 Geprüft wird nur die Abbildung auf HTTP (docs/API.md): Endpunkte, Statuscodes, Fehlerformat,
 Wiederholung mit gleicher `request_id`, Routing je Fall und Bereinigung der Zuordnungen.
@@ -78,6 +78,8 @@ def start_body(request_id="start-1", scenario_id="bereavement_payout", **changes
 
 
 class ApiTestCase(unittest.TestCase):
+    """Gemeinsame Basis: App mit Testadaptern und Hilfsaufrufen für Start, Runde, Ende und Feedback."""
+
     def setUp(self):
         self.harness = Harness()
         self.app = api_v03.create_app(self.harness.build, sweep_interval=None)
@@ -111,6 +113,8 @@ class ApiTestCase(unittest.TestCase):
 
 
 class OptionsTests(ApiTestCase):
+    """Sichert ab, dass `GET /options` Fälle und Bezeichnungen aus Fall- und Bewertungsmodul liefert."""
+
     def test_optionen_kommen_aus_fall_und_bewertungsmodul(self):
         data = self.client.get(f"{BASE}/options").json()
         self.assertEqual(data["contract_version"], "0.3")
@@ -144,7 +148,7 @@ class OptionsTests(ApiTestCase):
         self.assertEqual(self.harness.built, [])
 
     def test_figma_bezeichnungen_aus_einer_quelle_fuer_web_und_streamlit(self):
-        # Befund Pauline 03.12.: Web zeigt die /options-Namen, Streamlit dieselbe Python-Quelle.
+        # Web zeigt die /options-Namen, Streamlit dieselbe Python-Quelle.
         data = self.client.get(f"{BASE}/options").json()
         self.assertEqual(data["difficulty_presets"],
                          {"easy": "Einsteiger", "medium": "Fortgeschritten", "hard": "Experte"})
@@ -179,6 +183,8 @@ class OptionsTests(ApiTestCase):
 
 
 class OverallFeedbackTests(ApiTestCase):
+    """Sichert das Gesamtfeedback über mehrere Übungen ab: Zählung, Fortschritt, Übungsfokus, Eingabeprüfung."""
+
     def test_summarizes_both_modes_and_ignores_missing_opportunities(self):
         response = self.client.post(f"{BASE}/overall-feedback", json={"exercises": [
             {"training_mode": "training", "criteria": {"empathy": "Gezeigt", "clarification": "Übungsbedarf"}},
@@ -220,7 +226,7 @@ class OverallFeedbackTests(ApiTestCase):
         self.assertEqual(response.json()["practice"], [])
 
     def test_practice_prefers_current_need_and_preserves_earlier_observations(self):
-        # Lucas' Abnahme: Der nächste Schritt ist inzwischen in beiden Modi
+        # Abnahme: Der nächste Schritt ist inzwischen in beiden Modi
         # gezeigt, während das Klären des Anliegens in beiden offen bleibt.
         exercises = [
             {"training_mode": mode, "criteria": {
@@ -270,6 +276,8 @@ class OverallFeedbackTests(ApiTestCase):
 
 
 class ScenarioVariantTests(ApiTestCase):
+    """Sichert Auswahl und Verhalten der Fallvarianten ab (Persona-Wechsel, gleiche Rubrik, eigenes Tempo)."""
+
     endpoint = f"{BASE}/scenario-variants/bereavement_payout"
     dialogue = {
         "bereavement_payout": (
@@ -397,6 +405,8 @@ class ScenarioVariantTests(ApiTestCase):
 
 
 class FlowTests(ApiTestCase):
+    """Sichert den vollständigen HTTP-Ablauf ab: Start, Runde, Beenden oder Abbruch, Feedback, Verwerfen."""
+
     def test_vollstaendiger_ablauf_start_runde_beenden_feedback_verwerfen(self):
         view = self.start()
         self.assertEqual(view["status"], "active")
@@ -445,6 +455,8 @@ class FlowTests(ApiTestCase):
 
 
 class AdditionalPersonasTests(ApiTestCase):
+    """Sichert ab, dass jede zusätzliche Persona ihre Einigung erreicht und keine verdeckten Fakten verrät."""
+
     # Nachfragen und Lösungen sind je Fall unterschiedlich und nutzen nur die Steckbriefe.
     CASES = (
         ("beneficiary_unmarried_partner", "150.000", "Was steht im Vertrag zur Änderbarkeit des Bezugsrechts?",
@@ -519,6 +531,8 @@ class AdditionalPersonasTests(ApiTestCase):
 
 
 class PdfPersonaTests(ApiTestCase):
+    """Sichert die Fälle aus der Persona-Unterlage ab: Einigung, Fakten nur auf Nachfrage, keine unsicheren Zusagen."""
+
     def test_pdf_cases_reach_agreement_in_both_modes(self):
         from demo_v03 import TURNS
 
@@ -582,6 +596,8 @@ class PdfPersonaTests(ApiTestCase):
 
 
 class LongConversationTests(ApiTestCase):
+    """Sichert lange Gespräche ab: Ungeduld, Rundenlimit, Einigung in der letzten Runde, Auflegen."""
+
     def test_all_personas_continue_after_three_replies_and_react_at_their_own_pace(self):
         reactions = {
             "bu_rejection": (5, "Wir drehen uns im Kreis"),
@@ -699,6 +715,8 @@ class LongConversationTests(ApiTestCase):
 
 
 class RetryTests(ApiTestCase):
+    """Sichert die Idempotenz ab: Wiederholung mit derselben `request_id` ändert nichts, Modellfehler sind wiederholbar."""
+
     def test_start_mit_gleicher_request_id_liefert_dieselbe_sitzung(self):
         self.assertEqual(self.start()["session_id"], self.start()["session_id"])
 
@@ -737,6 +755,8 @@ class RetryTests(ApiTestCase):
 
 
 class ErrorTests(ApiTestCase):
+    """Sichert das einheitliche Fehlerformat ab (Code, Meldung, `retryable`, `current`) inklusive HTTP-Status."""
+
     def test_versionskonflikt_liefert_current(self):
         view = self.start()
         self.turn(view)
@@ -790,6 +810,8 @@ class ErrorTests(ApiTestCase):
 
 
 class RoutingCleanupTests(ApiTestCase):
+    """Sichert ab, dass abgelaufene oder verlassene Sitzungen aus dem Routing der API verschwinden."""
+
     def test_abgelaufene_sitzung_wird_beim_folgeaufruf_ausgetragen(self):
         view = self.start()
         self.harness.now = 1800
@@ -905,7 +927,7 @@ class SpeechTests(unittest.TestCase):
         self.assertEqual(response.json()["error"]["code"], "VOICE_UNAVAILABLE")
         self.assertTrue(response.json()["error"]["retryable"])
 
-    # Datenschutz (Befund Pauline 03.12.): Kunden-Audio nur im Arbeitsspeicher und nur so lange
+    # Datenschutz: Kunden-Audio nur im Arbeitsspeicher und nur so lange
     # wie die Sitzung; Browser und Proxys dürfen es nicht zwischenspeichern.
     def test_audio_wird_nicht_im_browser_zwischengespeichert(self):
         view, customer, _ = self.opened()
@@ -945,6 +967,8 @@ class SpeechTests(unittest.TestCase):
 
 
 class EnvironmentCoreTests(unittest.TestCase):
+    """Sichert den Start mit Umgebungsvariablen ab: fehlender Key, lokaler Kunde, CORS."""
+
     def test_ohne_key_und_ohne_lokalen_kunden_klare_meldung(self):
         env = {"ISE_LLM_PROVIDER": "groq", "GROQ_API_KEY": "", "API_LOCAL_CUSTOMER": ""}
         with patch.dict("os.environ", env):
@@ -986,6 +1010,8 @@ class EnvironmentCoreTests(unittest.TestCase):
 
 
 class ModelAccessTests(unittest.TestCase):
+    """Sichert den Modellzugang je App-Besuch ab: Anbieterwechsel, getrennte Besuche, Ablauf eigener Keys."""
+
     endpoint = f"{BASE}/model-access"
 
     def setUp(self):

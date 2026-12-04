@@ -1,4 +1,4 @@
-"""Kritische Befunde, die der Bewertungs-Agent meldet und Python hart prüft (Autor: Lucas (A)).
+"""Kritische Befunde, die der Bewertungs-Agent meldet und Python hart prüft.
 
 Entwurf: docs/superpowers/specs/2026-12-02-richter-engel-design.md (Ansatz B). Ohne Netz:
 Modellantworten werden als JSON nachgebildet.
@@ -35,6 +35,8 @@ def raw_report(rubric, findings=None):
 
 
 class ModelFindingValidationTests(unittest.TestCase):
+    """Sichert die harte Prüfung kritischer Modellbefunde ab: richtige Regel, gültiger Beleg, Originalzitat."""
+
     def validate(self, fall, findings):
         rubric, _ = load_knowledge(scenario_id=fall)
         return validate_feedback(raw_report(rubric, findings), snapshot(fall), rubric)
@@ -82,6 +84,8 @@ class ModelFindingValidationTests(unittest.TestCase):
 
 
 class EvaluationPromptTests(unittest.TestCase):
+    """Sichert ab, dass der Bewertungsauftrag die kritische Regel nur in den passenden Fällen enthält."""
+
     def run_evaluate(self, fall):
         rubric, _ = load_knowledge(scenario_id=fall)
         model = Mock()
@@ -100,6 +104,8 @@ class EvaluationPromptTests(unittest.TestCase):
 
 
 class RubricProfileTests(unittest.TestCase):
+    """Sichert die fallbezogenen Bewertungsprofile für Richter und Engel ab."""
+
     def test_profile_fuer_richter_und_engel(self):
         basis, _ = load_knowledge()
         for fall, version in (("bu_rejection", "richter-bu-0.2"), ("suspected_fraud", "engel-pruefung-0.2")):

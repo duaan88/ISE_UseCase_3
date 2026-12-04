@@ -5,6 +5,7 @@ import { summaryTitle } from './summaryTitle'
 
 const crit = (...levels: Level[]) => levels.map((level) => ({ level }))
 
+// Sichert ab, dass die Überschrift den Stufen folgt und kritische Befunde Lob ausschließen.
 describe('summaryTitle', () => {
   it('lobt nur, wenn alle bewertbaren Kriterien gezeigt wurden', () => {
     expect(summaryTitle(crit('Gezeigt', 'Gezeigt', 'Keine Gelegenheit'))).toBe('Gut gemacht!')

@@ -1,4 +1,10 @@
-"""Flüchtiger Modellzugang eines Web-Besuchs. Keine Schlüssel in SessionView oder Feedback."""
+"""Flüchtiger Modellzugang eines Web-Besuchs. Keine Schlüssel in SessionView oder Feedback.
+
+Rolle in der Architektur: Teil der API-Schicht (`api_v03.py`). Ein Besuch der Web-App kann
+einen eigenen API-Key für Blablador oder Groq hinterlegen. Der Key liegt nur im Arbeitsspeicher
+des Backends und verfällt nach 30 Minuten Inaktivität; ohne ihn gilt der Key aus der Umgebung.
+Der Orchestrator bemerkt davon nichts: Er spricht über `RequestModel` mit dem Modell.
+"""
 
 import os
 from contextvars import ContextVar
@@ -13,7 +19,9 @@ from customer_v03 import ExampleCustomerModel
 from llm_client import Blablador, Groq, Modell, Modellfehler, OpenAIChat, selected_provider
 
 PROVIDERS = {"blablador": Blablador, "groq": Groq}
+# Inaktivitätsfrist eines Besuchs (30 Minuten), wie bei den Sitzungen im Orchestrator.
 VISIT_IDLE_SECONDS = 1800
+# HTTP-Header mit der zufälligen Besuchs-ID (UUID), die das Frontend je App-Besuch erzeugt.
 VISIT_HEADER = "X-ISE-Visit"
 
 

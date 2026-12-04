@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { pickVoice, speakCloud, speechPlan, startRecognition, type BrowserRecognition } from './speech'
 
+// Sichert ab, wie Tonlage-Markierungen in Sprechweise (Tempo, Tonhöhe) übersetzt werden.
 describe('speechPlan', () => {
   it('liest Markierungen nicht vor, sondern übersetzt sie in Sprechweise', () => {
     const plan = speechPlan('Mein Mann hat eingezahlt … *schluchzt* und jetzt das.', 'Kundin')
@@ -19,6 +20,7 @@ describe('speechPlan', () => {
   })
 })
 
+// Sichert die Wahl einer deutschen Browser-Stimme passend zur Rolle ab.
 describe('pickVoice', () => {
   const voice = (name: string, lang: string) => ({ name, lang } as SpeechSynthesisVoice)
   const voices = [voice('Google US English', 'en-US'), voice('Microsoft Katja - German', 'de-DE'), voice('Microsoft Conrad - German', 'de-DE')]
@@ -34,6 +36,7 @@ describe('pickVoice', () => {
   })
 })
 
+// Sichert den Start der Spracherkennung im Browser ab.
 describe('startRecognition', () => {
   it('meldet vorläufigen und endgültigen Text sowie das Ende mit Fehlercode', () => {
     let rec!: BrowserRecognition
