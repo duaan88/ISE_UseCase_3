@@ -9,8 +9,6 @@
 @media (max-width: 700px) { .inhalt { margin: 0; padding: 24px 16px; } }
 
 .kopf { display: flex; flex-direction: column; gap: 4px; }
-.kopf--briefing { gap: 10px; }
-.briefing__varianten { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dialog.briefing__ladefenster { width: min(520px, calc(var(--vw) - 32px)); border-radius: 36px; }
 .briefing__ladefenster .dialog__text { width: 100%; color: var(--text); }
 .titel { font-size: 30px; font-weight: 700; letter-spacing: -0.3px; }
@@ -93,34 +91,29 @@
 }
 .fallkarte__titel { font-size: 16px; font-weight: 600; line-height: 22px; }
 
-/* Briefing */
-.spalten { display: flex; gap: 20px; align-items: flex-start; }
-.auftrag { flex: 1; display: flex; flex-direction: column; gap: 20px; padding: 26px 28px; }
-.auftrag__kopf { display: flex; gap: 16px; align-items: center; }
-.auftrag__icon {
-  width: 56px; height: 56px; flex-shrink: 0; border-radius: 18px; background: var(--blau);
-  display: flex; align-items: center; justify-content: center;
+/* Briefing (Figma 08/08d, Stand 04.12.): eine Glaskarte, links der Fall in einer hellen Fläche,
+   rechts Modus, Start und „Leitfaden ansehen“. */
+.briefing__titel { margin-bottom: 4px; }
+.briefing-karte { display: flex; gap: 40px; align-items: stretch; padding: 15px 40px 15px 15px; border-radius: 32px; }
+.briefing-fall {
+  flex: 0 0 500px; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 28px 24px 30px;
+  border-radius: 24px; background: linear-gradient(160deg, rgba(220, 232, 248, 0.75), rgba(233, 238, 246, 0.55));
+  text-align: center;
 }
-.auftrag__titel { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
-.auftrag__text { font-size: 14px; line-height: 21px; color: var(--text-2); }
-/* Figma 08 (Stand 03.12.): Trainingsfokus und Knopf zum Leitfaden-Overlay 08h. */
-.fokus { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 14px; background: var(--blau-06); }
-.fokus__label { font-size: 11px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--blau); }
-.fokus__text { font-size: 15px; line-height: 22px; font-weight: 500; }
-.leitfaden-knopf {
-  display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 0; border-radius: 14px;
-  background: rgba(233, 238, 246, 0.6); cursor: pointer; text-align: left;
+.briefing-fall__symbol {
+  width: 96px; height: 96px; border-radius: 28px; background: rgba(0, 55, 129, 0.08);
+  display: grid; place-items: center;
 }
-.leitfaden-knopf:hover { background: rgba(222, 230, 243, 0.9); }
-.leitfaden-knopf__icon {
-  width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: #e3ecf8;
-  display: flex; align-items: center; justify-content: center;
+.briefing-fall__glocke {
+  width: 70px; height: 70px; border-radius: 20px; background: var(--blau); display: grid; place-items: center;
 }
-.leitfaden-knopf__text { display: flex; flex-direction: column; gap: 2px; }
-.leitfaden-knopf__text strong { font-size: 15px; font-weight: 600; }
-.leitfaden-knopf__text small { font-size: 13px; color: var(--text-2); }
-.mikrocheck { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--gruen); }
-.mikrocheck--aus { color: var(--text-2); font-weight: 400; }
+.briefing-fall__titel { font-size: 24px; font-weight: 700; }
+.briefing-fall__chips { justify-content: center; max-width: 452px; }
+.briefing-fall__chips .chip { display: inline-flex; align-items: center; gap: 6px; }
+.briefing-fall__chips strong { font-weight: 600; color: var(--text); }
+/* Ohne Kurzform (älteres Backend) steht der ganze Fokus im Chip und darf umbrechen. */
+.briefing-fall__fokus { white-space: normal; display: inline; line-height: 18px; }
+.briefing-fall__neu { padding: 8px 15px; font-size: 14px; }
 
 /* Figma 08h: Overlay „Gesprächsleitfaden“, Schritte mit verbundenen Nummern. */
 .dialog--leitfaden[open] { align-items: stretch; width: min(520px, 92vw); }
@@ -137,8 +130,9 @@
 .leitfaden-liste strong { display: block; font-size: 15px; font-weight: 600; color: var(--text); }
 .leitfaden-liste small { display: block; font-size: 13px; color: var(--text-2); }
 
-.einrichten { width: 380px; flex-shrink: 0; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
-.einrichten__titel { font-size: 18px; font-weight: 600; }
+.einrichten { flex: 1; padding-top: 40px; display: flex; flex-direction: column; gap: 12px; }
+.einrichten__titel { font-size: 20px; font-weight: 600; }
+.einrichten__leitfaden { align-self: center; }
 .einrichten__hinweis { font-size: 12px; color: var(--text-2); }
 .modi { display: flex; flex-direction: column; gap: 14px; }
 .modus {
@@ -180,8 +174,9 @@
 @media (max-width: 825px) /* = 1100 Design-px bei Mindestskalierung 0,75 */ { .start__wege { flex-direction: column; } }
 
 @media (max-width: 760px) {
-  .spalten { flex-direction: column; align-items: stretch; }
-  .einrichten { width: auto; }
+  .briefing-karte { flex-direction: column; padding: 15px; }
+  .briefing-fall { flex-basis: auto; }
+  .einrichten { padding: 8px; }
 }
 @media (max-width: 520px) {
   .raster { grid-template-columns: 1fr; }

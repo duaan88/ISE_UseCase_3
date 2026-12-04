@@ -87,6 +87,12 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
+/** Wartet, bis das Fenster „Verbindung wird aufgebaut …“ (Figma 12, 1,5 s) wieder geschlossen ist. */
+async function waitConnected() {
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Verbindung wird aufgebaut …' })).toBeNull(),
+    { timeout: 3000 })
+}
+
 async function startConversation(mode: 'Training' | 'Simulation' = 'Training') {
   const user = userEvent.setup()
   render(<App />)
@@ -94,6 +100,7 @@ async function startConversation(mode: 'Training' | 'Simulation' = 'Training') {
   await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
   await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
   await screen.findByText('Begrüße die Kundin oder den Kunden und stelle dich vor.')
+  await waitConnected()
   return user
 }
 
@@ -199,7 +206,8 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Zurück zur Auswertung' }))
     await user.click(screen.getByRole('button', { name: 'Neue Variante' }))
     expect(await screen.findByRole('heading', { name: 'Szenario: Auszahlung nach Todesfall' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Andere Variante' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Neu generieren' })).toBeTruthy()
+    expect(screen.getByText('Anderer Fall')).toBeTruthy()
     expect(calls.filter(({ url }) => url.endsWith('/sessions'))).toHaveLength(1)
     await user.click(screen.getByRole('button', { name: 'Zurück zu den Szenarien' }))
     await user.click(await screen.findByRole('button', { name: 'Gesamtfeedback' }))
@@ -429,9 +437,9 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Gesamtfeedback' }))
     await user.click(screen.getByRole('button', { name: 'Nächster Schritt' }))
     await user.click(screen.getByRole('button', { name: 'Fall üben: Unklarer Todesfall im Ausland' }))
-    await user.click(screen.getByRole('button', { name: 'Neue Variante' }))
-    await screen.findByRole('button', { name: 'Andere Variante' })
-    await user.click(screen.getByRole('button', { name: /Gesprächsleitfaden/ }))
+    await user.click(screen.getByRole('button', { name: 'Neu generieren' }))
+    await screen.findByText('Anderer Fall')
+    await user.click(screen.getByRole('button', { name: 'Leitfaden ansehen' }))
     expect(screen.getByText('Vorhandene Angaben im Gespräch abgleichen')).toBeTruthy()
     expect(screen.queryByText(/Personenakte öffnen/)).toBeNull()
     await user.click(screen.getByRole('button', { name: /^Schließen$/ }))
@@ -440,7 +448,7 @@ describe('App', () => {
     expect(screen.getByText('Nächster Schritt')).toBeTruthy()
     expect(screen.getByRole('radio', { name: /Simulation/ }).getAttribute('aria-checked')).toBe('true')
 
-    await user.click(screen.getByRole('button', { name: 'Andere Variante' }))
+    await user.click(screen.getByRole('button', { name: 'Neu generieren' }))
     expect(calls.filter(({ url }) => url.includes('/scenario-variants/')).map(({ url }) => url.split('?')[1]))
       .toEqual(['focus=next_step', `focus=next_step&exclude=${first}`])
     expect(calls.some(({ url }) => url.endsWith('/sessions'))).toBe(false)
@@ -471,20 +479,19 @@ describe('App', () => {
     render(<App />)
     await user.click(screen.getByRole('button', { name: 'Training starten' }))
     await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
-    await user.click(screen.getByRole('button', { name: 'Neue Variante' }))
+    await user.click(screen.getByRole('button', { name: 'Neu generieren' }))
     const dialog = screen.getByRole('dialog', { name: 'Neue Variante wird vorbereitet' })
     expect((screen.getByRole('button', { name: 'Gespräch starten' }) as HTMLButtonElement).disabled).toBe(true)
     await user.click(within(dialog).getByRole('button', { name: 'Abbrechen' }))
     await act(async () => { respond([200, selection]) })
-    expect(screen.getByRole('button', { name: 'Neue Variante' })).toBeTruthy()
+    expect(screen.queryByText('Anderer Fall')).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'Neue Variante' }))
+    await user.click(screen.getByRole('button', { name: 'Neu generieren' }))
     expect(await screen.findByRole('alert')).toHaveProperty('textContent',
       expect.stringContaining('Dienst nicht erreichbar'))
     await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }))
-    await user.click(await screen.findByRole('button', { name: 'Zum Standardfall' }))
-    expect(screen.getByRole('button', { name: 'Neue Variante' })).toBeTruthy()
+    expect(await screen.findByText('Anderer Fall')).toBeTruthy()
     expect(calls.some(({ url }) => url.endsWith('/sessions'))).toBe(false)
   })
 
@@ -508,7 +515,7 @@ describe('App', () => {
     expect(screen.getByText('Experte')).toBeTruthy()
     expect(screen.getByRole('radio', { name: /Simulation/ }).getAttribute('aria-checked')).toBe('true')
     // Figma 08b/08h: Der Gesprächsleitfaden öffnet sich als Overlay, auch im Simulations-Briefing.
-    await user.click(screen.getByRole('button', { name: /Gesprächsleitfaden/ }))
+    await user.click(screen.getByRole('button', { name: 'Leitfaden ansehen' }))
     expect(within(screen.getByRole('dialog', { name: 'Gesprächsleitfaden' })).getByText('Daten abgleichen')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Schließen' }))
     await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
@@ -529,10 +536,9 @@ describe('App', () => {
     render(<App />)
     await user.click(await screen.findByRole('button', { name: 'Training starten' }))
     await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
-    expect(screen.getByText(/Anonym: kein Login/)).toBeTruthy()
+    // Figma 08 (Stand 04.12.): Überschrift wie im Figma, keine weiteren Hinweistexte außer Datenschutz.
+    expect(screen.getByRole('heading', { name: 'Wie möchtest du diesen Fall üben?' })).toBeTruthy()
     expect(screen.queryAllByText(/an ElevenLabs übermittelt/)).toHaveLength(count)
-    // Gesprächslimit aus /options (Teamentscheidung 03.12.: 12 Runden).
-    expect(screen.getByText(/höchstens 12 Runden/)).toBeTruthy()
   })
 
   it('Mikrofon im Dauerbetrieb: zeigt Text live, sendet nach der Sprechpause und hört danach weiter zu', async () => {
@@ -788,7 +794,7 @@ describe('Figma-Abgleich 03.12.', () => {
     ],
   }
 
-  it('zeigt eine Karte mit „+1 Persona“, wählt eine Variante und wechselt mit „Anderer Fall“', async () => {
+  it('zeigt eine Karte mit „+1 Persona“, wählt eine Variante und wechselt mit „Neu generieren“', async () => {
     options = GROUPED
     handler = (url) => (url.endsWith('/sessions') ? [201, sessionView({ scenario_id: 'benefit_inheritance' })] : [500, undefined])
     vi.spyOn(Math, 'random').mockReturnValue(0)
@@ -801,14 +807,50 @@ describe('Figma-Abgleich 03.12.', () => {
     await user.click(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }))
     expect(screen.getByText('Mitgefühl bei Trauer zeigen.')).toBeTruthy()
     expect(screen.getByText('ca. 10 Min')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Anderer Fall' }))
+    await user.click(screen.getByRole('button', { name: 'Neu generieren' }))
     await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
     await screen.findByText('Begrüße die Kundin oder den Kunden und stelle dich vor.')
-    // Erst Hauptfall (random = 0), „Anderer Fall“ nimmt die einzige andere Variante.
+    // Erst Hauptfall (random = 0), „Neu generieren“ nimmt die einzige andere Variante.
     expect(calls.at(-1)?.body?.scenario_id).toBe('benefit_inheritance')
     // Kopfzeile nennt das Szenario der Karte (Figma 13), nicht den internen Variantentitel.
     expect(screen.getByText('Auszahlung nach Todesfall')).toBeTruthy()
     vi.restoreAllMocks()
+  })
+
+  it('zeigt im Briefing den Fokus-Chip und in der Akte das meineAllianz-Angebot der Karte (Figma 08, Szenario-Daten)', async () => {
+    options = { ...GROUPED, scenarios: GROUPED.scenarios.map((card) => ({ ...card, focus_short: 'Empathie, Deeskalation',
+      meine_allianz_offer: { label: 'Meine Verträge', benefit: 'Vertragsdetails selbst nachlesen' } })) }
+    handler = (url) => (url.endsWith('/sessions') ? [201, sessionView()] : [500, undefined])
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const user = await startConversation()
+    const akte = screen.getByRole('complementary', { name: 'Personenakte' })
+    await user.click(within(akte).getByRole('button', { name: 'Akte öffnen' }))
+    await user.click(within(akte).getByRole('button', { name: 'Meine Verträge anbieten' }))
+    expect(within(akte).getByRole('button', { name: 'Meine Verträge angeboten' })).toHaveProperty('disabled', true)
+    vi.restoreAllMocks()
+
+    cleanup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Training starten' }))
+    await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
+    expect(screen.getByText('Empathie, Deeskalation').closest('.chip')?.getAttribute('title')).toBe('Mitgefühl bei Trauer zeigen.')
+  })
+
+  it('zeigt „Verbindung wird aufgebaut …“ und kehrt bei „Abbrechen“ ins Briefing zurück (Figma 12)', async () => {
+    options = GROUPED
+    handler = (url) => (url.endsWith('/sessions') ? [201, sessionView()] : [200, undefined])
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Training starten' }))
+    await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
+    await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Verbindung wird aufgebaut …' })
+    expect(within(dialog).getByText(/Gleich klingelt das Telefon/)).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Abbrechen' }))
+    expect(await screen.findByRole('heading', { name: 'Szenario: Auszahlung nach Todesfall' })).toBeTruthy()
+    // Die angelegte Sitzung wird verworfen (DELETE), nicht als Abbruch bewertet.
+    expect(calls.some(({ url }) => /\/sessions\/[^/]+$/.test(url))).toBe(true)
+    expect(calls.some(({ url }) => url.endsWith('/end'))).toBe(false)
   })
 
   it('öffnet die Personenakte, verlangt fehlende Angaben und zeigt Stimmung sowie Verlauf', async () => {

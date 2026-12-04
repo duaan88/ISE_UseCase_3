@@ -1,4 +1,4 @@
-// Screen „Briefing“ (Figma 08/08b, 278:4150, Stand 03.12.) mit Overlay „Gesprächsleitfaden“ (08h, 540:184).
+// Screen „Briefing“ (Figma 08/08b/08d, 278:4150, Stand 04.12.) mit Overlay „Gesprächsleitfaden“ (08h, 540:184).
 // Zeigt das Szenario der gewählten Karte, nicht die Persona: Wer anruft, erfährt man erst im Gespräch.
 // Die Karte liefert den Standardfokus. Eine Empfehlung oder Variante bringt ihren Übungsfokus mit.
 
@@ -6,11 +6,10 @@ import { useEffect, useRef, useState } from 'react'
 import iconBell from '../assets/figma/icon-bell.svg'
 import iconCaptionsBlue from '../assets/figma/icon-captions-blue.svg'
 import iconCaptions from '../assets/figma/icon-captions.svg'
-import iconCheckGreen from '../assets/figma/icon-check-green.svg'
+import iconClock from '../assets/figma/icon-clock.svg'
 import iconChevronLeft from '../assets/figma/icon-chevron-left.svg'
 import iconHeadphonesWhite from '../assets/figma/icon-headphones-white.svg'
 import iconHeadphones from '../assets/figma/icon-headphones.svg'
-import iconInfo from '../assets/figma/icon-info-leitfaden.svg'
 import iconPlay from '../assets/figma/icon-play-white.svg'
 import iconRefresh from '../assets/figma/icon-refresh.svg'
 import iconSparkles from '../assets/figma/icon-sparkles.svg'
@@ -26,11 +25,10 @@ import { groupOf, guideSteps } from '../scenarios'
 import { Button, Chip, Dialog, Panel } from '../components/ui'
 import { PRACTICE_TIPS } from '../practice'
 import type { Training } from '../state/useTraining'
-import { recognitionCtor } from '../voice/speech'
 import './screens.css'
 import './feedback.css'
 
-// Figma 08/08b: Was jeder Modus zeigt.
+// Figma 08/08b: Was jeder Modus zeigt (im Figma ausgeblendet, hier als Tooltip).
 const MODUS_TEXT: Record<TrainingMode, string> = {
   training: 'Avatar, Untertitel, Leitfaden & Personenakte',
   testing: 'Nur Stimme und Personenakte, keine Hilfen',
@@ -62,8 +60,6 @@ export function BriefingScreen({ api, t }: { api: ApiClient; t: Training }) {
   const difficulty = options.difficulty_presets[t.selection.preset] ?? t.selection.preset
   const starting = t.busy === 'start'
   const startError = t.error?.operation === 'start' ? t.error : null
-  // Figma 08 „Mikrofon bereit“: Spracheingabe im Browser vorhanden; sonst bleibt Text (Fallback).
-  const micReady = recognitionCtor() !== null
 
   const cancelVariant = () => {
     request.current = null
@@ -89,33 +85,23 @@ export function BriefingScreen({ api, t }: { api: ApiClient; t: Training }) {
     }
   }
 
+  // Figma 08/08d „Neu generieren“: Karten mit Fallgenerator holen eine neue Variante,
+  // sonst wird eine andere vorhandene Persona der Karte gewählt.
+  const canRegenerate = Boolean(card?.supports_variants) || (group?.variants.length ?? 0) > 1
+  const regenerate = () => {
+    if (card?.supports_variants) void prepareVariant()
+    else t.otherCase()
+  }
+  // Figma 08: Fokus als kurzer Chip; der ausführliche Trainingsfokus steht im Tooltip.
+  const focusShort = focus ? options.criteria[focus] ?? focus : card?.focus_short ?? card?.focus
+  const focusLong = focus ? PRACTICE_TIPS[focus] : card?.focus
+
   return (
     <main className="inhalt">
       <Button variant="text" icon={iconChevronLeft} className="zurueck" onClick={t.backToSelect}>
         Zurück zu den Szenarien
       </Button>
-      <header className="kopf kopf--zeile">
-        <div className="kopf kopf--briefing">
-          <h1 className="titel">Szenario: {title}</h1>
-          <div className="chips">
-            {cardPersona && <Chip>{cardPersona.product}</Chip>}
-            <Chip>{difficulty}</Chip>
-            {card?.minutes && <Chip>ca. {card.minutes} Min</Chip>}
-            <Chip tone="blue">Fiktiver Fall</Chip>
-            {variant && <Chip tone="green">Neue Variante</Chip>}
-          </div>
-        </div>
-        {card?.supports_variants ? (
-          <div className="briefing__varianten">
-            <Button variant="secondary" icon={iconRefresh} disabled={starting || preparing}
-              onClick={() => void prepareVariant()}>{variant ? 'Andere Variante' : 'Neue Variante'}</Button>
-            {variant && <Button variant="text" disabled={starting || preparing}
-              onClick={() => { t.setVariant(); setVariantError('') }}>Zum Standardfall</Button>}
-          </div>
-        ) : group && group.variants.length > 1 && (
-          <Button variant="secondary" icon={iconRefresh} disabled={starting} onClick={t.otherCase}>Anderer Fall</Button>
-        )}
-      </header>
+      <h1 className="titel briefing__titel">Szenario: {title}</h1>
       {variantError && (
         <div className="fehlerkarte" role="alert">
           <p>Die neue Variante konnte nicht vorbereitet werden. {variantError}</p>
@@ -125,61 +111,47 @@ export function BriefingScreen({ api, t }: { api: ApiClient; t: Training }) {
         </div>
       )}
 
-      <div className="spalten">
-        <Panel className="auftrag">
-          <div className="auftrag__kopf">
-            <div className="auftrag__icon"><img src={iconBell} alt="" width={26} height={26} /></div>
-            <div>
-              <h2 className="auftrag__titel">Gleich klingelt das Telefon</h2>
-              <p className="auftrag__text">
-                Wer anruft und warum, erfährst du erst im Gespräch, genau wie im echten Kundenservice.
-                {/* Rundenlimit aus /options (Teamentscheidung 03.12.), nicht im Frontend festgeschrieben. */}
-                {scenario?.turn_limit && ` Das Gespräch hat höchstens ${scenario.turn_limit} Runden.`}
-              </p>
-            </div>
+      {/* Figma 08 (Stand 04.12.): eine Karte, links der Fall, rechts Modus und Start. */}
+      <Panel className="briefing-karte">
+        <div className="briefing-fall">
+          <div className="briefing-fall__symbol" aria-hidden="true">
+            <span className="briefing-fall__glocke"><img src={iconBell} alt="" width={30} height={30} /></span>
           </div>
-          {(focus || card?.focus) && (
-            <div className="fokus">
-              <h3 className="fokus__label">Dein Trainingsfokus</h3>
-              <p className="fokus__text">{focus ? options.criteria[focus] ?? focus : card?.focus}</p>
-              {focus && PRACTICE_TIPS[focus] && <p className="fokus__text">{PRACTICE_TIPS[focus]}</p>}
-            </div>
+          <h2 className="briefing-fall__titel">Gleich klingelt das Telefon</h2>
+          <div className="chips briefing-fall__chips">
+            {cardPersona && <Chip>{cardPersona.product}</Chip>}
+            <Chip>{difficulty}</Chip>
+            {variant && <Chip tone="green">Anderer Fall</Chip>}
+            {card?.minutes && <Chip><img src={iconClock} alt="" width={12} height={12} />ca. {card.minutes} Min</Chip>}
+            {focusShort && (
+              <span className="chip chip--neutral briefing-fall__fokus" title={focusLong ?? undefined}>
+                Fokus: <strong>{focusShort}</strong>
+              </span>
+            )}
+          </div>
+          {canRegenerate && (
+            <Button variant="secondary" icon={iconRefresh} className="briefing-fall__neu"
+              disabled={starting || preparing} onClick={regenerate}>Neu generieren</Button>
           )}
-          <button type="button" className="leitfaden-knopf" onClick={() => setGuideOpen(true)}>
-            <span className="leitfaden-knopf__icon"><img src={iconInfo} alt="" width={18} height={18} /></span>
-            <span className="leitfaden-knopf__text">
-              <strong>Gesprächsleitfaden</strong>
-              <small>So läuft jedes Gespräch ab: {guideSteps(hasCaseFile).length} Schritte</small>
-            </span>
-          </button>
-        </Panel>
+        </div>
 
-        <Panel as="aside" className="einrichten" aria-label="Gespräch einrichten">
-          <h2 className="einrichten__titel">So möchtest du üben</h2>
+        <div className="einrichten" role="group" aria-label="Gespräch einrichten">
+          <h2 className="einrichten__titel">Wie möchtest du diesen Fall üben?</h2>
           <div role="radiogroup" aria-label="Modus" className="modi">
             {(Object.keys(options.training_modes) as TrainingMode[]).map((mode) => {
               const active = t.selection.mode === mode
               return (
-                <button key={mode} type="button" role="radio" aria-checked={active}
+                <button key={mode} type="button" role="radio" aria-checked={active} title={MODUS_TEXT[mode]}
                   className={`modus${active ? ' modus--aktiv' : ''}`} onClick={() => t.setMode(mode)}>
                   <span className="modus__icon">
                     <img src={MODUS_ICON[mode][active ? 0 : 1]} alt="" width={20} height={20} />
                   </span>
-                  <span className="modus__text">
-                    <strong>{options.training_modes[mode]}</strong>
-                  <small>{variant
-                    ? (mode === 'training' ? 'Untertitel, Leitfaden und Gesprächsverlauf' : 'Nur Stimme – Text bei Bedarf')
-                    : MODUS_TEXT[mode]}</small>
-                  </span>
+                  <span className="modus__text"><strong>{options.training_modes[mode]}</strong></span>
                   <img src={active ? radioOn : radioOff} alt="" width={20} height={20} />
                 </button>
               )
             })}
           </div>
-          <p className={`mikrocheck${micReady ? '' : ' mikrocheck--aus'}`}>
-            {micReady && <img src={iconCheckGreen} alt="" width={14} height={14} />}
-            {micReady ? 'Mikrofon bereit' : 'Spracheingabe in diesem Browser nicht verfügbar – du tippst deine Antworten.'}
-          </p>
           <Button wide icon={iconPlay} disabled={starting || preparing} onClick={() => void t.start()}>
             {starting ? 'Gespräch wird gestartet …' : 'Gespräch starten'}
           </Button>
@@ -190,14 +162,18 @@ export function BriefingScreen({ api, t }: { api: ApiClient; t: Training }) {
                 onClick={() => void t.retry()}>Erneut versuchen</Button>}
             </div>
           )}
-          <p className="einrichten__hinweis">
-            Der Modus gilt für das ganze Gespräch. Anonym: kein Login, das Gespräch wird nicht gespeichert.
-            {/* Datenschutz: Mit Cloud-Stimme verlässt der Kundentext das Backend. */}
-            {options.cloud_voice && ' Zum Vorlesen werden die Kundentexte an ElevenLabs übermittelt; das Audio '
-              + 'liegt nur während der Übung im Arbeitsspeicher.'}
-          </p>
-        </Panel>
-      </div>
+          <Button variant="text" className="einrichten__leitfaden" onClick={() => setGuideOpen(true)}>
+            Leitfaden ansehen
+          </Button>
+          {/* Datenschutz: Mit Cloud-Stimme verlässt der Kundentext das Backend (nicht im Figma, aber Pflichthinweis). */}
+          {options.cloud_voice && (
+            <p className="einrichten__hinweis">
+              Zum Vorlesen werden die Kundentexte an ElevenLabs übermittelt; das Audio liegt nur während
+              der Übung im Arbeitsspeicher.
+            </p>
+          )}
+        </div>
+      </Panel>
 
       <GuideDialog hasCaseFile={hasCaseFile} open={guideOpen} onClose={() => setGuideOpen(false)} />
       <Dialog className="briefing__ladefenster" open={preparing} title="Neue Variante wird vorbereitet"

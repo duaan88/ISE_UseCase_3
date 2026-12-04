@@ -44,3 +44,18 @@ Grundlage Figma: Seite „v6 – Hackathon“ (`278:2054`), überarbeitete Frame
 | N17 | **Offen fürs Figma-Team:** zwei Figma-Texte passen nicht zur App | — | (1) 03 „Fortschritt und Empfehlungen werden gespeichert“ → App: „Modus und Bewertungen werden in diesem Browser gespeichert“. (2) 11b „Konto löschen“ → App: „Trainingsprofil löschen?“ (es gibt kein Konto). Bitte Figma angleichen. Außerdem prüfen: 03 „Deine Einzelergebnisse siehst nur du.“ vs. Hinweis der Profilseite „für Mitnutzende dieses Browsers sichtbar“ |
 | N18 | Figma 11 „Stimmungsfarbe im Hintergrund – Pastellfarbe zeigt die Stimmung der Kundin“ | Fläche im Training fest in der Farbe der Persona | ✅ 04.12. (Branch `fix/stimmungsfarbe`): Fläche im Training in der Pastellfarbe der aktuellen Stimmung (Töne der Stimmungs-Chips), vor der ersten Stimmung Farbe der Persona; Simulation bleibt einheitlich. Kein Schalter (Figma 11 zeigt ihn als Einstellung; „Profil & Einstellungen“ hat keine Gesprächseinstellungen) |
 | N19 | Medaille in der Auswertung (19, eine silberne Medaille für alle) | dieselbe Medaille für jede Auswertung | ✅ 04.12. (Branch `fix/medaillen`): Gold (alle Kriterien „Gezeigt“), Silber (≥ 50 % der Punkte), Bronze (darunter); keine bei kritischem Befund oder ohne bewertbares Kriterium. Silber = Figma-Medaille, Gold/Bronze nur umgefärbt. **Offen fürs Figma-Team:** Gold- und Bronze-Variante sowie Chip „Gold-/Silber-/Bronze-Medaille“ neben „Dein Feedback“ in 19 ergänzen |
+
+## Nachtrag 04.12.: finales Figma (Ebenen 1–6)
+
+Letzter Abgleich mit dem finalen Figma (Seite „v6 – Hackathon“, alle Frames der Abschnitte 1–6), Branch
+`fix/figma-final`. Erlaubte Abweichung: Medaillen (N19).
+
+| # | Figma | Programm vorher | Umsetzung |
+|---|---|---|---|
+| N20 | Briefing 08/08b/08d neu: eine Karte, „Wie möchtest du diesen Fall üben?“, Chip „Fokus: …“, „Neu generieren“, Link „Leitfaden ansehen“, grüner Chip „Anderer Fall“ bei neuer Variante; „Mikrofon bereit“ und „Der Modus gilt …“ im Figma ausgeblendet | Fokus-Kasten, Leitfaden-Karte, „Neue/Andere Variante“, „Zum Standardfall“, Hinweistexte | ✅ umgesetzt. Kurzfokus aus `fallakten_v03.FOKUS_KURZ` über `/options` (`focus_short`), langer Fokus als Tooltip; „Zum Standardfall“ entfällt; Datenschutzhinweis ElevenLabs bleibt (Pflicht) |
+| N21 | 12/12b „Verbindung wird aufgebaut …“ | Start ohne Übergang | ✅ Fenster 1,5 s vor dem ersten Beitrag, Gesprächszeit beginnt danach; statt „MacBook Pro-Mikrofon erkannt“ „Spracheingabe bereit“ (Gerätename erst nach Freigabe bekannt); „Abbrechen“ verwirft die Sitzung und führt ins Briefing |
+| N22 | 13c/14b „Dein Mikrofon ist stumm. Frau Meier hört dich nicht. · Zum Sprechen Mikrofon antippen“ | ähnlicher Text | ✅ Wortlaut wie Figma |
+| N23 | „Szenario-Daten“: meineAllianz-Angebot je Szenario (Postfach, Meine Verträge, Vorsorge- & Nachlassplaner) | überall „Postfach anbieten“ | ✅ `MEINE_ALLIANZ_ANGEBOT` über `/options` (`meine_allianz_offer`), Knopf „<Bereich> anbieten“, Nutzen als Tooltip |
+| N24 | Start 05: Szenario-Auswahl auf der Startseite, „Training/Simulation starten“ direkt ins Briefing mit einem Modus (07e/08f, 07b/08g) | Start → Szenarienübersicht | offen, eigene Entscheidung |
+| N25 | **Offen fürs Figma-Team:** 08f/08g „Den Modus kannst du jederzeit im Gespräch wechseln“ und 04b „lässt sich im Gespräch jederzeit umschalten“ widersprechen Figma 11 („gilt fürs ganze Gespräch“) und 13 (kein Umschalter) | App: Modus gilt für das ganze Gespräch | Figma angleichen; außerdem N17 (11b „Konto löschen“) weiter offen |
+

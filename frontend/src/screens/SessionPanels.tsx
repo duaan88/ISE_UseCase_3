@@ -12,7 +12,7 @@ import iconChevronLeft from '../assets/figma/icon-chevron-left-16.svg'
 import iconList from '../assets/figma/icon-list.svg'
 import iconPencil from '../assets/figma/icon-pencil.svg'
 import iconUser from '../assets/figma/icon-user.svg'
-import type { CaseFile } from '../api/types'
+import type { CaseFile, MeineAllianzOffer } from '../api/types'
 import { guideSteps } from '../scenarios'
 import { moodTone } from './mood'
 
@@ -103,8 +103,8 @@ function initialAkte(file: CaseFile): AkteState {
  * Rechte Seitenleiste: im Training Reiter „Personenakte | Verlauf“ (Teamentscheidung 03.12.: der
  * Verlauf bleibt erreichbar, Figma 13 zeigt nur die Akte), in der Simulation nur die Akte (Figma 14).
  */
-export function RightPanel({ file, history, initiallyOpen }: {
-  file: CaseFile | null; history: ReactNode | null; initiallyOpen: boolean
+export function RightPanel({ file, offer, history, initiallyOpen }: {
+  file: CaseFile | null; offer: MeineAllianzOffer | null; history: ReactNode | null; initiallyOpen: boolean
 }) {
   const [open, setOpen] = useState(initiallyOpen)
   const [tab, setTab] = useState<'akte' | 'verlauf'>('akte')
@@ -133,14 +133,14 @@ export function RightPanel({ file, history, initiallyOpen }: {
         </div>
       ) : null}
       {tab === 'verlauf' && history ? history : (
-        <CaseFileView file={file} state={akte} setState={setAkte} />
+        <CaseFileView file={file} offer={offer} state={akte} setState={setAkte} />
       )}
     </SideRail>
   )
 }
 
-function CaseFileView({ file, state, setState }: {
-  file: CaseFile | null; state: AkteState | null; setState: (s: AkteState) => void
+function CaseFileView({ file, offer, state, setState }: {
+  file: CaseFile | null; offer: MeineAllianzOffer | null; state: AkteState | null; setState: (s: AkteState) => void
 }) {
   if (!file || !state) {
     return <p className="seitenleiste__hinweis">Für diesen Fall gibt es keine Personenakte.</p>
@@ -236,9 +236,10 @@ function CaseFileView({ file, state, setState }: {
         <p className="akte__zweispaltig">
           <strong>{file.meine_allianz ? 'Registriert' : 'Nicht registriert'}</strong>
           {!file.meine_allianz && (
-            <button type="button" className="akte__postfach" disabled={state.offered}
+            // Angebot je Szenario-Karte („Szenario-Daten“); ohne Angabe vom Backend wie Figma 13 das Postfach.
+            <button type="button" className="akte__postfach" disabled={state.offered} title={offer?.benefit}
               onClick={() => setState({ ...state, offered: true })}>
-              {state.offered ? 'Postfach angeboten' : 'Postfach anbieten'}
+              {`${offer?.label ?? 'Postfach'} ${state.offered ? 'angeboten' : 'anbieten'}`}
             </button>
           )}
         </p>

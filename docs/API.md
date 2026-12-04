@@ -100,6 +100,11 @@ Szenario-Karte, zu der die Persona-Variante gehört), `focus` (Trainingsfokus de
 `versicherte_person`; `vorgang` mit `titel`, `status`, `seit`; `meine_allianz` als Boolean). Die Akte ist
 reine Anzeige; der Kunden-Agent kennt dieselben Kontaktdaten und nennt sie nur auf Nachfrage.
 `supports_variants` zeigt je Fall, ob das Briefing weitere Varianten anfordern kann.
+Seit 04.12. (finales Figma) kommen additiv `focus_short` (Kurzform des Fokus für den Chip „Fokus: …“
+im Briefing, Figma 08) und `meine_allianz_offer` (`{"label", "benefit"}`: passendes meineAllianz-Angebot
+der Szenario-Karte für Leitfaden-Schritt 5, z. B. „Meine Verträge“; Figma „Szenario-Daten“) hinzu.
+Beide sind reine Anzeigedaten, gelten für alle Varianten einer Karte und können bei älteren
+Backends fehlen.
 `practice_cases` ordnet Kriterien-IDs jeweils einen fachlich passenden, auswählbaren
 Fall und eine öffentliche Begründung zu. Die Web-App nutzt diese Zuordnung mit der
 Rangfolge `practice` aus dem Gesamtfeedback oder mit einem selbst gewählten Fokus.

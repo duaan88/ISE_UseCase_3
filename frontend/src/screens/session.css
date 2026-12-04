@@ -381,3 +381,7 @@
 .dialog--blau .dialog__icon { background: #e3ecf8; }
 .dialog__neben { display: flex; justify-content: center; gap: 4px; padding-top: 6px; border-top: 1px solid var(--linie); }
 .dialog__aktionen .dialog__neben .btn { width: auto; font-size: 13px; color: var(--text-2); }
+
+/* Figma 12/12b: Fenster „Verbindung wird aufgebaut …“ mit Hinweis zur Spracheingabe. */
+.dialog--verbindung .dialog__text { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.verbindung__mikro { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
