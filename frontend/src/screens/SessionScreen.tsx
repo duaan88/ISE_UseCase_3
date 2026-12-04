@@ -116,10 +116,12 @@ function Conversation({ api, t, view }: { api: ApiClient; t: Training; view: Ses
     if (await t.sendTurn(full)) setDraft('')
   }, [t, setDraft])
   // Sprachmodus Stufe 2: Hat das Backend eine ElevenLabs-Stimme, spricht sie; sonst die Browser-Stimme.
+  // Vorlesen ist in Training und Simulation von Anfang an an (Entscheidung 04.12.); im Training
+  // lässt es sich über „Vorlesen an/aus“ abschalten.
   const sessionId = view.session_id
   const cloudUrl = useCallback((messageId: string) => speechUrl(sessionId, messageId), [sessionId])
   const voice = useVoice({
-    messages: view.messages, rolle: persona?.rolle ?? null, speakByDefault: simulation,
+    messages: view.messages, rolle: persona?.rolle ?? null, speakByDefault: true,
     cloudUrl: options?.cloud_voice ? cloudUrl : null,
     // Nicht zuhören, solange die Antwort entsteht, ein Dialog offen ist oder das Gespräch vorbei ist.
     hold: !active || t.busy !== null || modelError !== null || endOpen || leaveOpen || pausedAt !== null || modelAccessOpen,

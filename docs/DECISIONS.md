@@ -1,5 +1,13 @@
 # Entscheidungen
 
+## 04.12.2026 – Vorlesen auch im Training standardmäßig an
+
+Bisher las die Web-App Kundenantworten nur in der Simulation automatisch vor; im
+Training musste man erst „Vorlesen an“ wählen, sodass man den Kunden scheinbar nicht
+hörte. Jetzt startet Vorlesen in beiden Modi eingeschaltet (ElevenLabs-Stimme, sonst
+Browser-Stimme). Im Training bleibt der Kundentext sichtbar und der Knopf schaltet das
+Vorlesen ab. Änderung nur im Frontend (`SessionScreen.tsx`), kein Vertrag betroffen.
+
 ## 03.12.2026 – Modellzugang während Training und Simulation
 
 Der Schlüssel-Dialog öffnet sich über dem Gespräch. Ein bestätigter Blablador-

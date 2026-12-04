@@ -25,7 +25,7 @@ export function resetPrivacyForTests() { privacyAcknowledged = false }
 export function useVoice({ messages, rolle, speakByDefault, hold, onTranscript, onUtterance, cloudUrl = null }: {
   messages: Message[]
   rolle: Rolle | null
-  /** Testing/Simulation ist „nur Stimme“ (Figma 14): dort ist Vorlesen standardmäßig an. */
+  /** Vorlesen beim Start an? Die Gesprächsansicht setzt es in Training und Simulation (seit 04.12.). */
   speakByDefault: boolean
   /** Erkennung ruhen lassen, z. B. während die Kundenantwort entsteht oder ein Fehlerdialog offen ist. */
   hold: boolean

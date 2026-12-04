@@ -701,6 +701,40 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: 'Zu Text wechseln' })).toBeNull()
   })
 
+  // Entscheidung 04.12.: Auch im Training liest die Kundin bzw. der Kunde von Anfang an vor
+  // (vorher nur in der Simulation); der Knopf „Vorlesen an/aus“ schaltet es ab.
+  it('liest im Training von Anfang an vor und lässt sich ausschalten', async () => {
+    vi.stubGlobal('SpeechSynthesisUtterance', class {
+      onend = null; onerror = null; lang = ''; voice = null; rate = 1; pitch = 1; volume = 1
+      text: string
+      constructor(text: string) { this.text = text }
+    })
+    const spoken: string[] = []
+    vi.stubGlobal('speechSynthesis', {
+      getVoices: () => [], cancel() {},
+      speak(u: { text: string }) { spoken.push(u.text) },
+    })
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView()]
+      if (url.endsWith('/turns')) return [200, sessionView({ version: 2, messages: [
+        ...sessionView().messages,
+        { id: 'm2', role: 'trainee', turn: 1, text: 'Guten Tag', assisted: false },
+        { id: 'm3', role: 'customer', turn: 1, text: 'Danke.', assisted: false },
+      ] })]
+      return [500, undefined]
+    }
+    const user = await startConversation('Training')
+    const toggle = screen.getByRole('button', { name: 'Vorlesen an' })
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    await user.type(screen.getByLabelText('Deine Antwort'), 'Guten Tag')
+    await user.click(screen.getByRole('button', { name: 'Senden' }))
+    // Kundenantwort wird vorgelesen (speak startet jeden Abschnitt per setTimeout) und bleibt lesbar.
+    await waitFor(() => expect(spoken.join(' ')).toContain('Danke'))
+    expect(screen.getByText('„Danke.“')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Vorlesen an' }))
+    expect(screen.getByRole('button', { name: 'Vorlesen aus' })).toBeTruthy()
+  })
+
   it('zeigt in der Simulation den Kundentext, wenn die Stimme ausfällt', async () => {
     await simulationWithVoice(true)
     expect(await screen.findByText('„Ich warte seit Wochen.“')).toBeTruthy()
