@@ -32,6 +32,9 @@ class VoiceTestCase(unittest.TestCase):
         cache_patch = patch("voice.CACHE_DIR", self.cache)
         cache_patch.start()
         self.addCleanup(cache_patch.stop)
+        # Vom Tarif abgelehnte Stimmen gelten je Prozess; jeder Test beginnt mit leerer Liste.
+        voice._UNAVAILABLE_VOICES.clear()
+        self.addCleanup(voice._UNAVAILABLE_VOICES.clear)
 
     def configure(self, **variables):
         os.environ.update({"ELEVENLABS_API_KEY": "test", **variables})
@@ -101,6 +104,65 @@ class SpeakTests(VoiceTestCase):
         self.configure(ELEVENLABS_VOICE_DEFAULT="v1")
         with patch("voice.urlopen", side_effect=TimeoutError()):
             self.assertIsNone(voice.speak("Hallo", "payout_missing"))
+
+
+def _refusal(code: int, status: str) -> HTTPError:
+    """Nachgebildete Ablehnung von ElevenLabs mit JSON-Fehlerantwort wie im Live-Test vom 04.12."""
+    body = io.BytesIO(json.dumps({"detail": {"status": status, "code": status}}).encode())
+    return HTTPError("https://api.elevenlabs.io", code, "Fehler", {}, body)
+
+
+class PersonaVoiceTests(VoiceTestCase):
+    """Sichert die Stimme je Persona ab: Zuordnung über den Namen, Reihenfolge und Tarif-Rückfall."""
+
+    def test_persona_aus_akte_und_variante(self):
+        self.assertEqual(voice.persona_for("bereavement_payout"), "Claudia Meier")
+        self.assertEqual(voice.persona_for("bereavement_payout_variant_empathy_a"), "Eva Lindner")
+        self.assertEqual(voice.persona_for("suspected_fraud_variant_next_step_b"), "Rafael Neumann")
+        self.assertEqual(voice.persona_for("household_cookie_jar"), "Karl Krümel")
+        self.assertIsNone(voice.persona_for("unbekannt"))
+
+    def test_jede_persona_der_faelle_hat_eine_stimme(self):
+        # Neue Fälle oder Varianten ohne Eintrag fielen sonst still auf die Standardstimme zurück.
+        personas = {voice.persona_for(scenario_id) for scenario_id in voice.SCENARIOS} - {None}
+        self.assertEqual(personas - set(voice.PERSONA_VOICES), set())
+        self.assertEqual(len(voice.PERSONA_VOICES), 21)
+
+    def test_stimme_aus_der_tabelle(self):
+        self.configure(ELEVENLABS_VOICE_DEFAULT="standard")
+        self.assertEqual(voice.voice_for("bereavement_payout"), "EXAVITQu4vr4xnSDxMaL")
+        self.assertEqual(voice.voice_for("beneficiary_change_variant_clarification_b"), "wBDOtfvhEE8WzytrtKvx")
+        self.assertEqual(voice.voice_for("household_cookie_jar"), "rZcizibcb1rTBqSwSjpY")
+
+    def test_fallvariable_ueberschreibt_die_tabelle(self):
+        self.configure(ELEVENLABS_VOICE_BEREAVEMENT_PAYOUT="eigene", ELEVENLABS_VOICE_DEFAULT="standard")
+        self.assertEqual(voice.voice_for("bereavement_payout"), "eigene")
+
+    def test_tarif_ablehnung_nutzt_standardstimme_und_merkt_sich_das(self):
+        self.configure(ELEVENLABS_VOICE_DEFAULT="standard")
+        replies = [_refusal(402, "paid_plan_required"), io.BytesIO(b"ID3standard"), io.BytesIO(b"ID3standard")]
+        with patch("voice.urlopen", side_effect=replies) as http:
+            self.assertEqual(voice.speak("Hallo", "household_cookie_jar"), b"ID3standard")
+            # Zweiter Aufruf geht direkt an die Standardstimme, ohne erneute Ablehnung.
+            self.assertEqual(voice.speak("Hallo", "household_cookie_jar"), b"ID3standard")
+        urls = [call.args[0].full_url for call in http.call_args_list]
+        self.assertTrue(urls[0].endswith("/rZcizibcb1rTBqSwSjpY"))
+        self.assertTrue(urls[1].endswith("/standard") and urls[2].endswith("/standard"))
+
+    def test_creator_tarif_ablehnung_mit_400(self):
+        self.configure(ELEVENLABS_VOICE_DEFAULT="standard")
+        replies = [_refusal(400, "free_users_not_allowed"), io.BytesIO(b"ID3standard")]
+        with patch("voice.urlopen", side_effect=replies):
+            self.assertEqual(voice.speak("Hallo", "bereavement_payout_variant_empathy_a"), b"ID3standard")
+        self.assertIn("nztoarMvjgs3c0c5DINJ", voice._UNAVAILABLE_VOICES)
+
+    def test_andere_fehler_ohne_rueckfall(self):
+        self.configure(ELEVENLABS_VOICE_DEFAULT="standard")
+        error = HTTPError("https://api.elevenlabs.io", 429, "Too Many Requests", {}, None)
+        with patch("voice.urlopen", side_effect=error) as http:
+            self.assertIsNone(voice.speak("Hallo", "household_cookie_jar"))
+        self.assertEqual(http.call_count, 1)
+        self.assertEqual(voice._UNAVAILABLE_VOICES, set())
 
 
 class TranscribeTests(VoiceTestCase):
