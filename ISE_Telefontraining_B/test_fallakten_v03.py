@@ -1,4 +1,4 @@
-"""Tests für Fallakten, Szenario-Gruppen und Stimmung (Figma-Abgleich 03.12.2026, Autor: Lucas (A))."""
+"""Tests für Fallakten, Szenario-Gruppen und Stimmung (Figma-Abgleich)."""
 
 import re
 import unittest
@@ -14,6 +14,8 @@ from test_v03 import START, RecordingCustomer
 
 
 class FallaktenTest(unittest.TestCase):
+    """Sichert die Anzeigedaten ab: jede Demo-Akte passt zu ihrem Fall, Stimmungswörter bleiben begrenzt."""
+
     def test_jeder_demofall_hat_akte_und_genau_eine_gruppe(self):
         self.assertEqual(set(DEMO_SCENARIO_IDS), set(fa.PERSONENAKTEN))
         varianten = [scenario_id for ids in fa.SZENARIO_GRUPPEN.values() for scenario_id in ids]
@@ -52,6 +54,8 @@ class FallaktenTest(unittest.TestCase):
 
 
 class StimmungInSessionViewTest(unittest.TestCase):
+    """Sichert ab, dass `SessionView` die Stimmung je Runde zeigt, aber nie die Ärgerstufe selbst."""
+
     def test_stimmung_je_runde_ohne_aergerstufe(self):
         core = Orchestrator(CustomerAgent(RecordingCustomer()))
         view = core.start_session(**{**START, "scenario_id": "bu_rejection"})
@@ -65,6 +69,8 @@ class StimmungInSessionViewTest(unittest.TestCase):
 
 
 class OptionsTest(unittest.TestCase):
+    """Sichert ab, dass die Optionen Gruppe, Trainingsfokus und Personenakte je Fall enthalten."""
+
     def test_options_liefern_gruppe_fokus_und_akte(self):
         client = TestClient(api_v03.create_app(sweep_interval=None))
         scenarios = {s["scenario_id"]: s for s in client.get("/api/v03/options").json()["scenarios"]}

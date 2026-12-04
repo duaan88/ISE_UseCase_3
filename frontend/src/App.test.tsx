@@ -92,6 +92,7 @@ async function startConversation(mode: 'Training' | 'Simulation' = 'Training') {
   return user
 }
 
+// Sichert den Ablauf der Oberfläche ab: Auswahl, Gespräch, Fehler- und Ladezustände, Feedback, Neue Übung.
 describe('App', () => {
   it.each(['Training', 'Simulation'] as const)('ändert den Modellzugang im Overlay während %s', async (mode) => {
     let active = 'blablador'
@@ -512,7 +513,7 @@ describe('App', () => {
     })
   })
 
-  // Datenschutz (Befund Pauline 03.12.): Mit Cloud-Stimme nennt das Briefing die Übermittlung an ElevenLabs.
+  // Datenschutz: Mit Cloud-Stimme nennt das Briefing die Übermittlung an ElevenLabs.
   it.each([[true, 1], [false, 0]])('nennt ElevenLabs im Briefing nur mit Cloud-Stimme (%s)', async (cloud, count) => {
     options = { ...OPTIONS, cloud_voice: cloud }
     handler = () => [500, undefined]
@@ -657,7 +658,7 @@ describe('App', () => {
     expect(within(end).getByText(/Minuten mit Frau Meier gesprochen/)).toBeTruthy()
   })
 
-  // Befund Pauline 5b: Simulation „Nur Audio“ blendet den Kundentext aus; Text-Fallback bei
+  // Review-Befund 5b: Simulation „Nur Audio“ blendet den Kundentext aus; Text-Fallback bei
   // Audiofehler oder über „Zu Text wechseln“. Browser-Stimme nachgebildet (gelingt oder scheitert).
   async function simulationWithVoice(fails: boolean) {
     class FakeUtterance {

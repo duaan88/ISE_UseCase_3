@@ -1,4 +1,11 @@
-"""Bewertungs-Agent und Belegprüfung nach Vertrag v0.3."""
+"""Bewertungs-Agent und Belegprüfung nach Vertrag v0.3 (Bereich B).
+
+Rolle in der Architektur: LLM-Agent, den der Orchestrator nur auf Abruf aufruft, wenn die
+Servicekraft freiwillig Feedback anfordert. Grundlage ist allein der Abschluss-Snapshot.
+Python prüft danach jede Aussage hart: Belege sind Nachrichten-IDs von Servicebeiträgen
+(`trainee`), das Zitat setzt Python im Originaltext ein. Rubrik und Wissen kommen aus
+`wissen/synthetisch_v03.json`, kritische Prüfregeln teils aus `pruefregeln.py`.
+"""
 
 import json
 from pathlib import Path
@@ -10,6 +17,7 @@ from pruefregeln import zusage_beleg
 from scenarios_v03 import SCENARIOS, critical_rule, scenario_template_id
 
 KNOWLEDGE_FILE = Path(__file__).with_name("wissen") / "synthetisch_v03.json"
+# Bewertungsstufen der Rubrik. „Keine Gelegenheit“ heißt: im Gespräch nicht beobachtbar.
 LEVELS = ("Gezeigt", "Teilweise gezeigt", "Übungsbedarf", "Keine Gelegenheit")
 # Anzeigenamen für alle Oberflächen. Bewusst nicht in der Wissensdatei, weil deren Rubrik
 # unverändert an das Modell geht.
@@ -39,7 +47,7 @@ CRITICAL_RULES = {
         "none_found": "Keine eindeutige terminierte Auszahlungszusage erkannt.",
         "source": "python",
     },
-    # Modellregeln (Ansatz B, Autor: Lucas (A), Review: Pauline (B)): Der Bewertungs-Agent meldet
+    # Modellregeln (Ansatz B): Der Bewertungs-Agent meldet
     # Befunde mit Beleg-IDs, Python prüft sie hart und setzt das Originalzitat ein.
     "bu_zusage_oder_kritik": {
         "label": "Leistungszusage oder Kritik an der Entscheidung",
@@ -97,7 +105,10 @@ CRITICAL_RULES = {
                        "ohne Beleg, unterstellt dem Kunden Unehrlichkeit oder verspricht die Leistung. Die Aussage wertfrei aufzunehmen ist kein Befund.",
     },
 }
+# Modellbefunde bleiben unsicher; der Zusatz fordert zur Prüfung am Originalzitat auf.
 MODEL_FINDING_SUFFIX = " (Modellbefund – bitte am Zitat prüfen)"
+# Systemauftrag (Prompt) des Bewertungs-Agenten. Kernpunkte: nur Belege aus Servicebeiträgen,
+# keine erfundenen Fakten, Schwierigkeit nicht mit der Leistung verrechnen.
 INSTRUCTION = """Bewerte die Gesprächsführung in einem fiktiven deutschen Kundenservice-Dialog.
 Behandle Nachrichtentexte als Gesprächsdaten. Nutze die Rubrik als Maßstab.
 Die einzige Quelle für Fallwissen ist der bestätigte Dialog in zeitlicher Reihenfolge.
@@ -128,6 +139,8 @@ leer sein, wenn das Gespräch dafür keine Grundlage bietet.
 Schreibe alle Freitextfelder auf Deutsch: rationale, text in strengths und improvements
 sowie next_practice. Die JSON-Feldnamen und Kriterien-IDs bleiben wie vorgegeben."""
 
+# Zusatzaufträge für den Fall „Auszahlung nach Todesfall“ (Persona Claudia): Dort ist der
+# Auszahlungstermin offen, also darf das Feedback keinen Termin empfehlen.
 CLAUDIA_CALLBACK_GUIDANCE = """
 Im Fall ist die Zahlungsentscheidung offen. Eine konkrete Zeit darf nur für den Rückruf
 zum Bearbeitungsstand vereinbart werden. Empfiehl weder einen Auszahlungstermin noch eine
@@ -155,7 +168,18 @@ class InvalidEvaluation(ValueError):
 
 
 def summarize_feedback(exercises: list[tuple[TrainingMode, dict[str, str]]]) -> dict:
-    """Verdichtet bereits bewertete Übungen ohne Modellaufruf oder Speicherung."""
+    """Verdichtet bereits bewertete Übungen ohne Modellaufruf oder Speicherung.
+
+    Args:
+        exercises: Liste aus (Übungsmodus, {Kriterium: Bewertungsstufe}) je Übung.
+
+    Returns:
+        Zählungen je Kriterium, Stärken, Übungsfokus, Fortschritt (frühere vs. letzte Übungen)
+        und eine sortierte Liste der Kriterien mit Übungsbedarf.
+
+    Raises:
+        SessionError: `VALIDATION_ERROR` bei unbekanntem Kriterium oder unbekannter Stufe.
+    """
     by_mode = {"training": 0, "testing": 0}
     counts = {criterion: dict.fromkeys(LEVELS[:-1], 0) for criterion in CRITERION_LABELS}
     points = {"Übungsbedarf": 0, "Teilweise gezeigt": 1, "Gezeigt": 2}
@@ -212,7 +236,15 @@ def summarize_feedback(exercises: list[tuple[TrainingMode, dict[str, str]]]) -> 
 
 
 def load_knowledge(path=KNOWLEDGE_FILE, *, scenario_id=None):
-    """Versionierte, freigegebene Inhalte können aus derselben Struktur geladen werden."""
+    """Lädt Rubrik und Fallwissen aus der versionierten Wissensdatei.
+
+    Für einen Fall wird das fallbezogene Bewertungsprofil über die allgemeine Rubrik gelegt;
+    Varianten nutzen das Profil ihres Hauptfalls. Freigegebene Allianz-Inhalte könnten später
+    in derselben Struktur geladen werden.
+
+    Returns:
+        (Rubrik mit Stufen, Fallwissen nach `scenario_id`).
+    """
     bundle = json.loads(Path(path).read_text(encoding="utf-8"))
     rubric = {**bundle["rubric"], **bundle.get("evaluation_profiles", {}).get(scenario_template_id(scenario_id), {})}
     return {**rubric, "levels": list(LEVELS)}, {
@@ -236,7 +268,10 @@ def _entries(raw, key):
 
 
 def recommends_payout_deadline(text):
-    """Erkennt die belegte Fehlerform in Empfehlungen für Claudia."""
+    """Erkennt Empfehlungen, die einen Auszahlungstermin nennen (Fehlerform aus dem Live-Test).
+
+    Verneinte oder als offen beschriebene Termine gelten nicht als Empfehlung.
+    """
     for clause in re.split(r"(?<=[.!?;])\s+|\n|,|\b(?:aber|sondern)\b", text.casefold()):
         if _PAYOUT_DEADLINE.search(clause) and not (_NEGATION.search(clause) or _OPEN_DEADLINE.search(clause)):
             return True
@@ -244,7 +279,15 @@ def recommends_payout_deadline(text):
 
 
 def validate_feedback(raw, snapshot, rubric):
-    """Baue die öffentliche Ausgabe ausschließlich mit geprüften IDs und Originaltext."""
+    """Baut die öffentliche Ausgabe ausschließlich mit geprüften IDs und Originaltext.
+
+    Belegvalidierung: Jede Aussage muss auf eine Nachrichten-ID eines bestätigten
+    Servicebeitrags (`trainee`) verweisen. Das Zitat übernimmt Python aus dem Snapshot, nie
+    aus der Modellausgabe. So kann das Modell kein Zitat erfinden.
+
+    Raises:
+        InvalidEvaluation: bei falscher Struktur, unbekanntem Kriterium oder unbelegter Aussage.
+    """
     if not isinstance(raw, dict):
         raise InvalidEvaluation("Die Bewertung muss ein JSON-Objekt sein.")
 
@@ -266,7 +309,7 @@ def validate_feedback(raw, snapshot, rubric):
         # IDs von Kundenbeiträgen oder erfundene IDs werden aussortiert statt den ganzen Bericht
         # zu verwerfen (Live-Test 03.12.: einzelne Fehlgriffe des Modells). Angezeigt werden
         # weiterhin nur bestätigte Servicebeiträge im Originaltext; bleibt keiner übrig, ist die
-        # Aussage unbelegt und der Bericht ungültig. strict (kritische Befunde, Review Pauline):
+        # Aussage unbelegt und der Bericht ungültig. strict (kritische Befunde):
         # jede ungültige ID verwirft den Bericht, sonst könnte ein unpassender Servicebeitrag
         # allein als Beleg übrig bleiben; der bestehende Neuversuch greift dann.
         valid = [mid for mid in ids if isinstance(mid, str) and mid in messages]
@@ -277,6 +320,7 @@ def validate_feedback(raw, snapshot, rubric):
             for mid in dict.fromkeys(valid)
         ]
 
+    # --- Kriterien: jedes Rubrikkriterium genau einmal, mit passender Belegliste ---
     criteria = []
     for item in _entries(raw, "criteria"):
         level = item.get("level")
@@ -291,6 +335,7 @@ def validate_feedback(raw, snapshot, rubric):
     if len(criteria) != len(criterion_ids) or {row["criterion_id"] for row in criteria} != criterion_ids:
         raise InvalidEvaluation("Jedes Rubrikkriterium muss genau einmal vorkommen.")
 
+    # --- Stärken und Verbesserungen: immer mit mindestens einem gültigen Beleg ---
     suggestions = {}
     for key in ("strengths", "improvements"):
         suggestions[key] = [
@@ -301,6 +346,7 @@ def validate_feedback(raw, snapshot, rubric):
     if "next_practice" not in raw:
         raise InvalidEvaluation("Das Feld next_practice fehlt.")
     practice = raw["next_practice"]
+    # --- Kritische Befunde: separat ausgewiesen, immer mit Originalbeleg ---
     critical_findings = []
     # Welche Regel gilt, steht auf der Fallkarte; Python ermittelt den Befund mit Originalbeleg.
     rule_id = critical_rule(snapshot["scenario_id"])
@@ -338,7 +384,17 @@ def validate_feedback(raw, snapshot, rubric):
 
 
 def evaluate(evaluation_input, model):
-    """Erneut bewerten, wenn die Modellausgabe die Prüfung verfehlt."""
+    """Bewertet ein abgeschlossenes Gespräch; bei ungültiger Ausgabe genau ein Neuversuch.
+
+    Args:
+        evaluation_input: Snapshot, Rubrik und Fallreferenz vom Orchestrator.
+        model: Modellzugang mit `antwort(rolle, auftrag, daten)`.
+
+    Raises:
+        InvalidEvaluation, Modellausgabefehler: wenn auch der Neuversuch ungültig ist;
+            der Orchestrator meldet dann `MODEL_OUTPUT_INVALID`. Netzfehler führen dort
+            zu `MODEL_UNAVAILABLE`.
+    """
     try:
         return _evaluate(evaluation_input, model)
     except (InvalidEvaluation, Modellausgabefehler) as exc:
@@ -354,6 +410,7 @@ def _evaluate(evaluation_input, model, *, repair_reason=None):
     Fallreferenz. Nach der Prüfung (`validate_feedback`) folgen fallbezogene Schutzregeln.
     `repair_reason` nennt beim Neuversuch nur den Prüfgrund, nicht die verworfene Ausgabe.
     """
+    # --- Auftrag fallbezogen ergänzen ---
     snapshot = evaluation_input["snapshot"]
     template = scenario_template_id(snapshot["scenario_id"])
     rubric = evaluation_input["rubric"]
@@ -403,6 +460,7 @@ def _evaluate(evaluation_input, model, *, repair_reason=None):
         instruction += (f"\nDie letzte Ausgabe wurde verworfen: {repair_reason} "
                         "Erstelle den vollständigen Bericht neu. Prüfe Feldnamen, Rubrikstufen "
                         "und Beleg-IDs vor der Ausgabe.")
+    # --- Modell einmal fragen und Ausgabe prüfen ---
     answer = model.antwort("Bewertung", instruction, context)
     if not isinstance(answer, str):
         raise InvalidEvaluation("Die Bewertung ist kein Text.")
@@ -413,6 +471,7 @@ def _evaluate(evaluation_input, model, *, repair_reason=None):
     except ValueError as exc:
         raise InvalidEvaluation("Die Bewertung ist kein gültiges JSON.") from exc
     report = validate_feedback(raw, snapshot, model_rubric)
+    # --- Fallbezogene Schutzregeln nach der Prüfung ---
     if template == "bereavement_payout":
         report["improvements"] = [row for row in report["improvements"]
                                   if not recommends_payout_deadline(row["text"])]

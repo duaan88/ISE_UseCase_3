@@ -1,4 +1,4 @@
-"""Vertragstests ohne Schlüssel und ohne As Kunden-Agenten."""
+"""Tests von Bewertungs-Agent und Streamlit (Bereich B) ohne Schlüssel und ohne Kunden-Agenten."""
 
 from pathlib import Path
 import io
@@ -18,6 +18,8 @@ except ImportError:
 
 
 class EvaluationTests(unittest.TestCase):
+    """Sichert den Bewertungs-Agenten ab: Neuversuch, fallbezogene Schutzregeln, Belege mit Originalsatz."""
+
     def test_bu_feedback_retries_invalid_critical_evidence_on_same_snapshot(self):
         snapshot = load_fixture("regular")
         snapshot["scenario_id"] = "bu_rejection_variant_next_step_a"
@@ -163,7 +165,7 @@ class EvaluationTests(unittest.TestCase):
         ]
         for message, text in zip(fixture["messages"], dialogue, strict=True):
             message["text"] = text
-        # Capture the request at the model boundary, independently of a simulated rating.
+        # Anfrage an der Modellgrenze mitschneiden, unabhängig von einer nachgebildeten Bewertung.
         model = Mock()
         model.antwort.side_effect = TimeoutError
         with self.assertRaises(TimeoutError):
@@ -230,6 +232,8 @@ def button(app, label):
 
 @unittest.skipIf(AppTest is None, "Optional: requirements-streamlit.txt installieren")
 class StreamlitTests(unittest.TestCase):
+    """Sichert den Streamlit-Ablauf ab: freiwilliges Feedback, Verwerfen, Fehler- und Ladezustände."""
+
     def start(self, fixture="regular"):
         app = AppTest.from_file(str(Path(__file__).with_name("streamlit_app.py"))).run()
         app.selectbox[0].set_value(fixture).run()
@@ -298,7 +302,7 @@ class StreamlitTests(unittest.TestCase):
         self.assertTrue(any("Unbelegte Auszahlungszusage" in item.value for item in app.markdown))
 
     def test_coach_abschnitt_nur_mit_coaching(self):
-        # Coach-Agent (Autor: Lucas (A), Review: Pauline (B)): Abschnitt nur, wenn Coaching vorliegt.
+        # Coach-Agent: Abschnitt nur, wenn Coaching vorliegt.
         app = self.start()
         for _ in range(3):
             self.round(app)
@@ -383,7 +387,7 @@ class StreamlitTests(unittest.TestCase):
 
 @unittest.skipIf(AppTest is None, "Optional: requirements-streamlit.txt installieren")
 class VoiceUiTests(unittest.TestCase):
-    """Sprachmodus in Streamlit ohne Netz und ohne Credits (Autor: Lucas (A), Review: Pauline (B))."""
+    """Sprachmodus in Streamlit ohne Netz und ohne Credits."""
 
     def setUp(self):
         # Keine echten Keys aus der Umgebung verwenden; jeder Test setzt, was er braucht.

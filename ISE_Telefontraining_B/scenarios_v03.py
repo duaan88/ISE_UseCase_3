@@ -1,4 +1,11 @@
-"""Synthetische Fallprofile und die deterministische Gesprächsdynamik."""
+"""Szenario-Engine: synthetische Fallprofile und die deterministische Gesprächsdynamik.
+
+Rolle in der Architektur: reine Python-Regeln ohne Sprachmodell. `evaluate_turn` bewertet
+jeden Servicebeitrag nach festen Mustern (Ärger, Vertrauen, offengelegte Fakten, zulässiger
+nächster Schritt). Der Orchestrator wendet das Ergebnis an, der Kunden-Agent bekommt nur
+`visible_case`, die Bewertung nur `Scenario.reference()`. Alle Fälle sind fiktiv.
+Fallkarten kommen aus `faelle.py`, Anzeigedaten aus `fallakten_v03.py`.
+"""
 
 import re
 from dataclasses import asdict, dataclass, replace
@@ -9,15 +16,18 @@ from faelle import FAELLE, Fall
 from fallakten_v03 import eigene_stammdaten
 from pruefregeln import zusage_beleg
 
+# Höchstzahl an Runden je Übung; Demo-Fälle erlauben längere Gespräche.
 RUNDENLIMIT = 6
 DEMO_TURN_LIMIT = 12
+# Version der synthetischen Fall- und Wissensdaten; landet in SessionView und Snapshot.
 VERSION = "synthetic-0.1"
 
+# Presets: Alle fünf Schwierigkeitsdimensionen erhalten dieselbe Stufe (1 = easy … 3 = hard).
 DIFFICULTIES = {preset: Difficulty(preset, level, level, level, level, level)
                 for level, preset in enumerate(("easy", "medium", "hard"), 1)}
 
 # Anzeigenamen für alle Oberflächen (Streamlit, Web-Frontend, Figma v6 W2–W4) aus einer Quelle
-# (Befund Pauline 03.12.). Die IDs bleiben stabil für API-Aufrufe und vorhandene Lernprofile.
+# Die IDs bleiben stabil für API-Aufrufe und vorhandene Lernprofile.
 # Die Schwierigkeit gehört zum Fall, nicht zur Bewertung; deshalb liegen die Bezeichnungen hier.
 DIFFICULTY_LABELS = {"easy": "Einsteiger", "medium": "Fortgeschritten", "hard": "Experte"}
 # Anzeigenamen der Übungsmodi für alle Oberflächen (GET /options der HTTP-Schicht).
@@ -41,7 +51,7 @@ DIMENSION_LABELS = {
 
 @dataclass(frozen=True)
 class RequestFact:
-    """Fakt der Fallakte, den Python erst nach gezielter Nachfrage freigibt (Autor: Lucas (A))."""
+    """Fakt der Fallakte, den Python erst nach gezielter Nachfrage freigibt."""
 
     id: str
     question: str  # Regex auf Fragen der Servicekraft (kleingeschrieben)
@@ -51,6 +61,15 @@ class RequestFact:
 
 @dataclass(frozen=True)
 class Scenario:
+    """Ein Fall mit allen Regeln der Gesprächsdynamik.
+
+    Die meisten Felder sind reguläre Ausdrücke (Regex), die Python auf die kleingeschriebenen
+    Servicebeiträge anwendet, z. B. `issue_words` (Frage nach dem Anliegen),
+    `clarification_words` (Frage, die den Fallhinweis freigibt), `action` (zulässiger
+    nächster Schritt) und `protected_words` (verdeckte Begriffe, die der Kunden-Agent vor der
+    Freigabe nicht nennen darf).
+    """
+
     id: str
     card: Fall
     openings: tuple[str, str, str]
@@ -240,7 +259,7 @@ SCENARIOS = {
         impatience=(7, "*zögert* Ich verliere den Überblick. Können Sie mir bitte einen Schritt nach dem anderen nennen?"),
         unresolved_farewell="*zögert* Ich brauche erst einmal eine Pause. Ich melde mich noch einmal, wenn ich das in Ruhe nachlesen konnte.",
     ),
-    # Persona-Unterlage, S. 5–6 (Autor: Lucas (A)). Ziel: Grund, Widerspruch und Ombudsmann kennen.
+    # Persona-Unterlage, S. 5–6. Ziel: Grund, Widerspruch und Ombudsmann kennen.
     "bu_rejection": Scenario(
         "bu_rejection",
         Fall("Ablehnung einer BU-Leistung", "Kunde",
@@ -288,7 +307,7 @@ SCENARIOS = {
         impatience=(4, "*laut* Wir drehen uns im Kreis. Was genau können Sie jetzt für mich tun?"),
         unresolved_farewell="*laut* So komme ich hier nicht weiter. Ich lege auf und hole mir Rat.",
     ),
-    # Persona-Unterlage, S. 9–10 (Autor: Lucas (A)). Ziel: Unterlagen anfordern, keine Zusage,
+    # Persona-Unterlage, S. 9–10. Ziel: Unterlagen anfordern, keine Zusage,
     # kein offen ausgesprochener Verdacht.
     "suspected_fraud": Scenario(
         "suspected_fraud",
@@ -691,7 +710,7 @@ SCENARIOS = {
         unresolved_farewell="Ich habe mir den Verlauf notiert. Ohne eine klare Auskunft kläre ich das schriftlich.",
         turn_limit=DEMO_TURN_LIMIT,
     ),
-    # Spaß-Fall für die Demo (Lucas, 03.12.): eigene, fiktive Figur, an keine bestehende Marke angelehnt
+    # Spaß-Fall für die Demo: eigene, fiktive Figur, an keine bestehende Marke angelehnt
     # im Namen. Fachlich ein normaler Hausrat-Einbruch: Hergang klären, Anzeige und Stehlgutliste
     # anfordern, Prüfung durch die Schadenabteilung anbieten, keinen Ersatz zusagen.
     "household_cookie_jar": Scenario(
@@ -744,6 +763,8 @@ SCENARIOS = {
 
 @dataclass(frozen=True)
 class _VariantPersona:
+    """Fiktive Persona einer Fallvariante (Name, Sprechweise, Ungeduld, Abschied)."""
+
     key: str
     name: str
     age: int
@@ -756,6 +777,8 @@ class _VariantPersona:
 
 @dataclass(frozen=True)
 class _VariantFamily:
+    """Zwei Personas und drei Übungsschwerpunkte, aus denen die Varianten eines Falls entstehen."""
+
     personas: tuple[_VariantPersona, _VariantPersona]
     # Pro Fokus: öffentliches Bedürfnis, Einstiegssatz, Frage nach Offenlegung.
     concerns: dict[str, tuple[str, str, str]]
@@ -903,6 +926,11 @@ _VARIANT_FAMILIES = {
 
 def _compose_variant(template: Scenario, scenario_id: str, persona: _VariantPersona,
                      family: _VariantFamily, concern: tuple[str, str, str]) -> Scenario:
+    """Setzt eine Variante aus Vorlage, Persona und Schwerpunkt zusammen.
+
+    Regeln, Rubrik und Stimmungslogik erbt die Variante von der Vorlage; nur Persona,
+    Einstiegstexte und öffentliche Fakten ändern sich.
+    """
     need, first_request, followup = concern
     openings = (
         f"Guten Tag, hier ist {persona.name}. {persona.issue}",
@@ -946,6 +974,7 @@ def scenario_template_id(scenario_id: str | None) -> str | None:
 
 
 def supports_scenario_variants(scenario_id: str) -> bool:
+    """Wahr, wenn es für diesen Hauptfall generierte Varianten gibt."""
     return scenario_id in _VARIANT_FAMILIES
 
 
@@ -963,7 +992,8 @@ def choose_scenario_variant(scenario_id: str, *, focus: str | None, exclude: str
     return {"scenario_id": selected, "template_id": scenario_id, "criterion_id": _VARIANTS[selected][1]}
 
 
-# Ältere Fälle bleiben für vorhandene Fixtures und Tests im Kern erreichbar.
+# Fälle, die die Oberflächen im Demo-Modus anbieten. Ältere Fälle außerhalb dieser Liste
+# bleiben für vorhandene Fixtures und Tests in `SCENARIOS` erreichbar.
 DEMO_SCENARIO_IDS = (
     "bereavement_payout", "bu_rejection", "beneficiary_change", "suspected_fraud",
     "beneficiary_unmarried_partner", "beneficiary_children", "benefit_business_partner", "benefit_bereavement_review",
@@ -987,10 +1017,13 @@ def critical_rule(scenario_id: str) -> str | None:
     return scenario.card.kritische_regel if scenario else None
 
 
+# --- Muster für die Bewertung eines Servicebeitrags (alle auf kleingeschriebenem Text) ---
+# Rückmeldung durch die Servicekraft selbst („ich melde mich …“) mit konkretem Zeitpunkt.
 _EMPLOYEE_FOLLOWUP = re.compile(r"\b(?:melde\s+(?:ich\s+)?mich|rufe\s+(?:ich\s+)?(?:sie\s+)?[^.!?;]*\bzurück|"
                                 r"gebe\s+ihnen\b.*\b(?:rückmeldung|zwischenstand|antwort))\b")
 _TIME = re.compile(r"\b(?:heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|"
                    r"freitag|samstag|sonntag|\d{1,2}\s*uhr)\b")
+# Abwertende Formulierungen, die den Ärger erhöhen.
 _DISMISSAL = re.compile(r"gedulden|nicht mein problem|selbst schuld|müssen sie (?:eben |wohl )?(?:noch (?:etwas )?)?warten")
 # Eindeutige direkte Anreden reichen für die Regie. Zitierte Aussagen bleiben Gesprächsdaten.
 _QUOTED_TEXT = re.compile(r'„[^“]*“|“[^”]*”|»[^«]*«|"[^"]*"')
@@ -999,12 +1032,19 @@ _PERSONAL_ATTACK = re.compile(
     r"(?:(?:ein|eine)\s+)?(?:dumm|unfähig|idiot(?:in)?|dummkopf)\b"
     r"|(?:^|[.!?;]\s*)(?:sie|du)\s+(?:idiot(?:in)?|dummkopf)\b"
 )
+# Empathie-Signale; Negationen in Angeboten machen einen Schritt unverbindlich.
 _EMPATHY = re.compile(r"ich verstehe|nachvollzieh|tut mir leid|ärgerlich|wartezeit belastet")
 _NEGATION = re.compile(r"\b(?:nicht|kein\w*|nie|vielleicht|falls|würde\w*|könnte\w*|sobald)\b")
 
 
 @dataclass(frozen=True)
 class Conversation:
+    """Gesprächszustand der Szenario-Engine, unveränderlich und je Runde neu erzeugt.
+
+    `anger` und `trust` liegen zwischen 1 und 5. `stalled_turns` zählt Beiträge ohne
+    Fortschritt in Folge (Grundlage der Ungeduldsstufen).
+    """
+
     anger: int
     trust: int = 2
     issue_known: bool = True
@@ -1015,12 +1055,21 @@ class Conversation:
 
 
 def start_context(difficulty: Difficulty) -> Conversation:
+    """Startzustand: Ärger hängt von der emotionalen Intensität ab, auf Stufe 3 ist das Anliegen verdeckt."""
     return Conversation(difficulty.emotional_intensity + 1, issue_known=difficulty.ambiguity < 3)
 
 
 def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversation,
                   text: str, *, opening: bool = False) -> tuple[Conversation, bool]:
-    """Kleine, fallgebundene Heuristik. Unsichere Schritte bleiben offen."""
+    """Kleine, fallgebundene Heuristik. Unsichere Schritte bleiben offen.
+
+    Bestimmt deterministisch, ohne Sprachmodell, wie ein Servicebeitrag das Gespräch verändert.
+    So bleibt die Gesprächsdynamik nachvollziehbar und testbar.
+
+    Returns:
+        Neuer `Conversation`-Zustand und ob der Beitrag einen zulässigen nächsten Schritt
+        anbietet (`eligible_step`). Nur dann darf die Kundin einer Einigung zustimmen.
+    """
     words = text.casefold()
     unquoted = _QUOTED_TEXT.sub(" ", words)
     if _PERSONAL_ATTACK.search(unquoted):
@@ -1039,6 +1088,7 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
         if issue and any(re.search(fact.question, part) for part in questions)
     }
 
+    # --- Zulässiger nächster Schritt: alle Bedingungen müssen im selben Beitrag erfüllt sein ---
     statements = [part.strip() for part in re.split(r"[.!?;]+", words)]
     # In einem Angebot müssen Handlung und Rückmeldung beide in Verantwortung
     # der Servicekraft liegen. Eine Negation im separaten Auszahlungssatz ist erlaubt.
@@ -1063,6 +1113,7 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
     valid_step = (context.clue_revealed and action and step_context and step_support
                   and (followup or not scenario.timed_followup) and not payout_promise and not unsafe_promise)
 
+    # --- Ärger und Vertrauen anpassen ---
     # Gezielte Fragen dürfen Fachbegriffe enthalten. Unerklärter Jargon in Aussagen
     # erhöht dagegen den Druck bei Braun und Richter.
     jargon = scenario.jargon_words and any(
@@ -1103,6 +1154,11 @@ def evaluate_turn(scenario: Scenario, difficulty: Difficulty, context: Conversat
 
 
 def visible_case(scenario: Scenario, difficulty: Difficulty, context: Conversation) -> dict:
+    """Daten, die der Kunden-Agent sehen darf: nur öffentliche und bereits freigegebene Fakten.
+
+    Verdeckte Fakten fehlen hier bewusst. So kann das Sprachmodell sie nicht verraten, egal
+    was der Prompt sagt. Ungeduld wird als Stufe 0–2 übergeben.
+    """
     impatience_level = 0
     impatience_style = None
     if scenario.impatience:
@@ -1124,6 +1180,6 @@ def visible_case(scenario: Scenario, difficulty: Difficulty, context: Conversati
         "vertrauen": context.trust,
         "anliegen_offengelegt": context.issue_known,
         # Eigene Kontaktdaten wie in der Personenakte der Web-App (fallakten_v03), damit Akte und
-        # Gespräch dieselben fiktiven Angaben nennen (Figma 13d, Autor: Lucas (A)).
+        # Gespräch dieselben fiktiven Angaben nennen (Figma 13d).
         "eigene_stammdaten": eigene_stammdaten(scenario.id),
     }

@@ -12,6 +12,7 @@ import { StartScreen } from './screens/StartScreen'
 import { SessionScreen } from './screens/SessionScreen'
 import { useTraining } from './state/useTraining'
 
+/** Wurzelkomponente: erzeugt den API-Client einmal und zeigt den Screen zum aktuellen Zustand. */
 export default function App() {
   const api = useMemo(() => new ApiClient(), [])
   const t = useTraining(api)

@@ -1,3 +1,5 @@
+"""Tests des v0.3-Gesprächskerns: Orchestrator, Kunden-Agent und Feedback-Ablauf ohne Netz."""
+
 import io
 import json
 import os
@@ -23,6 +25,8 @@ RUBRIC = {"version": "fixture-rubric", "criteria": {"empathy": "Belastung anerke
 
 
 class RecordingCustomer(ExampleCustomerModel):
+    """Beispielmodell, das jede Modellanfrage zur späteren Prüfung mitschreibt."""
+
     def __init__(self):
         self.calls = []
         self.failure = None
@@ -37,6 +41,8 @@ class RecordingCustomer(ExampleCustomerModel):
 
 
 class TransferRequestCustomer(RecordingCustomer):
+    """Beispielmodell, dessen Kundin um eine Weiterleitung bittet."""
+
     def antwort(self, role, prompt, data):
         self.calls.append((role, data))
         if len(self.calls) == 1:
@@ -64,6 +70,8 @@ def example_evaluation(evaluation_input):
 
 
 class TextFlowTests(unittest.TestCase):
+    """Sichert den Textablauf im Orchestrator ab: Gesprächsdynamik, Hinweisfreigabe, Einigung, Grenzen."""
+
     def setUp(self):
         self.model = RecordingCustomer()
         self.orchestrator = Orchestrator(CustomerAgent(self.model))
@@ -277,6 +285,8 @@ class TextFlowTests(unittest.TestCase):
 
 
 class FeedbackLifecycleTests(unittest.TestCase):
+    """Sichert den Feedback-Ablauf ab: unveränderlicher Snapshot, kein Feedback nach Abbruch, keine Doppelbewertung."""
+
     def create(self, evaluator=example_evaluation, **kwargs):
         return Orchestrator(CustomerAgent(ExampleCustomerModel()), evaluator=evaluator, rubric=RUBRIC, **kwargs)
 
@@ -374,6 +384,8 @@ class FeedbackLifecycleTests(unittest.TestCase):
 
 
 class FixturesTests(unittest.TestCase):
+    """Sichert ab, dass die gemeinsamen Fixtures zur Nachrichtenreihenfolge und zu den Beleg-IDs von v0.3 passen."""
+
     def test_fixtures_match_v03_message_order_and_expected_beleg_ids(self):
         checks = {
             "regular": ("agreement", 3, ("regular-m002", "regular-m004", "regular-m006")),
@@ -398,7 +410,7 @@ class FixturesTests(unittest.TestCase):
 
 
 class MarkerTests(unittest.TestCase):
-    """Tonlage-Markierungen im Kundentext (Sprachmodus, Autor: Lucas (A))."""
+    """Tonlage-Markierungen im Kundentext (Sprachmodus)."""
 
     def test_erlaubte_markierungen_bleiben(self):
         from customer_v03 import clean_markers

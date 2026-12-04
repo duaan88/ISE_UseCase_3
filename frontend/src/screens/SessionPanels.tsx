@@ -1,4 +1,4 @@
-// Seitenleisten des Gesprächs nach dem überarbeiteten Figma v6 (Autor: Lucas (A), 03.12.2026):
+// Seitenleisten des Gesprächs nach dem überarbeiteten Figma v6:
 // Gesprächsleitfaden (Figma 13/13b, Komponente „Seitenleiste – Leitfaden“), Personenakte (13/13d/14c/14d,
 // „Seitenleiste – Personenakte“) und Stimmungs-Chip (Komponente „Stimmung“).
 // Alles reine Anzeige- und Übungshilfe: Abhaken, Ergänzen und Bestätigen ändern nur den Zustand dieser

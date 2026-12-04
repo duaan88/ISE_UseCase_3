@@ -1,4 +1,4 @@
-// Einheitstests für Szenario-Karten und Variantenwahl (Figma 06/08, Autor: Lucas (A)).
+// Einheitstests für Szenario-Karten und Variantenwahl (Figma 06/08).
 import { describe, expect, it } from 'vitest'
 import type { Options } from './api/types'
 import { groupOf, pickVariant, scenarioGroups } from './scenarios'
@@ -12,6 +12,7 @@ const options = {
   ],
 } as unknown as Options
 
+// Sichert die Gruppierung der Szenario-Karten und die Wahl einer anderen Variante ab.
 describe('scenarios', () => {
   it('gruppiert nach group und nimmt den Hauptfall als Karte', () => {
     const groups = scenarioGroups(options)

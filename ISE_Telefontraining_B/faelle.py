@@ -22,6 +22,13 @@ NACHFRAGEN = {
 }
 @dataclass(frozen=True)
 class Fall:
+    """Fallkarte: öffentliche Persona und Einstieg, interne Fakten und Hinweis nur für Regie und Bewertung.
+
+    Die v0.3-Engine (`scenarios_v03.py`) nutzt Titel, Persona, Hinweis, interne Fakten,
+    erlaubte Schritte und die kritische Regel. Die Felder ab `hinweis_ausloeser` liest nur
+    noch der Altkern `training.py`.
+    """
+
     titel: str
     rolle: str
     persona: str

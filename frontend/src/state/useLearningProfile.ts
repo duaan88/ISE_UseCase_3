@@ -5,6 +5,7 @@ import type { Level, RatedExercise } from '../api/types'
 
 const LEVELS: readonly Level[] = ['Gezeigt', 'Teilweise gezeigt', 'Übungsbedarf', 'Keine Gelegenheit']
 
+/** Schlüssel im localStorage; die Versionsendung erlaubt spätere Formatwechsel. */
 export const LEARNING_PROFILE_KEY = 'ise-learning-profile-v1'
 
 /** Liest und prüft das gespeicherte Profil; null = nicht aktiviert, ungültige Daten werfen einen Fehler. */

@@ -1,4 +1,4 @@
-"""Tests für Modellzugang und Ausweichmodell ohne Netz (Autor: Lucas (A))."""
+"""Tests für Modellzugang und Ausweichmodell ohne Netz."""
 
 import io
 import json
@@ -24,6 +24,8 @@ class StubModel:
 
 
 class LlmClientTestCase(unittest.TestCase):
+    """Gemeinsame Basis: isoliert die Umgebungsvariablen des Modellzugangs je Test."""
+
     def setUp(self):
         # Modell-Variablen je Test isolieren.
         env = patch.dict("os.environ", {})
@@ -34,6 +36,8 @@ class LlmClientTestCase(unittest.TestCase):
 
 
 class BlabladorModelTests(LlmClientTestCase):
+    """Sichert die Modellwahl für Blablador ab (Argument vor Umgebungsvariable)."""
+
     def test_blablador_modell_aus_argument(self):
         client = Blablador("k", model="x")
         self.assertEqual(client.modellname, "x")
@@ -49,6 +53,8 @@ class BlabladorModelTests(LlmClientTestCase):
 
 
 class FallbackModelTests(LlmClientTestCase):
+    """Sichert das Ausweichmodell ab: genau ein Ausweichversuch, keine Gesprächsdaten im Protokoll."""
+
     def test_hauptmodell_antwortet_ohne_ausweich(self):
         primary, fallback = StubModel("A"), StubModel("B")
         self.assertEqual(FallbackModel(primary, fallback).antwort("Kunde", "a", {"x": 1}), "A")
@@ -86,6 +92,8 @@ class FallbackModelTests(LlmClientTestCase):
 
 
 class FactoryTests(LlmClientTestCase):
+    """Sichert ab, wann `blablador_model` ein Ausweichmodell einbaut und wann nicht."""
+
     def test_fabrik_standard(self):
         model = blablador_model("k", primary_timeout=8, fallback_timeout=30)
         self.assertIsInstance(model, FallbackModel)

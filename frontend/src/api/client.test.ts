@@ -6,6 +6,7 @@ function reply(status: number, body?: unknown) {
   return vi.fn().mockResolvedValue(new Response(body === undefined ? null : JSON.stringify(body), { status }))
 }
 
+// Sichert die Aufrufe des Clients und die Übersetzung von Fehlern in ApiError ab.
 describe('ApiClient', () => {
   it('startet eine Sitzung mit den festen Feldern des anonymen Textablaufs', async () => {
     const fetchMock = reply(201, { session_id: 's1', version: 0 })

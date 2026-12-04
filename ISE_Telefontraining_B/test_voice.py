@@ -1,4 +1,4 @@
-"""Tests der Sprachschicht ohne Netz und ohne ElevenLabs-Credits (Autor: Lucas (A)).
+"""Tests der Sprachschicht ohne Netz und ohne ElevenLabs-Credits.
 
 Jeder HTTP-Aufruf läuft über ein gepatchtes `voice.urlopen`; der Zwischenspeicher liegt in
 einem temporären Ordner. Umgebungsvariablen werden je Test isoliert.
@@ -17,6 +17,8 @@ import voice
 
 
 class VoiceTestCase(unittest.TestCase):
+    """Gemeinsame Basis: gepatchter HTTP-Aufruf, temporärer Ordner und isolierte Umgebungsvariablen."""
+
     def setUp(self):
         # Umgebung isolieren: alle ELEVENLABS_*-Variablen entfernen, nach dem Test zurücksetzen.
         env = patch.dict("os.environ", {})
@@ -36,6 +38,8 @@ class VoiceTestCase(unittest.TestCase):
 
 
 class SpeakTests(VoiceTestCase):
+    """Sichert die Sprachausgabe ab: Audio-Anweisungen, Stimme je Fall, keine Speicherung auf der Platte."""
+
     def test_markierungen_werden_zu_audio_anweisungen(self):
         self.assertEqual(voice.to_audio_tags("*schluchzt* Ich … weiß nicht."), "[crying] Ich … weiß nicht.")
 
@@ -100,6 +104,8 @@ class SpeakTests(VoiceTestCase):
 
 
 class TranscribeTests(VoiceTestCase):
+    """Sichert die Spracherkennung ab: deutsche Sprache, verständliche Fehler, keine Speicherung."""
+
     def test_transcribe_sendet_deutsch_und_liefert_text(self):
         self.configure()
         body = io.BytesIO(json.dumps({"text": "Guten Tag"}).encode())
@@ -134,6 +140,8 @@ class TranscribeTests(VoiceTestCase):
 
 
 class FixtureAudioTests(VoiceTestCase):
+    """Sichert das Laden der beigelegten Aufnahmen für das Testgespräch ab."""
+
     def test_fehlende_datei_gibt_none(self):
         with TemporaryDirectory() as folder, patch("voice.AUDIO_DIR", Path(folder)):
             self.assertIsNone(voice.fixture_audio("regular", "regular-m001"))

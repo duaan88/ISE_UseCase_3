@@ -96,6 +96,7 @@ export function recognitionCtor(win: Window = window): RecognitionCtor | null {
 /** Fenster mit Sprachausgabe (in TypeScript nicht an `Window` typisiert). */
 type SpeechWindow = Window & { SpeechSynthesisUtterance: typeof SpeechSynthesisUtterance }
 
+/** Wahr, wenn der Browser Text vorlesen kann (Web Speech API). */
 export function synthesisAvailable(win: Window = window): boolean {
   return 'speechSynthesis' in win && typeof (win as SpeechWindow).SpeechSynthesisUtterance === 'function'
 }

@@ -1,4 +1,9 @@
-"""Fiktive Fälle, Agentenrollen und Zustandsübergänge für das Telefontraining."""
+"""Fiktive Fälle, Agentenrollen und Zustandsübergänge für das Telefontraining.
+
+Altbestand: Die Anwendung nutzt den v0.3-Kern (`orchestrator_v03.py` und Agenten). Diese Datei
+bleibt für `app.py`, die Lernprofil-Demo und ältere Tests erhalten und exportiert die in
+`llm_client.py`, `faelle.py` und `pruefregeln.py` herausgelösten Namen weiter.
+"""
 
 from dataclasses import dataclass, replace
 import json

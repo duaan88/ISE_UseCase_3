@@ -1,5 +1,5 @@
 // Zustand des Sprachmodus im Gespräch (Stufe 1, Browser).
-// Mikrofon im Dauerbetrieb (Entscheidung Lucas, 03.12., ersetzt W9 „Mikrofon füllt nur das Textfeld“):
+// Mikrofon im Dauerbetrieb (Entscheidung vom 03.12., ersetzt W9 „Mikrofon füllt nur das Textfeld“):
 // Ein Klick schaltet es ein; es hört durchgehend zu und sendet die Antwort nach einer kurzen
 // Sprechpause automatisch. Während die Kundin bzw. der Kunde antwortet oder vorgelesen wird, ruht die
 // Erkennung (sonst würde sie die Vorlese-Stimme mitschreiben) und läuft danach von selbst weiter.
@@ -20,8 +20,13 @@ export type MicState = 'idle' | 'listening' | 'paused' | 'unavailable' | 'denied
 
 /** Hinweis zur Audioverarbeitung einmal je Browser-Tab bestätigen (nicht dauerhaft gespeichert). */
 let privacyAcknowledged = false
+/** Nur für Tests: setzt die Bestätigung des Datenschutzhinweises zurück. */
 export function resetPrivacyForTests() { privacyAcknowledged = false }
 
+/**
+ * Sprachmodus im Gespräch: liest neue Kundennachrichten vor und steuert das Mikrofon.
+ * Erkannter Text geht über `onTranscript`/`onUtterance` denselben Weg wie getippter Text.
+ */
 export function useVoice({ messages, rolle, speakByDefault, hold, onTranscript, onUtterance, cloudUrl = null }: {
   messages: Message[]
   rolle: Rolle | null

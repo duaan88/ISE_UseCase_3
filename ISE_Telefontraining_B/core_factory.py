@@ -13,7 +13,7 @@ from evaluation_v03 import load_knowledge
 from llm_client import Blablador, Modell, OpenAIChat, blablador_model
 from orchestrator_v03 import Orchestrator
 
-# Zeitlimits je Modellaufruf (Autor: Lucas (A)). Zuerst das schnelle Hauptmodell mit kurzem
+# Zeitlimits je Modellaufruf. Zuerst das schnelle Hauptmodell mit kurzem
 # Limit, bei Fehler das Ausweichmodell (llm_client.FallbackModel). Messung 02.12.: Kunde
 # alias-fast ~1,5 s, Ausweich ≤ 18 s; Bewertungswerte vorläufig, noch nicht live gemessen.
 CUSTOMER_TIMEOUT_S = 8
@@ -43,7 +43,8 @@ def build_provider_core(provider: type[OpenAIChat], api_key: str, *, scenario_id
                         live_customer: bool = True) -> Orchestrator:
     """Bindet beide Agenten an den gewählten Anbieter.
 
-    Im Gesprächskern bleiben Kundenantworten lokal. Nur angefordertes Feedback geht an die API.
+    Mit `live_customer=False` bleiben Kundenantworten lokal (Beispielmodell); dann geht nur
+    angefordertes Feedback an den Anbieter. Standard ist ein live antwortender Kunden-Agent.
     """
     customer, evaluation = provider_models(provider, api_key, live_customer=live_customer)
     return build_core(customer, evaluation, scenario_id=scenario_id)

@@ -19,6 +19,11 @@ export function speechUrl(sessionId: string, messageId: string, base: string = A
   return `${base.replace(/\/$/, '')}/sessions/${encodeURIComponent(sessionId)}/messages/${encodeURIComponent(messageId)}/speech`
 }
 
+/**
+ * Fehler eines API-Aufrufs im Vertragsformat: `code` (z. B. `MODEL_UNAVAILABLE`), Meldung,
+ * `retryable` für „Erneut versuchen“ und `current` (unveränderte SessionView, falls geliefert).
+ * `NETWORK` steht für „keine Antwort vom Server“ (Status 0).
+ */
 export class ApiError extends Error {
   readonly code: ErrorCode
   readonly retryable: boolean
@@ -43,6 +48,10 @@ export interface StartInput {
 
 type Fetch = typeof fetch
 
+/**
+ * Zentraler API-Client: eine Methode je Endpunkt aus docs/API.md.
+ * Jede Methode liefert die Antwort des Backends unverändert oder wirft `ApiError`.
+ */
 export class ApiClient {
   private readonly base: string
   private readonly fetchImpl: Fetch
@@ -115,6 +124,10 @@ export class ApiClient {
     await this.request('DELETE', `/sessions/${encodeURIComponent(sessionId)}`)
   }
 
+  /**
+   * Gemeinsamer HTTP-Aufruf mit Zeitlimit. `withVisit` sendet die Besuchs-ID, an der das
+   * Backend den Modellzugang dieses Besuchs erkennt (nur Aufrufe mit Modellbedarf).
+   */
   private async request<T>(method: string, path: string, body?: unknown,
     timeout = TIMEOUT_MS.default, withVisit = false): Promise<T> {
     const headers: Record<string, string> = {}
