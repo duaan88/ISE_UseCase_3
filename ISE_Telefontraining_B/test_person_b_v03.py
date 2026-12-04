@@ -110,6 +110,8 @@ class EvaluationTests(unittest.TestCase):
         rubric, _ = load_knowledge(scenario_id="bereavement")
         rows = [{"criterion_id": key, "level": "Gezeigt", "rationale": "Offene Nachfrage.",
                  "evidence_ids": [snapshot["messages"][1]["id"]]} for key in ("empathy", "clarification")]
+        rows += [{"criterion_id": key, "level": "Keine Gelegenheit", "rationale": "Kein Anlass.",
+                  "evidence_ids": []} for key in ("deescalation", "waiting")]
         model = Mock()
         model.antwort.return_value = json.dumps(dict(criteria=rows, strengths=[], improvements=[], next_practice=None))
         report = evaluate(dict(snapshot=snapshot, rubric=rubric), model)

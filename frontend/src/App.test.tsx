@@ -446,7 +446,9 @@ describe('App', () => {
     expect(screen.queryByText('Markus Engel')).toBeNull()
     expect(screen.getByText('Experte')).toBeTruthy()
     expect(screen.getByText('Nächster Schritt')).toBeTruthy()
-    expect(screen.getByRole('radio', { name: /Simulation/ }).getAttribute('aria-checked')).toBe('true')
+    // Modus kam von der Startseite (Figma 08g): nur „Simulation“, keine Auswahl mehr.
+    expect(screen.getByRole('heading', { name: 'So übst du diesen Fall' })).toBeTruthy()
+    expect(screen.queryByRole('radio')).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Neu generieren' }))
     expect(calls.filter(({ url }) => url.includes('/scenario-variants/')).map(({ url }) => url.split('?')[1]))
@@ -513,7 +515,9 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }))
     expect(screen.getByRole('heading', { name: 'Szenario: Auszahlung nach Todesfall' })).toBeTruthy()
     expect(screen.getByText('Experte')).toBeTruthy()
-    expect(screen.getByRole('radio', { name: /Simulation/ }).getAttribute('aria-checked')).toBe('true')
+    // Modus kam von der Startseite (Figma 08g): nur „Simulation“, keine Auswahl mehr.
+    expect(screen.getByRole('heading', { name: 'So übst du diesen Fall' })).toBeTruthy()
+    expect(screen.queryByRole('radio')).toBeNull()
     // Figma 08b/08h: Der Gesprächsleitfaden öffnet sich als Overlay, auch im Simulations-Briefing.
     await user.click(screen.getByRole('button', { name: 'Leitfaden ansehen' }))
     expect(within(screen.getByRole('dialog', { name: 'Gesprächsleitfaden' })).getByText('Daten abgleichen')).toBeTruthy()
@@ -528,6 +532,20 @@ describe('App', () => {
     })
   })
 
+  it('lässt über „Szenarien“ beide Modi wählen und startet die Auszahlung immer mit dem Hauptfall (Figma 08)', async () => {
+    options = { ...OPTIONS, scenarios: OPTIONS.scenarios.map((card) => ({ ...card, starts_with_main: true })) }
+    handler = () => [500, undefined]
+    vi.spyOn(Math, 'random').mockReturnValue(0.99)
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Training starten' }))
+    await user.click(screen.getByRole('button', { name: 'Szenarien' }))
+    await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
+    expect(screen.getByRole('heading', { name: 'Wie möchtest du diesen Fall üben?' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /Simulation/ })).toBeTruthy()
+    vi.restoreAllMocks()
+  })
+
   // Datenschutz: Mit Cloud-Stimme nennt das Briefing die Übermittlung an ElevenLabs.
   it.each([[true, 1], [false, 0]])('nennt ElevenLabs im Briefing nur mit Cloud-Stimme (%s)', async (cloud, count) => {
     options = { ...OPTIONS, cloud_voice: cloud }
@@ -536,8 +554,9 @@ describe('App', () => {
     render(<App />)
     await user.click(await screen.findByRole('button', { name: 'Training starten' }))
     await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
-    // Figma 08 (Stand 04.12.): Überschrift wie im Figma, keine weiteren Hinweistexte außer Datenschutz.
-    expect(screen.getByRole('heading', { name: 'Wie möchtest du diesen Fall üben?' })).toBeTruthy()
+    // Figma 08f: Vom Start aus gilt der gewählte Modus, Simulation ist nicht mehr wählbar.
+    expect(screen.getByRole('heading', { name: 'So übst du diesen Fall' })).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: /Simulation/ })).toBeNull()
     expect(screen.queryAllByText(/an ElevenLabs übermittelt/)).toHaveLength(count)
   })
 
@@ -814,6 +833,20 @@ describe('Figma-Abgleich 03.12.', () => {
     expect(calls.at(-1)?.body?.scenario_id).toBe('benefit_inheritance')
     // Kopfzeile nennt das Szenario der Karte (Figma 13), nicht den internen Variantentitel.
     expect(screen.getByText('Auszahlung nach Todesfall')).toBeTruthy()
+    vi.restoreAllMocks()
+  })
+
+  it('startet eine Karte mit „starts_with_main“ immer mit dem Hauptfall (Claudia Meier)', async () => {
+    options = { ...GROUPED, scenarios: GROUPED.scenarios.map((card) => ({ ...card, starts_with_main: true })) }
+    handler = (url) => (url.endsWith('/sessions') ? [201, sessionView()] : [500, undefined])
+    // Ohne die Regel würde random = 0.99 die zweite Persona wählen.
+    vi.spyOn(Math, 'random').mockReturnValue(0.99)
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Training starten' }))
+    await user.click(screen.getByRole('button', { name: 'Auszahlung nach Todesfall' }))
+    await user.click(screen.getByRole('button', { name: 'Gespräch starten' }))
+    await waitFor(() => expect(calls.at(-1)?.body?.scenario_id).toBe('bereavement_payout'))
     vi.restoreAllMocks()
   })
 

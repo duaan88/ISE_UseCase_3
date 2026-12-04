@@ -138,6 +138,8 @@ class OptionsTests(ApiTestCase):
             "empathy": "bereavement_payout",
             "clarification": "beneficiary_change",
             "next_step": "suspected_fraud",
+            "deescalation": "bu_rejection",
+            "waiting": "beneficiary_change",
         })
         for case in cases.values():
             self.assertIn(case["scenario_id"], {s["scenario_id"] for s in data["scenarios"]})

@@ -1,5 +1,29 @@
 # Arbeitsstand
 
+## 04.12.2026 – Lucas (A): Fünf Feedback-Kriterien, Lernvideo-Platzhalter, Modus vom Start, Claudia zuerst
+
+- Branch `fix/figma-final` (PR #45), **nicht committet**.
+- **Kriterien wie Figma 19** (Entscheidung Lucas, ersetzt W7): Rubrik `provisional-0.2` in
+  `wissen/synthetisch_v03.json` mit Gesprächsabschluss (`next_step`), Empathie (`empathy`), Deeskalation
+  (`deescalation`, neu), Fachliche Klarheit (`clarification`), Wartezeiten überbrückt (`waiting`, neu).
+  IDs `next_step`/`clarification` bleiben, damit gespeicherte Trainingsprofile gültig bleiben.
+  `load_knowledge` legt Fallprofile jetzt kriterienweise über die allgemeine Rubrik. `CRITERION_LABELS`,
+  `PRACTICE_CASES`, Fallvarianten (`scenarios_v03`, je Familie zwei neue Schwerpunkte), Testdaten
+  (`fixture_v03`), Übungstipps (`practice.ts`). Auswertung sortiert die Kriterien in Rubrik-Reihenfolge.
+- **Lernvideo-Platzhalter** im Feedback (Figma 19 „Passendes Lernvideo“, ohne Funktion, Titel aus Figma 09).
+- **Modus vom Start:** Wer auf der Startseite „Training/Simulation starten“ wählt, sieht im Briefing nur
+  diesen Modus („So übst du diesen Fall“, Figma 08f/08g); über „Szenarien“ bleiben beide wählbar.
+- **Auszahlung nach Todesfall startet immer mit Claudia Meier**: `fallakten_v03.START_MIT_HAUPTFALL`,
+  `/options` additiv `starts_with_main`; weitere Personas über „Neu generieren“.
+- Geplant, ausgeführt, bestanden: **283 Python-Tests** (Testdaten und Modell-Attrappen auf fünf Kriterien
+  erweitert), **81 Frontend-Tests** (vitest, 2 neu), `tsc -b` ohne Fehler, Lint 3 Warnungen wie vorher.
+  Im Browser geprüft: Briefing vom Start nur mit „Training“, Gespräch startet mit Claudia Meier,
+  `/options` liefert die fünf Kriterien. **Nicht geprüft:** Bewertung mit echtem Modell (Blablador) und
+  die Auswertung im Browser (lokaler Kunde liefert kein Feedback).
+- **Für Pauline (Bereich B, bitte vor dem Merge prüfen):** Rubrik, Bewertungs-Prompt-Kontext und Testdaten
+  geändert; Streamlit zeigt die neuen Namen automatisch über `CRITERION_LABELS`. Die neuen
+  Rubrikbeschreibungen und Variantentexte sind synthetisch und vorläufig.
+
 ## 04.12.2026 – Lucas (A): letzter Abgleich mit dem finalen Figma (Ebenen 1–6)
 
 - Branch `fix/figma-final` (von `main` `7b1c867`), **nicht committet**. Ergebnis im Nachtrag von

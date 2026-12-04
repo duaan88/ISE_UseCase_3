@@ -1,13 +1,15 @@
 {
   "rubric": {
-    "version": "provisional-0.1",
-    "source": "Synthetische Arbeitsrubrik bis zur Prüfung freigegebener Allianz-Unterlagen",
+    "version": "provisional-0.2",
+    "source": "Synthetische Arbeitsrubrik bis zur Prüfung freigegebener Allianz-Unterlagen; Kriterien nach finalem Figma (Abschnitt 5 · Auswertung, 04.12.2026)",
     "criteria": {
+      "next_step": "Gesprächsabschluss: das Anliegen kurz zusammenfassen, eine realistische Handlung mit Zuständigkeit und Rückmeldezeit vereinbaren und das Gespräch verbindlich abschließen",
       "empathy": "Emotion und Situation nachvollziehbar aufgreifen",
-      "clarification": "Anliegen und relevante Informationen klären",
-      "next_step": "Realistische Handlung, Zuständigkeit und Rückmeldezeit vereinbaren"
+      "deescalation": "Deeskalation: Ärger oder Vorwürfe ruhig aufnehmen, sich nicht rechtfertigen oder gegenhalten und die Spannung erkennbar senken",
+      "clarification": "Fachliche Klarheit: Anliegen und relevante Informationen klären und den Sachverhalt fachlich richtig in einfachen Worten erklären",
+      "waiting": "Wartezeiten überbrückt: nötige Wartezeiten (z. B. Nachsehen, Rückfrage) ankündigen, die ungefähre Dauer nennen und sich danach zurückmelden"
     },
-    "opportunity_rule": "Für den konkreten nächsten Schritt zählt, ob die Servicekraft nach Offenlegung der relevanten Information noch antworten konnte. Fehlt diese Gelegenheit, gilt Keine Gelegenheit. Lässt sie einen möglichen Schritt aus, kann der bestätigte Beitrag Übungsbedarf belegen.\n"
+    "opportunity_rule": "Für den konkreten nächsten Schritt zählt, ob die Servicekraft nach Offenlegung der relevanten Information noch antworten konnte. Fehlt diese Gelegenheit, gilt Keine Gelegenheit. Lässt sie einen möglichen Schritt aus, kann der bestätigte Beitrag Übungsbedarf belegen. Deeskalation ist nur bewertbar, wenn die anrufende Person im Dialog Ärger oder Vorwürfe äußert. Wartezeiten überbrückt ist nur bewertbar, wenn im Dialog eine Wartezeit entsteht oder angekündigt wird. Sonst gilt jeweils Keine Gelegenheit. Stimme, Pausen und Haltezeiten sind im Transkript nicht beobachtbar.\n"
   },
   "evaluation_profiles": {
     "payout_missing": {

@@ -87,6 +87,9 @@ class OptionsTest(unittest.TestCase):
         self.assertEqual(scenarios["bu_rejection"]["meine_allianz_offer"]["label"], "Meine Verträge")
         self.assertEqual(scenarios["beneficiary_children"]["meine_allianz_offer"]["label"],
                          "Vorsorge- & Nachlassplaner")
+        # Auszahlung nach Todesfall startet immer mit Claudia Meier (Hauptfall), andere Karten zufällig.
+        self.assertTrue(scenarios["benefit_inheritance"]["starts_with_main"])
+        self.assertFalse(scenarios["bu_rejection"]["starts_with_main"])
         for card in scenarios.values():
             self.assertTrue(card["focus_short"])
             self.assertTrue(card["meine_allianz_offer"]["benefit"])

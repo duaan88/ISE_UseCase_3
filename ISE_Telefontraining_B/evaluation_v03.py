@@ -21,7 +21,15 @@ KNOWLEDGE_FILE = Path(__file__).with_name("wissen") / "synthetisch_v03.json"
 LEVELS = ("Gezeigt", "Teilweise gezeigt", "Übungsbedarf", "Keine Gelegenheit")
 # Anzeigenamen für alle Oberflächen. Bewusst nicht in der Wissensdatei, weil deren Rubrik
 # unverändert an das Modell geht.
-CRITERION_LABELS = {"empathy": "Empathie", "clarification": "Anliegen klären", "next_step": "Nächster Schritt"}
+# Reihenfolge und Namen wie Figma 19 (Stand 04.12.). Die IDs `next_step` und `clarification` bleiben
+# aus Rubrik 0.1 erhalten, damit gespeicherte Trainingsprofile und Fallvarianten gültig bleiben.
+CRITERION_LABELS = {
+    "next_step": "Gesprächsabschluss",
+    "empathy": "Empathie",
+    "deescalation": "Deeskalation",
+    "clarification": "Fachliche Klarheit",
+    "waiting": "Wartezeiten überbrückt",
+}
 # Redaktionell zugeordnete Übungsfälle. Die Vorschau beschreibt die Übung,
 # ohne Hinweise aus der internen Fallakte vorwegzunehmen.
 PRACTICE_CASES = {
@@ -35,7 +43,15 @@ PRACTICE_CASES = {
     },
     "next_step": {
         "scenario_id": "suspected_fraud",
-        "reason": "Übe, die nächsten Schritte der Prüfung verständlich zu vereinbaren.",
+        "reason": "Übe, die nächsten Schritte der Prüfung verständlich zu vereinbaren und das Gespräch verbindlich abzuschließen.",
+    },
+    "deescalation": {
+        "scenario_id": "bu_rejection",
+        "reason": "Übe, auf Ärger über eine Ablehnung ruhig einzugehen, ohne dich zu rechtfertigen.",
+    },
+    "waiting": {
+        "scenario_id": "beneficiary_change",
+        "reason": "Übe, Nachschlage- und Prüfzeiten anzukündigen und dich verlässlich zurückzumelden.",
     },
 }
 # Kritische Prüfregeln: Begründung im Befund, Anzeigename und Text, wenn nichts gefunden wurde.
@@ -246,7 +262,11 @@ def load_knowledge(path=KNOWLEDGE_FILE, *, scenario_id=None):
         (Rubrik mit Stufen, Fallwissen nach `scenario_id`).
     """
     bundle = json.loads(Path(path).read_text(encoding="utf-8"))
-    rubric = {**bundle["rubric"], **bundle.get("evaluation_profiles", {}).get(scenario_template_id(scenario_id), {})}
+    profile = bundle.get("evaluation_profiles", {}).get(scenario_template_id(scenario_id), {})
+    # Fallprofile schärfen einzelne Kriterien; nicht genannte Kriterien (z. B. Deeskalation)
+    # behalten die allgemeine Beschreibung, die Reihenfolge folgt der allgemeinen Rubrik.
+    criteria = {**bundle["rubric"]["criteria"], **profile.get("criteria", {})}
+    rubric = {**bundle["rubric"], **profile, "criteria": criteria}
     return {**rubric, "levels": list(LEVELS)}, {
         case["scenario_id"]: case for case in bundle["scenarios"]
     }

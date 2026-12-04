@@ -7,7 +7,7 @@ import json
 import unittest
 from unittest.mock import Mock
 
-from evaluation_v03 import load_knowledge, validate_feedback
+from evaluation_v03 import CRITERION_LABELS, load_knowledge, validate_feedback
 from llm_client import Modellfehler
 
 SERVICE = "Die Bearbeitung läuft noch."
@@ -184,7 +184,7 @@ class PipelineTests(unittest.TestCase):
         broken.antwort.side_effect = Modellfehler("Zeit")
         result = evaluate_and_coach(data, evaluation_model=evaluation_model, coach_model=broken)
         self.assertIsNone(result["coaching"])
-        self.assertEqual(len(result["criteria"]), 3)
+        self.assertEqual(len(result["criteria"]), len(CRITERION_LABELS))
 
     def test_core_factory_nutzt_coach_pipeline(self):
         from coach_v03 import evaluate_and_coach

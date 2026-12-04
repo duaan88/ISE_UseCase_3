@@ -23,6 +23,10 @@ SZENARIO_GRUPPEN: dict[str, tuple[str, ...]] = {
     "household_cookie_jar": ("household_cookie_jar",),
 }
 
+# Karten, deren Start immer mit dem Hauptfall beginnt (Teamentscheidung 04.12.: „Auszahlung nach
+# Todesfall“ startet stets mit Claudia Meier wie im Figma; weitere Personas über „Neu generieren“).
+START_MIT_HAUPTFALL: frozenset[str] = frozenset({"bereavement_payout"})
+
 # Trainingsfokus je Szenario-Karte (Figma „Szenario-Daten“, Spalte Trainingsfokus) und Dauer (Figma 06).
 TRAININGSFOKUS: dict[str, tuple[str, int]] = {
     "bereavement_payout": ("Mitgefühl bei Trauer zeigen und einen konkreten Lösungsweg finden: Status prüfen, "

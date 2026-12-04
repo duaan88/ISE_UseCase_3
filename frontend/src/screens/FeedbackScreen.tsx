@@ -11,6 +11,7 @@ import iconCheckChip from '../assets/figma/icon-check-chip.svg'
 import iconChevronRight12 from '../assets/figma/icon-chevron-right-12.svg'
 import iconChevronRight14 from '../assets/figma/icon-chevron-right-14.svg'
 import iconRefresh from '../assets/figma/icon-refresh-blau.svg'
+import iconPlayBlue from '../assets/figma/icon-play-blue.svg'
 import iconShuffle from '../assets/figma/icon-shuffle.svg'
 import iconXChip from '../assets/figma/icon-x-chip.svg'
 import medailleBronze from '../assets/figma/medaille-bronze.svg'
@@ -32,6 +33,7 @@ import ladeRing from '../assets/figma/lade-ring.svg'
 import logo from '../assets/figma/logo-allianz.svg'
 import type { Evidence, Feedback, Level, Message, SessionView } from '../api/types'
 import { Button } from '../components/ui'
+import { LEARNING_VIDEOS } from '../practice'
 import { personaFor, personaImage, personaInitials, type Persona } from '../personas'
 import { groupOf } from '../scenarios'
 import { moodTone } from './mood'
@@ -99,6 +101,14 @@ export function FeedbackScreen({ t, view, feedback }: { t: Training; view: Sessi
   const modeLabel = options?.training_modes[view.training_mode] ?? view.training_mode
   const presetLabel = options?.difficulty_presets[view.difficulty.preset] ?? view.difficulty.preset
   const criterionLabel = (id: string) => options?.criteria[id] ?? id
+  // Kriterien in der Reihenfolge der Rubrik (Figma 19: Gesprächsabschluss, Empathie, …), nicht der Modellausgabe.
+  const order = Object.keys(options?.criteria ?? {})
+  const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length)
+  const sortedCriteria = [...feedback.criteria].sort((a, b) => rank(a.criterion_id) - rank(b.criterion_id))
+  // Lernvideo zum Kriterium der Formulierungshilfe, sonst zum ersten Kriterium mit Übungsbedarf.
+  const videoCriterion = feedback.coaching?.criterion_id
+    ?? sortedCriteria.find((c) => c.level === 'Übungsbedarf' || c.level === 'Teilweise gezeigt')?.criterion_id
+  const video = videoCriterion ? LEARNING_VIDEOS[videoCriterion] : undefined
   const byId = new Map(view.messages.map((m) => [m.id, m]))
   const criticalCount = feedback.critical_findings.length
   const duration = t.startedAt && t.endedAt ? formatDuration(t.endedAt - t.startedAt) : null
@@ -176,7 +186,7 @@ export function FeedbackScreen({ t, view, feedback }: { t: Training; view: Sessi
             <h2 id="kriterien-titel">Auswertung je Kriterium</h2>
             <span>mit Originalzitaten</span>
           </div>
-          {feedback.criteria.map((c) => (
+          {sortedCriteria.map((c) => (
             <CriterionRow key={c.criterion_id} label={criterionLabel(c.criterion_id)} level={c.level}
               rationale={c.rationale} evidence={c.evidence} byId={byId}
               open={openCriterion === c.criterion_id}
@@ -212,6 +222,15 @@ export function FeedbackScreen({ t, view, feedback }: { t: Training; view: Sessi
               {feedback.strengths.map((f, i) => (
                 <FindingItem key={i} label={criterionLabel(f.criterion_id)} text={f.text} evidence={f.evidence} byId={byId} onShow={showInTranscript} />
               ))}
+            </Accordion>
+          )}
+          {/* Figma 19 „Passendes Lernvideo“: nur Platzhalter, Lernvideos sind nicht Teil des Prototyps. */}
+          {video && (
+            <Accordion icon={iconPlayBlue} title="Passendes Lernvideo" subtitle={`${video.title} · ${video.minutes} Min`}>
+              <div className="lernvideo" aria-label={`Lernvideo ${video.title} (Platzhalter)`}>
+                <span className="lernvideo__play"><img src={iconPlayBlue} alt="" width={20} height={20} /></span>
+                <p>Lernvideos folgen in einer späteren Version.</p>
+              </div>
             </Accordion>
           )}
           <Accordion icon={iconList} title="Gesprächsverlauf" subtitle="Transkript mit markierten Stellen"

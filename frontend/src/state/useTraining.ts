@@ -20,6 +20,8 @@ export interface Selection {
   mode: TrainingMode
   focus?: string
   variant?: ScenarioVariant
+  /** Modus kam von der Startseite (Figma 05 → 08f/08g): Das Briefing zeigt nur diesen Modus. */
+  modeLocked?: boolean
 }
 
 export interface UiError {
@@ -135,8 +137,9 @@ export function useTraining(api: ApiClient) {
    */
   const chooseScenario = useCallback((scenarioId: string, focus?: string) => {
     const group = groupOf(options, scenarioId)
-    const chosen = !focus && group ? pickVariant(group) : scenarioId
-    setSelection(({ mode, preset }) => ({ mode, preset, scenarioId: chosen, focus }))
+    // Karten mit `starts_with_main` beginnen immer mit dem Hauptfall (Claudia Meier, Figma 13).
+    const chosen = !focus && group ? (group.main.starts_with_main ? group.main.scenario_id : pickVariant(group)) : scenarioId
+    setSelection(({ mode, preset, modeLocked }) => ({ mode, preset, modeLocked, scenarioId: chosen, focus }))
     setError(null)
     setScreen('briefing')
   }, [options])
@@ -151,7 +154,7 @@ export function useTraining(api: ApiClient) {
 
   /** Startseite (Figma 05): Modus vorwählen, dann Fall wählen. */
   const chooseMode = useCallback((mode: TrainingMode) => {
-    setSelection((s) => ({ ...s, mode }))
+    setSelection((s) => ({ ...s, mode, modeLocked: true }))
     setError(null)
     setScreen('select')
   }, [])
@@ -264,7 +267,7 @@ export function useTraining(api: ApiClient) {
     const current = viewRef.current
     const again: Selection = current
       ? { scenarioId: sessionVariant?.template_id ?? current.scenario_id, variant: sessionVariant,
-          preset: current.difficulty.preset, mode: current.training_mode }
+          preset: current.difficulty.preset, mode: current.training_mode, modeLocked: selection.modeLocked }
       : selection
     await discard()
     setSelection(again)
@@ -281,7 +284,7 @@ export function useTraining(api: ApiClient) {
     const focus = sessionVariant?.criterion_id ?? selection.focus
     const next: Selection = {
       scenarioId: group ? pickVariant(group, scenarioId) : scenarioId,
-      preset: current.difficulty.preset, mode: current.training_mode, focus,
+      preset: current.difficulty.preset, mode: current.training_mode, focus, modeLocked: selection.modeLocked,
     }
     if (template?.supports_variants) {
       setBusy('variant')
@@ -301,7 +304,7 @@ export function useTraining(api: ApiClient) {
     await discard()
     setSelection(next)
     await start(next)
-  }, [api, discard, options, selection.focus, sessionVariant, start])
+  }, [api, discard, options, selection.focus, selection.modeLocked, sessionVariant, start])
 
   /** Feedback „Zum Dashboard“ (Figma 19): Sitzung verwerfen, zurück zur Startseite. */
   const closeToStart = useCallback(async () => {
@@ -322,6 +325,13 @@ export function useTraining(api: ApiClient) {
     setScreen('select')
   }, [])
 
+  /** Navigation „Szenarien“ (Figma 06): freie Fallwahl, im Briefing sind beide Modi wählbar (Figma 08/08b). */
+  const openScenarios = useCallback(() => {
+    setSelection((s) => ({ ...s, modeLocked: false }))
+    setError(null)
+    setScreen('select')
+  }, [])
+
   const openOverall = () => setScreen('overall')
   const openProfile = () => setScreen('profile')
   const closeOverall = () => setScreen(viewRef.current?.feedback_status === 'ready' ? 'session' : 'select')
@@ -332,7 +342,7 @@ export function useTraining(api: ApiClient) {
   return {
     options, screen, selection, view, sessionVariant, busy, error, startedAt, endedAt, ratedExercises, profile,
     chooseScenario, otherCase, newVariant, closeToStart, chooseMode, goHome, setPreset, setMode, setVariant, start, sendTurn, finish, abort, requestFeedback,
-    retry, newExercise, repeatExercise, cancelConnect, backToSelect, openOverall, openProfile, closeOverall, excludePause,
+    retry, newExercise, repeatExercise, cancelConnect, backToSelect, openScenarios, openOverall, openProfile, closeOverall, excludePause,
     dismissError: () => setError(null),
   }
 }

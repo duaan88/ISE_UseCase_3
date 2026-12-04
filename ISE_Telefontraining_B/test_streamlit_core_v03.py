@@ -95,6 +95,11 @@ class CoreIntegrationTests(unittest.TestCase):
                         {"criterion_id": criterion, "level": "Gezeigt", "rationale": "Beispielbeobachtung.",
                          "evidence_ids": [trainees[index]["id"]]}
                         for criterion, index in (("empathy", 0), ("clarification", 0), ("next_step", -1))
+                    ] + [
+                        # Rubrik 0.2: Deeskalation und Wartezeiten ohne Anlass im Testgespräch.
+                        {"criterion_id": criterion, "level": "Keine Gelegenheit", "rationale": "Kein Anlass.",
+                         "evidence_ids": []}
+                        for criterion in ("deescalation", "waiting")
                     ]
                     report = dict(criteria=criteria, strengths=[], improvements=[], next_practice=None)
                     # Erst beide automatischen Aufrufe scheitern lassen, dann den manuellen Erfolg prüfen.
@@ -148,7 +153,8 @@ class CoreIntegrationTests(unittest.TestCase):
                         button(app, "Feedback erneut versuchen").click().run()
                     report = app.session_state.view["feedback"]
                     self.assertEqual(report["snapshot_version"], len(turns))
-                    self.assertEqual(report["criteria"][-1]["evidence"][0]["quote"], turns[-1])
+                    closing = next(row for row in report["criteria"] if row["criterion_id"] == "next_step")
+                    self.assertEqual(closing["evidence"][0]["quote"], turns[-1])
                     self.assertEqual(calls.count("Bewertung"), 3 if model_findings_required else 1)
                     button(app, "Neue Übung").click().run()
                     with self.assertRaises(SessionError):
