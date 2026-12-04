@@ -1,5 +1,21 @@
 # Entscheidungen
 
+## 04.12.2026 – Einführung 02/03 und Bezeichnungen wie in Figma
+
+**Entscheidung (Lucas):** Die Web-App zeigt beim ersten Aufruf je Tab die Einführung aus Figma
+(02 „Willkommen“, 03 „Üben ohne Risiko“) als Fenster über der Startseite. „Ja, Trainingsprofil
+anlegen“ ist die bestehende Einwilligung ins freiwillige Profil im Browser; „Vorerst ohne“ speichert
+nichts. Sichtbare Bezeichnungen folgen Figma: „Trainingsprofil“, Seite „Profil & Einstellungen“,
+Zugang „Mein Profil“ unten in der Navigation.
+**Begründung:** Keine Widersprüche zwischen Figma-Abgabe und App; seit dem Profil (SHOULD) gibt es
+für Schritt 03 eine echte Funktion. „Gesehen“ nur im sessionStorage, damit der anonyme Modus nichts
+dauerhaft speichert.
+**Folgen:** 01 Login (anonymer Direktstart ist MUST) und 04 „Dein Trainingsprofil“ (Fokus und
+Erfahrung hätten im Kern keine Wirkung) bleiben weg. Zwei Figma-Texte wären sachlich falsch und
+weichen ab (Unterzeile zu „Ja“, „Konto löschen“); Abgleich mit dem Figma-Team offen
+([FIGMA_ABGLEICH_2026-12-03.md](FIGMA_ABGLEICH_2026-12-03.md), N17). Ersetzt die Folge „Einführung
+bleibt weg“ der Entscheidung vom 03.12. (reduzierte Startseite).
+
 ## 04.12.2026 – Vorlesen auch im Training standardmäßig an
 
 Bisher las die Web-App Kundenantworten nur in der Simulation automatisch vor; im
