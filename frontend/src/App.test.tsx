@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { PAUSE_MS, resetPrivacyForTests } from './voice/useVoice'
 import { LEARNING_PROFILE_KEY } from './state/useLearningProfile'
+import { INTRO_SEEN_KEY } from './screens/IntroDialog'
 
 const PERSONAS = [
   ['bereavement_payout', 'Auszahlung nach Todesfall', 'Claudia Meier'],
@@ -72,6 +73,10 @@ beforeEach(() => {
   calls = []
   options = OPTIONS
   localStorage.clear()
+  // Die Einführung (Figma 02/03) gilt als gesehen, damit die Ablauftests direkt starten können;
+  // die Tests der Einführung selbst entfernen den Eintrag wieder.
+  sessionStorage.clear()
+  sessionStorage.setItem(INTRO_SEEN_KEY, '1')
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
     calls.push({ url, body: init.body ? JSON.parse(String(init.body)) : null,
       visit: new Headers(init.headers).get('X-ISE-Visit') })
@@ -311,9 +316,9 @@ describe('App', () => {
     }
     const user = userEvent.setup()
     const first = render(<App />)
-    await user.click(screen.getByRole('button', { name: 'Lernprofil' }))
+    await user.click(screen.getByRole('button', { name: 'Mein Profil' }))
     expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Zustimmen und Lernprofil aktivieren' }))
+    await user.click(screen.getByRole('button', { name: 'Ja, Trainingsprofil anlegen' }))
     expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBe('[]')
     await user.click(screen.getByRole('button', { name: 'Zurück zu den Szenarien' }))
     await user.click(await screen.findByRole('button', { name: 'Auszahlung nach Todesfall' }))
@@ -329,18 +334,18 @@ describe('App', () => {
     first.unmount()
 
     render(<App />)
-    await user.click(screen.getByRole('button', { name: 'Lernprofil' }))
+    await user.click(screen.getByRole('button', { name: 'Mein Profil' }))
     expect(await screen.findByRole('heading', { name: '1 bewertete Übung' })).toBeTruthy()
     expect(calls.at(-1)?.body).toEqual({ exercises: rated })
-    await user.click(screen.getByRole('button', { name: 'Lernprofil löschen' }))
-    expect(screen.getByRole('dialog', { name: 'Lernprofil löschen?' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Trainingsprofil löschen' }))
+    expect(screen.getByRole('dialog', { name: 'Trainingsprofil löschen?' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Abbrechen' }))
     expect(localStorage.getItem(LEARNING_PROFILE_KEY)).not.toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Lernprofil löschen' }))
+    await user.click(screen.getByRole('button', { name: 'Trainingsprofil löschen' }))
     await user.click(screen.getByRole('button', { name: 'Profil und Daten löschen' }))
     expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBeNull()
     expect(screen.queryByRole('heading', { name: '1 bewertete Übung' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Zustimmen und Lernprofil aktivieren' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ja, Trainingsprofil anlegen' })).toBeTruthy()
   })
 
   it('zeigt die Entwicklung aus gespeicherten Trainings und Simulationen mit einem Übungstipp', async () => {
@@ -365,7 +370,7 @@ describe('App', () => {
     }
     const user = userEvent.setup()
     render(<App />)
-    await user.click(screen.getByRole('button', { name: 'Lernprofil' }))
+    await user.click(screen.getByRole('button', { name: 'Mein Profil' }))
     expect(await screen.findByRole('heading', { name: 'Mein Fortschritt' })).toBeTruthy()
     expect(screen.getByText('Verbessert')).toBeTruthy()
     expect(screen.getByText('Gesunken')).toBeTruthy()
@@ -839,6 +844,30 @@ describe('Figma-Abgleich 03.12.', () => {
     vi.restoreAllMocks()
   })
 
+  // Figma 11 „Stimmungsfarbe im Hintergrund“: Im Training färbt die Stimmung die Gesprächsfläche
+  // (vor der ersten Stimmung gilt die Farbe der Persona); die Simulation bleibt einheitlich.
+  it.each([
+    ['Training', 'rgb(249, 211, 211)', 'rgb(253, 226, 226)'],
+    ['Simulation', '', ''],
+  ] as const)('färbt im %s die Fläche nach der Stimmung', async (mode, before, after) => {
+    const mode_id = mode === 'Training' ? 'training' : 'testing'
+    handler = (url) => {
+      if (url.endsWith('/sessions')) return [201, sessionView({ training_mode: mode_id })]
+      if (url.endsWith('/turns')) return [200, sessionView({ training_mode: mode_id, version: 2,
+        customer_mood: 'Wütend', mood_history: [{ turn: 1, mood: 'Wütend' }], messages: [
+          { id: 'm2', role: 'trainee', turn: 1, text: 'Guten Tag', assisted: false },
+          { id: 'm3', role: 'customer', turn: 1, text: 'Das ist eine Frechheit!', assisted: false },
+        ] })]
+      return [500, undefined]
+    }
+    const user = await startConversation(mode)
+    const flaeche = document.querySelector('.gespraech__mitte') as HTMLElement
+    expect(flaeche.style.backgroundColor).toBe(before)  // Persona Claudia Meier: #f9d3d3
+    await user.type(screen.getByLabelText('Deine Antwort'), 'Guten Tag')
+    await user.click(screen.getByRole('button', { name: 'Senden' }))
+    await waitFor(() => expect(flaeche.style.backgroundColor).toBe(after))  // „Wütend“: #fde2e2
+  })
+
   it('zeigt nach Einigung „hat sich verabschiedet“ mit „Zum Feedback“ (Figma 17d)', async () => {
     handler = (url) => {
       if (url.endsWith('/sessions')) return [201, sessionView()]
@@ -890,5 +919,58 @@ describe('Figma-Abgleich 03.12.', () => {
     await user.click(screen.getByRole('button', { name: 'Im Gespräch ansehen' }))
     expect(screen.getByRole('button', { name: /Gesprächsverlauf/ }).getAttribute('aria-expanded')).toBe('true')
     expect(document.querySelector('.transkript li.fokus')?.textContent).toContain('Mein Beileid')
+  })
+})
+
+// Einführung (Figma 02/03): erscheint einmal je Tab über der Startseite; „Ja“ ist die Einwilligung
+// ins Trainingsprofil, „Vorerst ohne“ speichert nichts im localStorage.
+describe('Einführung', () => {
+  beforeEach(() => {
+    sessionStorage.removeItem(INTRO_SEEN_KEY)
+    handler = () => [500, undefined]
+  })
+
+  it('führt über „Weiter“ zur Profilfrage und speichert mit „Vorerst ohne“ nichts', async () => {
+    const user = userEvent.setup()
+    const first = render(<App />)
+    expect(await screen.findByRole('dialog', { name: 'Willkommen im KI-Gesprächstraining' })).toBeTruthy()
+    expect(screen.getByText('Das Feedback ist eine KI-Einschätzung und kann Fehler enthalten.')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Weiter' }))
+    expect(screen.getByRole('dialog', { name: 'Üben ohne Risiko' })).toBeTruthy()
+    // „Zurück“ führt wieder zum Willkommen.
+    await user.click(screen.getByRole('button', { name: 'Zurück' }))
+    await user.click(screen.getByRole('button', { name: 'Weiter' }))
+    await user.click(screen.getByRole('button', { name: /^Vorerst ohne Trainingsprofil fortfahren/ }))
+    expect(screen.queryByRole('dialog', { name: 'Üben ohne Risiko' })).toBeNull()
+    expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBeNull()
+    expect(sessionStorage.getItem(INTRO_SEEN_KEY)).toBe('1')
+    first.unmount()
+
+    // Im selben Tab erscheint sie nicht noch einmal.
+    render(<App />)
+    await screen.findByRole('button', { name: 'Training starten' })
+    expect(screen.queryByRole('dialog', { name: 'Willkommen im KI-Gesprächstraining' })).toBeNull()
+  })
+
+  it('legt mit „Ja, Trainingsprofil anlegen“ das Trainingsprofil an', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Weiter' }))
+    await user.click(screen.getByRole('button', { name: /^Ja, Trainingsprofil anlegen/ }))
+    expect(localStorage.getItem(LEARNING_PROFILE_KEY)).toBe('[]')
+    expect(screen.queryByRole('dialog', { name: 'Üben ohne Risiko' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Mein Profil' }))
+    expect(screen.getByRole('heading', { name: 'Profil & Einstellungen' })).toBeTruthy()
+    expect(screen.getByText('Trainingsprofil aktiv')).toBeTruthy()
+  })
+
+  it('überspringt die Profilfrage, wenn das Trainingsprofil schon besteht', async () => {
+    localStorage.setItem(LEARNING_PROFILE_KEY, '[]')
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByRole('dialog', { name: 'Willkommen im KI-Gesprächstraining' })
+    expect(screen.queryByRole('button', { name: 'Weiter' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: "Los geht's" }))
+    expect(screen.queryByRole('dialog', { name: 'Willkommen im KI-Gesprächstraining' })).toBeNull()
   })
 })

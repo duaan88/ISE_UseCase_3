@@ -12,6 +12,31 @@
 - **Offen fürs Figma-Team:** Gold/Bronze und Medaillen-Chip in Figma 19 ergänzen (N19).
 - Für Pauline: Streamlit zeigt keine Medaille; bei Bedarf `medalTier`-Regel übernehmen (Bereich B).
 
+## 04.12.2026 – Lucas (A): Stimmungsfarbe im Hintergrund (Training)
+
+- Branch `fix/stimmungsfarbe` (von `main` `6edaf74`, unabhängig von PR #41). `screens/mood.ts`:
+  `moodBackground` (Töne der Stimmungs-Chips); `SessionScreen.tsx`: Fläche im Training nach
+  `customer_mood`, sonst Farbe der Persona; `session.css`: Überblendung 0,8 s. Simulation unverändert.
+- Geplant, ausgeführt, bestanden: 70 Frontend-Tests (vitest, 2 neu: Training färbt, Simulation nicht),
+  `tsc` ohne Fehler, `npm run lint` ohne neue Warnungen. Im Browser mit lokalem Beispielkunden geprüft:
+  Fläche wechselt nach der ersten Runde von der Persona-Farbe auf „Besorgt“ (#fbe2cc).
+- Für Pauline: nur Frontend, Streamlit und Vertrag unverändert.
+
+## 04.12.2026 – Lucas (A): Einführung 02/03 und Figma-Bezeichnungen „Trainingsprofil“
+
+- Branch `fix/einfuehrung` (von `main` `6edaf74`). Neu `frontend/src/screens/IntroDialog.tsx`
+  (Figma 385:3042/385:3346, über `Dialog`), eingebunden in `StartScreen.tsx`; CSS in `screens.css`;
+  sechs Assets aus Figma (`einfuehrung-*.png/svg`, `icon-arrow-weiss`, `icon-check-blau-11`, `icon-lock`).
+- Bezeichnungen wie Figma: Navigation „Mein Profil“ (runder Knopf unten, `ui.tsx`/`ui.css`),
+  Seite „Profil & Einstellungen“, „Datenschutz & Trainingsprofil“, „Trainingsprofil aktiv“,
+  „Ja, Trainingsprofil anlegen“, „Trainingsprofil löschen“ (`OverallFeedbackScreen.tsx`, `useLearningProfile.ts`).
+- Geplant, ausgeführt, bestanden: 71 Frontend-Tests (vitest, 3 neu), `tsc` ohne Fehler, `npm run lint`
+  ohne neue Warnungen (3 wie vorher). Im Browser bei 1440 × 900 geprüft: Fenster 946 × 502 an (247, 199)
+  wie Figma, Schritt 1 → 2, „Ja“ legt Profil an, Profilseite mit neuen Namen.
+- **Offen fürs Figma-Team:** zwei Texte im Figma angleichen (N17 im Figma-Abgleich).
+- **Für Pauline:** Streamlit zeigt noch „kein Lernprofil“ (`streamlit_app.py:384`); bei Bedarf auf
+  „Trainingsprofil“ angleichen (Bereich B, nicht geändert).
+
 ## 04.12.2026 – Lucas (A): Vorlesen im Training standardmäßig an
 
 - Branch `fix/vorlesen-training` (von `main` `8677740`). Ursache „Kunde im Training nicht hörbar“:

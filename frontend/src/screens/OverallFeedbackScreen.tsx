@@ -1,4 +1,4 @@
-// Gesamtfeedback (alle bewerteten Übungen dieses Besuchs) und Lernprofil (freiwillig im Browser
+// Gesamtfeedback (alle bewerteten Übungen dieses Besuchs) und Trainingsprofil (freiwillig im Browser
 // gespeichert). Die Verdichtung rechnet das Backend (POST /overall-feedback) ohne Modellaufruf;
 // diese Ansicht zeigt nur Ergebnis, Übungsvorschläge und Fortschritt an.
 import { useEffect, useMemo, useState } from 'react'
@@ -37,7 +37,10 @@ function ProgressRow({ label, earlier, recent, sample_size }: CriterionProgress 
   )
 }
 
-/** personal = Lernprofil (gespeicherte Übungen), sonst Gesamtfeedback des aktuellen Besuchs. */
+/**
+ * personal = „Profil & Einstellungen“ (Figma 11) mit dem Trainingsprofil (gespeicherte Übungen),
+ * sonst Gesamtfeedback des aktuellen Besuchs. Bezeichnungen wie in Figma (Entscheidung 04.12.).
+ */
 export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t: Training; personal: boolean }) {
   const [result, setResult] = useState<{ exercises: RatedExercise[]; summary: OverallFeedback | null } | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -75,19 +78,19 @@ export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t:
         {t.view?.feedback_status === 'ready' ? 'Zurück zur Auswertung' : 'Zurück zu den Szenarien'}
       </Button>
       <header className="kopf">
-        <h1 className="titel">{personal ? 'Lernprofil' : 'Gesamtfeedback'}</h1>
+        <h1 className="titel">{personal ? 'Profil & Einstellungen' : 'Gesamtfeedback'}</h1>
         <p className="untertitel">{personal ? 'Dein Übungsfokus aus früheren und aktuellen Bewertungen.'
           : 'Bewertete Trainings und Simulationen in diesem Besuch.'}</p>
       </header>
       <div className={personal ? 'lernprofil__spalten' : undefined}>
         {personal && (
           <Panel as="aside" className="gesamtfeedback__karte lernprofil__datenschutz">
-            <h2>Datenschutz &amp; Lernprofil</h2>
+            <h2>Datenschutz &amp; Trainingsprofil</h2>
             <p>Bei abgerufenem Feedback speichert dieser Browser ab der Aktivierung nur den Übungsmodus und die
               Kriterienbewertungen. Das Profil bleibt nach dem Schließen verfügbar und ist für Mitnutzende
               dieses Browsers sichtbar. Du kannst es jederzeit löschen.</p>
             {t.profile.error && <p role="alert">{t.profile.error}</p>}
-            <Dialog open={confirmDelete && !!exercises} title="Lernprofil löschen?"
+            <Dialog open={confirmDelete && !!exercises} title="Trainingsprofil löschen?"
               icon={iconPhoneOffRed28} onClose={() => setConfirmDelete(false)}
               actions={<>
                 <Button variant="danger-soft" onClick={() => { t.profile.remove(); setConfirmDelete(false) }}>
@@ -99,12 +102,12 @@ export function OverallFeedbackScreen({ api, t, personal }: { api: ApiClient; t:
             </Dialog>
             {exercises ? (
               <>
-                <strong>Lernprofil ist aktiv</strong>
-                <Button variant="danger-soft" onClick={() => setConfirmDelete(true)}>Lernprofil löschen</Button>
+                <strong>Trainingsprofil aktiv</strong>
+                <Button variant="danger-soft" onClick={() => setConfirmDelete(true)}>Trainingsprofil löschen</Button>
               </>
             ) : (
               <div className="chips">
-                <Button onClick={t.profile.enable}>Zustimmen und Lernprofil aktivieren</Button>
+                <Button onClick={t.profile.enable}>Ja, Trainingsprofil anlegen</Button>
                 {t.profile.error && <Button variant="secondary" onClick={t.profile.remove}>Lokale Profildaten löschen</Button>}
               </div>
             )}
