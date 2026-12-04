@@ -1,7 +1,7 @@
 # Graph Report - ISE_UseCase_3  (2026-12-04)
 
 ## Corpus Check
-- 177 files · ~199,350 words
+- 177 files · ~199,390 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 4, .bat 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 758,953 input · 7,000 output
 
 ## Graph Freshness
-- Built from commit: `3c440f6c`
+- Built from commit: `bd2eb40f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -159,12 +159,12 @@
 10. `create_app()` - 35 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Fehler` --references--> `SessionError`  [INFERRED]
-  docs/API.md → ISE_Telefontraining_B/contract_v03.py
 - `04.12.2026 – Lucas (A): Einführung 02/03 und Figma-Bezeichnungen „Trainingsprofil“` --references--> `Dialog()`  [INFERRED]
   docs/PROGRESS.md → frontend/src/components/ui.tsx
 - `03.12.2026 abends – Lucas (A): Spaß-Fall „Keksdose nach Einbruch gestohlen“ (Karl Krümel)` --references--> `CookieJarTests`  [INFERRED]
   docs/PROGRESS.md → ISE_Telefontraining_B/test_api_v03.py
+- `Fehler` --references--> `SessionError`  [INFERRED]
+  docs/API.md → ISE_Telefontraining_B/contract_v03.py
 - `Ablauf einer Dialogrunde (`submit_turn`)` --references--> `SessionError`  [INFERRED]
   docs/ARCHITEKTUR.md → ISE_Telefontraining_B/contract_v03.py
 - `1. Markierungen im Kundentext (`customer_v03.py`, A)` --references--> `ExampleCustomerModel`  [INFERRED]
@@ -646,7 +646,7 @@ Nodes (7): Entwurf, Gemeinsame Erweiterung (`scenarios_v03.py`), Kritische Befun
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Arbeitsstand` connect `Arbeitsstand` to `streamlit_app.py`, `PROGRESS.md`, `evaluation_v03.py`, `useVoice.ts`, `useTraining.ts`, `fallakten_v03.py`, `evaluate_turn`, `FeedbackScreen.tsx`, `SessionScreen.tsx`, `scripts`, `Orchestrator`, `Modellfehler`, `speak`, `Modell`, `purge_legacy_cache`, `evidence`?**
-  _High betweenness centrality (0.237) - this node is a cross-community bridge._
+  _High betweenness centrality (0.199) - this node is a cross-community bridge._
 - **Are the 19 inferred relationships involving `Orchestrator` (e.g. with `build_blablador_core()` and `build_provider_core()`) actually correct?**
   _`Orchestrator` has 19 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Bommasani et al. 2021 – Opportunities and risks of foundation models`, `Park et al. 2023 – Generative Agents`, `Arbeitsauftrag 06.11.2026 (Innovationsmethoden)` to the rest of the system?**
@@ -654,7 +654,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `MAS-Coding & CrewAI` be split into smaller, more focused modules?**
   _Cohesion score 0.07226890756302522 - nodes in this community are weakly interconnected._
 - **Why does `03.12.2026 abends – Lucas (A): Sprachmodus Stufe 2 (ElevenLabs) in der Web-App` connect `useVoice.ts` to `Arbeitsstand`, `SpeechTests`?**
-  _High betweenness centrality (0.088) - this node is a cross-community bridge._
+  _High betweenness centrality (0.097) - this node is a cross-community bridge._
 - **Are the 20 inferred relationships involving `Modellfehler` (e.g. with `01.12.2026 – Lucas (A): Architekturreview und Aufräumen, Teil 1` and `03.12.2026 Nacht – Lucas (A): Kommentare im gesamten Code (Abgabekriterium „kommentiert“)`) actually correct?**
   _`Modellfehler` has 20 INFERRED edges - model-reasoned connections that need verification._
 

@@ -9,9 +9,10 @@ Lehnt ElevenLabs eine Stimme wegen des Tarifs ab, spricht bis zum Neustart die S
 **Begründung:** Stimmcodes sind keine Geheimnisse; im Code gelten sie für das ganze Team statt nur in
 der Umgebung eines Laptops. Varianten hätten 24 weitere Variablen gebraucht. Der Rückfall verhindert,
 dass Personas im kostenlosen Tarif ganz ohne ElevenLabs-Stimme bleiben.
-**Folgen:** Im kostenlosen Tarif sprechen nur Claudia Meier, Markus Engel, Heinrich Braun und Thomas
-Richter mit eigener Stimme (Standardstimmen); alle anderen erst ab einem bezahlten Tarif (Eva Lindner
-ab Creator). Die fallbezogenen Variablen auf Lucas' Laptop wurden entfernt.
+**Folgen:** Mit dem Starter-Tarif (seit 04.12.) sprechen alle 21 Personas mit eigener Stimme. Mit einem
+Key im kostenlosen Tarif nur Claudia Meier, Markus Engel, Heinrich Braun und Thomas Richter
+(Standardstimmen), alle anderen dann mit der Standardstimme. Die fallbezogenen Variablen auf Lucas'
+Laptop wurden entfernt.
 
 ## 04.12.2026 – Medaille Gold, Silber oder Bronze je Gesprächsleistung
 
