@@ -1,5 +1,11 @@
 # ISE Telefontraining · Variante B · Person 1
 
+> **Hinweis zum Abgabestand (04.12.2026):** Diese Datei beschreibt den frühen Altkern
+> (`training.py`, `lernprofil.py`, Petra-Fall, alter Prototyp `app.py`/`index.html`) und ist historisch.
+> Die aktuelle Anwendung ist die Web-App (`api_v03.py` + `../frontend/`) nach Vertrag v0.3.
+> Start, Tests (283 Python-Tests) und Versionen stehen im [Haupt-README](../README.md),
+> die Architektur in [docs/ARCHITEKTUR.md](../docs/ARCHITEKTUR.md).
+
 Trainingskern für den fiktiven Petra-Fall: Direktstart ohne Umfrage, vier spezialisierte Agentenrollen, freiwilliger Fokus, Gesprächsgedächtnis, Coach und optionales SQLite-Lernprofil. Der Python-/FastAPI-Stack bleibt erhalten. Alle Fallfakten, Auszahlungen, Formulare und Fristen sind Übungsbeispiele.
 
 ## Phase B · Anonyme Streamlit-Textübung nach Vertrag v0.3

@@ -63,3 +63,34 @@ zuerst in `ISE_Telefontraining_B/` auch `python -m pip install -r requirements-s
 ausführen, danach `python -m unittest discover -q`.
 
 **Ausweich-Demo:** Die Streamlit-Oberfläche bleibt lauffähig, siehe `CLAUDE.md` („Code & Befehle“).
+
+## Versionen und Abgabestand
+
+**Abgabestand:** Branch `main`, 04.12.2026 (Hackathon). Alle Fälle, Rubriken und Testdaten sind synthetisch.
+
+| Bestandteil | Version |
+|---|---|
+| Vertrag und HTTP-Schicht | `contract_v03.py` / `api_v03` – Vertragsversion **0.3** (`/api/v03/...`, siehe `docs/API.md`) |
+| Bewertungsrubrik | `provisional-0.2` (fünf Kriterien wie Figma, `ISE_Telefontraining_B/wissen/synthetisch_v03.json`) |
+| Figma-Prototyp | Seite „v6 – Hackathon“ (Link oben) |
+| Python-Pakete | Bereiche in `requirements.txt` / `requirements-streamlit.txt`, exakt geprüfte Versionen in `ISE_Telefontraining_B/constraints.txt` |
+| Frontend-Pakete | React 19, Vite 8, TypeScript 7, Vitest 5 – exakt festgelegt in `frontend/package-lock.json` (`npm ci`) |
+
+**Geprüft mit** Windows 11, Python 3.15.2, Node.js 26.13.1 und npm 11.20.0: 283 Python-Tests und
+81 Frontend-Tests bestanden, Produktionsbuild erfolgreich (ohne Modell-Key, lokaler Testadapter).
+Mindestens nötig sind Python 3.10 und Node.js 24 LTS (siehe Voraussetzungen).
+Reproduzierbare Python-Installation im Ordner `ISE_Telefontraining_B/`:
+
+```powershell
+python -m pip install -r requirements.txt -r requirements-streamlit.txt -c constraints.txt
+```
+
+**Modelle** (umschaltbar, Details in [docs/MODELLANBIETER.md](docs/MODELLANBIETER.md)):
+
+| Anbieter | Key | Modell-Variable | Standardmodell |
+|---|---|---|---|
+| Blablador (Standard) | `BLABLADOR_API_KEY` | `BLABLADOR_MODEL` (Ausweichmodell: `BLABLADOR_FALLBACK_MODEL`) | `alias-fast` |
+| Groq | `GROQ_API_KEY` | `GROQ_MODEL` | `openai/gpt-oss-20b` |
+| ElevenLabs (optional, Sprachmodus Stufe 2) | `ELEVENLABS_API_KEY` | `ELEVENLABS_TTS_MODEL` / `ELEVENLABS_STT_MODEL` | `eleven_v3` / `scribe_v3` |
+
+Stimmen je Fall über `ELEVENLABS_VOICE_DEFAULT` und `ELEVENLABS_VOICE_<FALL>`, siehe `docs/API.md`.
